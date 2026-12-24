@@ -9,7 +9,8 @@
   4. Aplica d1/schema.sql y d1/seed.sql en remoto (--remote).
   5. Verifica las tablas y los datos semilla.
   6. Opcionalmente despliega el Worker (-DeployWorker) y configura el secreto ADMIN_PIN.
-  7. Muestra los valores que debes pegar en .env para la API PHP.
+  7. Opcionalmente publica el sitio estático y el panel en Cloudflare Pages (-DeployPages).
+  8. Muestra los valores que debes pegar en .env para la API PHP.
 
 .EXAMPLE
   npx wrangler login
@@ -19,7 +20,7 @@
   powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -Login -DeployWorker -DatabaseName barberking-db
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -AccountId ab64078d392dae383a5028e2373162d6 -DeployWorker
+  powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -AccountId ab64078d392dae383a5028e2373162d6 -DeployWorker -DeployPages
 
 .NOTES
   Requiere Node.js (npx) y sesión de Cloudflare, o la variable de entorno
@@ -34,8 +35,10 @@ param(
   [string]$AccountId = "",
   [string]$ConfigPath = "",
   [string]$AdminPin = "",
+  [string]$PagesProject = "barberking",
   [switch]$Login,
   [switch]$DeployWorker,
+  [switch]$DeployPages,
   [switch]$SkipSeed
 )
 
@@ -267,6 +270,39 @@ try {
     }
   }
 
+  if ($DeployPages) {
+    Write-Step "Publicando sitio y panel en Cloudflare Pages"
+    foreach ($required in @("index.html", "admin.html", "assets\css\styles.css", "assets\css\admin.css", "assets\js\config.js", "assets\js\app.js", "assets\js\admin.js")) {
+      if (-not (Test-Path (Join-Path $ProjectRoot $required))) {
+        throw "Falta el archivo requerido para Pages: $required. Ejecuta 'php tools/build-static.php' si hace falta."
+      }
+    }
+
+    $pagesList = Invoke-Npx -Arguments @("wrangler", "pages", "project", "list", "--json") -AllowFail -WorkDir $WranglerTmp
+    $pagesExists = $pagesList.Code -eq 0 -and ($pagesList.Output -match ('"Project Name":\s*"' + [regex]::Escape($PagesProject) + '"'))
+    if (-not $pagesExists) {
+      Invoke-Npx -Arguments @("wrangler", "pages", "project", "create", $PagesProject, "--production-branch=main", "--force") -WorkDir $WranglerTmp | Out-Null
+      Write-Host "Proyecto de Pages '$PagesProject' creado." -ForegroundColor Green
+    }
+
+    $stage = Join-Path $WranglerTmp "pages-stage"
+    New-Item -ItemType Directory -Force -Path (Join-Path $stage "assets\css"), (Join-Path $stage "assets\js"), (Join-Path $stage "images") | Out-Null
+    Copy-Item (Join-Path $ProjectRoot "index.html") -Destination $stage
+    Copy-Item (Join-Path $ProjectRoot "admin.html") -Destination $stage
+    Copy-Item (Join-Path $ProjectRoot "assets\css\*") -Destination (Join-Path $stage "assets\css")
+    Copy-Item (Join-Path $ProjectRoot "assets\js\*") -Destination (Join-Path $stage "assets\js")
+    Copy-Item (Join-Path $ProjectRoot "images\*.webp") -Destination (Join-Path $stage "images")
+
+    Invoke-Npx -Arguments @(
+      "wrangler", "pages", "deploy", $stage,
+      "--project-name=$PagesProject",
+      "--branch=main",
+      "--commit-dirty=true",
+      "--commit-message=BarberKing: sitio y panel conectados a Cloudflare D1"
+    ) -WorkDir $WranglerTmp | Out-Null
+    Write-Host "Sitio y panel publicados en Cloudflare Pages (proyecto '$PagesProject')." -ForegroundColor Green
+  }
+
   Write-Host ""
   Write-Host "============================================================" -ForegroundColor Green
   Write-Host "  Cloudflare D1 lista para BarberKing" -ForegroundColor Green
@@ -294,6 +330,13 @@ try {
     Write-Host ""
   } else {
     Write-Host "El Worker ya está desplegado. Copia su URL (https://barberking-api.<subdominio>.workers.dev) en assets/js/config.js -> backendUrl." -ForegroundColor Cyan
+    Write-Host ""
+  }
+  if ($DeployPages) {
+    Write-Host "Pages: proyecto '$PagesProject' actualizado. Revisa arriba la URL publicada (sitio en / y panel en /admin)." -ForegroundColor Cyan
+    Write-Host ""
+  } else {
+    Write-Host "Pages (opcional): vuelve a ejecutar con -DeployPages para publicar index.html y admin.html en Cloudflare Pages." -ForegroundColor DarkGray
     Write-Host ""
   }
 } finally {

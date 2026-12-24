@@ -40,6 +40,8 @@ Parámetros disponibles:
 | `-AccountId "<id>"` | Elige la cuenta de Cloudflare cuando el login tiene varias (o define `CLOUDFLARE_ACCOUNT_ID`) |
 | `-DeployWorker` | Ejecuta `npx wrangler deploy` y carga el secreto `ADMIN_PIN` en el Worker (lo toma de `.env` o de `-AdminPin`) |
 | `-AdminPin "<pin>"` | PIN del panel que se guardará como secreto del Worker al usar `-DeployWorker` |
+| `-DeployPages` | Publica `index.html`, `admin.html`, `assets/` e `images/*.webp` en Cloudflare Pages |
+| `-PagesProject "barberking"` | Nombre del proyecto de Pages (por defecto `barberking`; si no existe lo crea) |
 | `-DatabaseName "otro-nombre"` | Usa otro nombre de base D1 |
 | `-SkipSeed` | No vuelve a cargar `d1/seed.sql` |
 
@@ -72,7 +74,7 @@ Requiere Node.js 18+.
    ```
    Obtendrás una URL como `https://barberking-api.tu-subdominio.workers.dev`. Pégala en **Panel del Dueño → Ajustes → URL del backend** (o en `assets/js/config.js` como `backendUrl`).
 
-   **Estado actual del proyecto:** el Worker ya está desplegado en `https://barberking-api.bqto.workers.dev`, con el secreto `ADMIN_PIN` configurado y apuntando a la base `barberking-db`. `assets/js/config.js` ya usa esa URL como `backendUrl` y D1 guarda `backend_url` con el mismo valor; por eso el sitio y el panel guardan todo en D1 aunque se abran como `index.html` / `admin.html` desde el disco o se sirvan con PHP. Para redesplegar: `powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -AccountId ab64078d392dae383a5028e2373162d6 -DeployWorker`.
+   **Estado actual del proyecto:** el Worker ya está desplegado en `https://barberking-api.bqto.workers.dev` (secreto `ADMIN_PIN` configurado, base `barberking-db`) y el sitio estático está publicado en Cloudflare Pages en `https://barberking-1hx.pages.dev/` (panel en `/admin`). El repositorio GitHub `https://github.com/Wikiprank/BarberKing` (rama `main`) está sincronizado. `assets/js/config.js` usa la URL del Worker como `backendUrl` y D1 guarda `backend_url` con el mismo valor; por eso el sitio y el panel guardan todo en D1 desde Pages, desde el disco (`file://`) o con PHP. Para redesplegar Worker + Pages: `powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -AccountId ab64078d392dae383a5028e2373162d6 -DeployWorker -DeployPages` (el proyecto de Pages se actualiza por subida directa con Wrangler, no automáticamente por `git push`).
 
 ---
 
