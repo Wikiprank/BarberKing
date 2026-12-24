@@ -1,0 +1,921 @@
+/**
+ * ============================================================
+ *  BARBERKING — MOTOR DE RESERVAS, ANIMACIONES & NOTIFICACIONES
+ * ============================================================
+ */
+(function () {
+  const STORAGE_BOOKINGS = "barberking_bookings_v1";
+  const STORAGE_SETTINGS = "barberking_settings_v1";
+
+  // Crisp inline SVG icon helpers (zero emojis!)
+  const ICONS = {
+    arrowRight: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
+    star: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    check: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+    wa: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+    mail: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`,
+    cal: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+  };
+
+  function loadEffectiveConfig() {
+    const base = structuredClone(window.BARBER_CONFIG);
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_SETTINGS) || "null");
+      if (saved) {
+        if (saved.brandName) base.brandName = saved.brandName;
+        if (saved.address) base.address = saved.address;
+        if (saved.owner) base.owner = { ...base.owner, ...saved.owner };
+        if (saved.emailjs) base.emailjs = { ...base.emailjs, ...saved.emailjs };
+        if (saved.whatsappWebhook) base.whatsappWebhook = { ...base.whatsappWebhook, ...saved.whatsappWebhook };
+        if (saved.backendUrl !== undefined) base.backendUrl = saved.backendUrl;
+      }
+    } catch (_) {}
+    return base;
+  }
+
+  let CFG = loadEffectiveConfig();
+
+  const state = {
+    step: 1,
+    backendAvailable: false,
+    existingBookings: [],
+    selectedServiceId: CFG.services[0]?.id || null,
+    selectedBarberId: CFG.barbers[0]?.id || null,
+    selectedDate: null,
+    selectedTime: null
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function cleanDigits(str) {
+    return String(str || "").replace(/\D+/g, "");
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showToast(msg, duration = 3500) {
+    const el = $("#toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove("show"), duration);
+  }
+
+  function formatMoney(amount) {
+    return `${CFG.currency}${Number(amount).toFixed(0)}`;
+  }
+
+  function toISODate(dateObj) {
+    return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(
+      dateObj.getDate()
+    ).padStart(2, "0")}`;
+  }
+
+  function formatDateES(isoDate) {
+    if (!isoDate) return "—";
+    const [y, m, d] = isoDate.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("es-ES", {
+      weekday: "short",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+  }
+
+  function formatTime12(hhmm) {
+    if (!hhmm) return "—";
+    const [h, m] = hhmm.split(":").map(Number);
+    return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+  }
+
+  function timeToMinutes(hhmm) {
+    const [h, m] = hhmm.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function minutesToTime(mins) {
+    return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+  }
+
+  function generateCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let out = "";
+    for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return `BK-${out}`;
+  }
+
+  function getSelectedService() {
+    return CFG.services.find((s) => s.id === state.selectedServiceId) || CFG.services[0];
+  }
+
+  function getSelectedBarber() {
+    return CFG.barbers.find((b) => b.id === state.selectedBarberId) || CFG.barbers[0];
+  }
+
+  function getApiBase() {
+    if (CFG.backendUrl) return CFG.backendUrl.replace(/\/+$/, "");
+    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+      return window.location.origin;
+    }
+    return null;
+  }
+
+  function loadLocalBookings() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_BOOKINGS) || "[]");
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveLocalBookings(list) {
+    localStorage.setItem(STORAGE_BOOKINGS, JSON.stringify(list));
+  }
+
+  async function detectBackend() {
+    const base = getApiBase();
+    const badge = $("#connectionModeBadge");
+
+    if (base) {
+      try {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 1600);
+        const res = await fetch(`${base}/api/health`, { signal: controller.signal });
+        clearTimeout(t);
+        if (res.ok) {
+          state.backendAvailable = true;
+          if (badge) {
+            badge.className = "mode-pill server";
+            badge.innerHTML = `<span class="live-dot" style="background:#34d399;box-shadow:0 0 10px #34d399;"></span> Servidor automático activo`;
+          }
+          await refreshBookings();
+          return;
+        }
+      } catch (_) {}
+    }
+
+    state.backendAvailable = false;
+    state.existingBookings = loadLocalBookings();
+    if (badge) {
+      const ejReady = CFG.emailjs.enabled && CFG.emailjs.publicKey && CFG.emailjs.serviceId;
+      badge.className = "mode-pill";
+      badge.innerHTML = ejReady
+        ? `<span class="live-dot"></span> EmailJS Activo · WhatsApp Directo`
+        : `<span class="live-dot"></span> Confirmación Instantánea · 4 Canales`;
+    }
+  }
+
+  async function refreshBookings() {
+    if (state.backendAvailable) {
+      try {
+        const res = await fetch(`${getApiBase()}/api/availability?date=${encodeURIComponent(state.selectedDate || "")}`);
+        if (res.ok) {
+          const data = await res.json();
+          state.existingBookings = data.busySlots || [];
+          return;
+        }
+      } catch (_) {}
+    }
+    state.existingBookings = loadLocalBookings();
+  }
+
+  // ── Branding ─────────────────────────────────────────────
+  function hydrateBranding() {
+    document.title = `${CFG.brandName} — Alta Barbería Futurista & Reservas`;
+    const isBarberKing = CFG.brandName.toLowerCase() === "barberking";
+    const styled = isBarberKing
+      ? `BARBER<span class="king-accent">KING</span>`
+      : escapeHtml(CFG.brandName.toUpperCase());
+
+    $("#brandLogoText").innerHTML = styled;
+    $("#footerBrand").innerHTML = styled;
+    $("#footerWordmark").textContent = CFG.brandName.toUpperCase();
+    $("#footerTagline").textContent = `${CFG.tagline}.`;
+    $("#footerAddress").textContent = `${CFG.address} · ${CFG.city}`;
+    $("#footerHours").textContent = CFG.hoursLabel;
+    $("#dockHours").textContent = CFG.hoursLabel.replace("AM – ", "").replace("PM", "PM");
+    $("#dockLocation").textContent = CFG.city === "Tu Ciudad" ? "Distrito Diseño" : CFG.city;
+    $("#headerHoursLabel").textContent = CFG.hoursLabel;
+    $("#footerPhone").textContent = `WhatsApp: ${CFG.owner.displayPhone || "+" + CFG.owner.whatsapp}`;
+    $("#footerEmail").textContent = CFG.owner.email;
+    $("#yearNow").textContent = new Date().getFullYear();
+  }
+
+  // ── Services Editorial Cards ─────────────────────────────
+  function renderServicesShowcase() {
+    const container = $("#servicesShowcase");
+    container.innerHTML = CFG.services
+      .map(
+        (s) => `
+      <article class="svc-card spot-card" data-book-service="${s.id}">
+        <img src="${s.image}" alt="${escapeHtml(s.name)}" loading="lazy" />
+        <div class="svc-top">
+          <span class="svc-pill">${escapeHtml(s.badge)}</span>
+          <span class="svc-price-tag">${formatMoney(s.price)}</span>
+        </div>
+        <div class="svc-content">
+          <div class="svc-meta">${escapeHtml(s.category)} · ${s.duration} min</div>
+          <h3>${escapeHtml(s.name)}</h3>
+          <p>${escapeHtml(s.description)}</p>
+          <span class="svc-cta">Agendar ahora ${ICONS.arrowRight}</span>
+        </div>
+      </article>`
+      )
+      .join("");
+
+    container.querySelectorAll("[data-book-service]").forEach((card) => {
+      card.addEventListener("click", () => {
+        state.selectedServiceId = card.dataset.bookService;
+        renderBookingServices();
+        updateSummary();
+        goToStep(2);
+        $("#agendar").scrollIntoView({ behavior: "smooth" });
+      });
+    });
+  }
+
+  // ── Barbers Showcase ─────────────────────────────────────
+  function renderBarbersShowcase() {
+    const container = $("#barbersShowcase");
+    container.innerHTML = CFG.barbers
+      .map(
+        (b) => `
+      <article class="team-card spot-card">
+        <img src="${b.image}" alt="${escapeHtml(b.name)}" loading="lazy" />
+        <span class="team-rating">${ICONS.star} ${escapeHtml(b.rating)}</span>
+        <div class="team-body">
+          <h3>${escapeHtml(b.name)}</h3>
+          <div class="team-role">${escapeHtml(b.role)}</div>
+          <div class="team-tags">
+            ${b.specialties.map((t) => `<span class="team-tag">${escapeHtml(t)}</span>`).join("")}
+          </div>
+          <button type="button" class="btn btn-glass btn-sm" style="width:100%;" data-book-barber="${b.id}">
+            Reservar con ${escapeHtml(b.name.split(" ")[0])}
+            ${ICONS.arrowRight}
+          </button>
+        </div>
+      </article>`
+      )
+      .join("");
+
+    container.querySelectorAll("[data-book-barber]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.selectedBarberId = btn.dataset.bookBarber;
+        renderBookingBarbers();
+        updateSummary();
+        goToStep(3);
+        $("#agendar").scrollIntoView({ behavior: "smooth" });
+      });
+    });
+  }
+
+  // ── Booking Step 1 ───────────────────────────────────────
+  function renderBookingServices() {
+    const grid = $("#bookingServicesGrid");
+    grid.innerHTML = CFG.services
+      .map(
+        (s) => `
+      <button type="button" class="pick-svc ${state.selectedServiceId === s.id ? "selected" : ""}" data-service="${s.id}">
+        <img src="${s.image}" alt="${escapeHtml(s.name)}" />
+        <div class="pick-svc-body">
+          <div>
+            <strong>${escapeHtml(s.name)}</strong>
+            <p>${escapeHtml(s.description)}</p>
+          </div>
+          <div class="pick-svc-foot">
+            <span class="dur">${s.duration} min</span>
+            <span class="pr">${formatMoney(s.price)}</span>
+          </div>
+        </div>
+      </button>`
+      )
+      .join("");
+
+    grid.querySelectorAll("[data-service]").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.selectedServiceId = el.dataset.service;
+        state.selectedTime = null;
+        renderBookingServices();
+        renderTimeSlots();
+        updateSummary();
+      });
+    });
+  }
+
+  // ── Booking Step 2 ───────────────────────────────────────
+  function renderBookingBarbers() {
+    const grid = $("#bookingBarbersGrid");
+    grid.innerHTML = CFG.barbers
+      .map(
+        (b) => `
+      <button type="button" class="pick-barber ${state.selectedBarberId === b.id ? "selected" : ""}" data-barber="${b.id}">
+        <img src="${b.image}" alt="${escapeHtml(b.name)}" />
+        <div class="pick-barber-info">
+          <strong>${escapeHtml(b.name)}</strong>
+          <small>${escapeHtml(b.role)}</small>
+          <span class="pick-rating">${ICONS.star} ${escapeHtml(b.rating)} · ${b.reviews} reseñas</span>
+        </div>
+      </button>`
+      )
+      .join("");
+
+    grid.querySelectorAll("[data-barber]").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.selectedBarberId = el.dataset.barber;
+        state.selectedTime = null;
+        renderBookingBarbers();
+        renderTimeSlots();
+        updateSummary();
+      });
+    });
+  }
+
+  // ── Booking Step 3 ───────────────────────────────────────
+  function buildAvailableDates() {
+    const dates = [];
+    const now = new Date();
+    const { closedDays, maxAdvanceDays } = CFG.schedule;
+    for (let i = 0; i < maxAdvanceDays && dates.length < 18; i++) {
+      const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      if (closedDays.includes(dt.getDay())) continue;
+      dates.push(dt);
+    }
+    return dates;
+  }
+
+  function renderDates() {
+    const strip = $("#dateStrip");
+    const dates = buildAvailableDates();
+    if (!state.selectedDate && dates.length) state.selectedDate = toISODate(dates[0]);
+
+    strip.innerHTML = dates
+      .map((dt) => {
+        const iso = toISODate(dt);
+        const dow = dt.toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "");
+        const mon = dt.toLocaleDateString("es-ES", { month: "short" }).replace(".", "");
+        return `
+        <button type="button" class="date-chip ${state.selectedDate === iso ? "selected" : ""}" data-date="${iso}">
+          <span class="dow">${dow}</span>
+          <span class="day">${dt.getDate()}</span>
+          <span class="mon">${mon}</span>
+        </button>`;
+      })
+      .join("");
+
+    strip.querySelectorAll("[data-date]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        state.selectedDate = btn.dataset.date;
+        state.selectedTime = null;
+        renderDates();
+        await refreshBookings();
+        renderTimeSlots();
+        updateSummary();
+      });
+    });
+  }
+
+  function isSlotBusy(dateIso, startMins, durationMins, barberId) {
+    const endMins = startMins + durationMins;
+    const realBarbers = CFG.barbers.filter((b) => b.id !== "cualquiera");
+    const now = new Date();
+    if (dateIso === toISODate(now)) {
+      if (startMins < now.getHours() * 60 + now.getMinutes() + 20) return true;
+    }
+    const activeOnDate = state.existingBookings.filter(
+      (b) => b.date === dateIso && b.status !== "cancelada"
+    );
+    const overlaps = (bk) => {
+      const bs = timeToMinutes(bk.time);
+      const be = bs + (bk.duration || 45);
+      return startMins < be && endMins > bs;
+    };
+    if (barberId === "cualquiera") {
+      return realBarbers.every((rb) => activeOnDate.some((bk) => bk.barberId === rb.id && overlaps(bk)));
+    }
+    return activeOnDate.some((bk) => bk.barberId === barberId && overlaps(bk));
+  }
+
+  function renderTimeSlots() {
+    const grid = $("#slotsGrid");
+    const service = getSelectedService();
+    const { openHour, closeHour, slotIntervalMinutes } = CFG.schedule;
+    const slots = [];
+    for (let m = openHour * 60; m + service.duration <= closeHour * 60; m += slotIntervalMinutes) {
+      const hhmm = minutesToTime(m);
+      slots.push({ hhmm, busy: isSlotBusy(state.selectedDate, m, service.duration, state.selectedBarberId) });
+    }
+    grid.innerHTML = slots
+      .map(
+        (s) => `
+      <button type="button" class="slot-btn ${state.selectedTime === s.hhmm ? "selected" : ""}" data-time="${s.hhmm}" ${s.busy ? "disabled" : ""}>
+        ${formatTime12(s.hhmm)}
+      </button>`
+      )
+      .join("");
+
+    grid.querySelectorAll("[data-time]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.selectedTime = btn.dataset.time;
+        renderTimeSlots();
+        updateSummary();
+      });
+    });
+  }
+
+  function goToStep(stepNum) {
+    state.step = stepNum;
+    $$(".step-tab").forEach((el) => {
+      const n = Number(el.dataset.step);
+      el.classList.toggle("active", n === stepNum);
+      el.classList.toggle("done", n < stepNum);
+    });
+    $$(".step-panel").forEach((el) => {
+      el.classList.toggle("active", Number(el.dataset.panel) === stepNum);
+    });
+  }
+
+  function updateSummary() {
+    const s = getSelectedService();
+    const b = getSelectedBarber();
+    $("#sumService").textContent = s ? s.name : "—";
+    $("#sumDuration").textContent = s ? `${s.duration} min` : "—";
+    $("#sumBarber").textContent = b ? b.name : "—";
+    $("#sumDate").textContent = formatDateES(state.selectedDate);
+    $("#sumTime").textContent = formatTime12(state.selectedTime);
+    $("#sumPrice").textContent = s ? formatMoney(s.price) : "$0";
+  }
+
+  // ── Messages ─────────────────────────────────────────────
+  function buildWhatsAppMessages(booking) {
+    const niceDate = formatDateES(booking.date);
+    const niceTime = formatTime12(booking.time);
+
+    const ownerMsg = [
+      `*NUEVA CITA — ${CFG.brandName.toUpperCase()}*`,
+      ``,
+      `Código: *${booking.code}*`,
+      `Cliente: *${booking.clientName}*`,
+      `WhatsApp: +${booking.clientPhone}`,
+      `Correo: ${booking.clientEmail}`,
+      ``,
+      `Servicio: *${booking.serviceName}* (${booking.duration} min)`,
+      `Maestro: ${booking.barberName}`,
+      `Fecha: *${niceDate}*`,
+      `Hora: *${niceTime}*`,
+      `Total: *${formatMoney(booking.price)}*`,
+      booking.notes ? `Notas: ${booking.notes}` : null
+    ]
+      .filter((x) => x !== null)
+      .join("\n");
+
+    const clientMsg = [
+      `*Tu cita está confirmada en ${CFG.brandName}*`,
+      ``,
+      `Hola *${booking.clientName}*, este es tu pase VIP:`,
+      ``,
+      `Código: *${booking.code}*`,
+      `Servicio: *${booking.serviceName}* (${booking.duration} min)`,
+      `Maestro: ${booking.barberName}`,
+      `Fecha: *${niceDate}*`,
+      `Hora: *${niceTime}*`,
+      `Total estimado: *${formatMoney(booking.price)}*`,
+      `Dirección: ${CFG.address}, ${CFG.city}`,
+      ``,
+      `Si deseas reprogramar, responde a este mensaje. ¡Te esperamos!`
+    ].join("\n");
+
+    return {
+      ownerMsg,
+      clientMsg,
+      ownerUrl: `https://wa.me/${cleanDigits(CFG.owner.whatsapp)}?text=${encodeURIComponent(ownerMsg)}`,
+      clientUrl: `https://wa.me/${cleanDigits(booking.clientPhone)}?text=${encodeURIComponent(clientMsg)}`
+    };
+  }
+
+  async function sendEmailJS(templateId, params) {
+    const ej = CFG.emailjs;
+    const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        service_id: ej.serviceId,
+        template_id: templateId,
+        user_id: ej.publicKey,
+        template_params: params
+      })
+    });
+    if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
+    return true;
+  }
+
+  function renderQR(seedText) {
+    let hash = 2166136261;
+    for (let i = 0; i < seedText.length; i++) {
+      hash ^= seedText.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const size = 21;
+    let rects = "";
+    const finder = (ox, oy) => {
+      for (let y = 0; y < 7; y++) {
+        for (let x = 0; x < 7; x++) {
+          if (x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4)) {
+            rects += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="#0b0b0e"/>`;
+          }
+        }
+      }
+    };
+    finder(0, 0);
+    finder(size - 7, 0);
+    finder(0, size - 7);
+    let s = hash >>> 0;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if ((x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8)) continue;
+        s = (s * 1664525 + 1013904223) >>> 0;
+        if ((s & 0x3) < 2) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="#0b0b0e"/>`;
+      }
+    }
+    return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+  }
+
+  function downloadICS(booking) {
+    const [y, m, d] = booking.date.split("-").map(Number);
+    const [hh, mm] = booking.time.split(":").map(Number);
+    const start = new Date(y, m - 1, d, hh, mm);
+    const end = new Date(start.getTime() + booking.duration * 60000);
+    const fmt = (dt) =>
+      `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, "0")}${String(dt.getDate()).padStart(2, "0")}T${String(dt.getHours()).padStart(2, "0")}${String(dt.getMinutes()).padStart(2, "0")}00`;
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//BarberKing//Reservas//ES",
+      "BEGIN:VEVENT",
+      `UID:${booking.code}@barberking.com`,
+      `DTSTART:${fmt(start)}`,
+      `DTEND:${fmt(end)}`,
+      `SUMMARY:${booking.serviceName} - ${CFG.brandName}`,
+      `DESCRIPTION:Código: ${booking.code}\\nMaestro: ${booking.barberName}\\nTotal: ${formatMoney(booking.price)}`,
+      `LOCATION:${CFG.address}, ${CFG.city}`,
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `BarberKing-${booking.code}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleConfirmBooking(e) {
+    e.preventDefault();
+    const errBox = $("#formError");
+    errBox.style.display = "none";
+
+    if (!state.selectedDate || !state.selectedTime) {
+      goToStep(3);
+      showToast("Selecciona una fecha y horario disponible.");
+      return;
+    }
+
+    const clientName = $("#clientName").value.trim();
+    const country = $("#phoneCountry").value;
+    const rawPhone = cleanDigits($("#clientPhone").value);
+    const clientEmail = $("#clientEmail").value.trim();
+    const notes = $("#clientNotes").value.trim();
+
+    if (clientName.length < 3) {
+      errBox.textContent = "Por favor escribe tu nombre y apellido.";
+      errBox.style.display = "block";
+      return;
+    }
+    if (rawPhone.length < 7) {
+      errBox.textContent = "Ingresa un número de WhatsApp válido (mínimo 7 dígitos).";
+      errBox.style.display = "block";
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) {
+      errBox.textContent = "Ingresa un correo electrónico válido.";
+      errBox.style.display = "block";
+      return;
+    }
+
+    const service = getSelectedService();
+    let barber = getSelectedBarber();
+    if (barber.id === "cualquiera") {
+      const reals = CFG.barbers.filter((b) => b.id !== "cualquiera");
+      barber = reals.find((rb) => !isSlotBusy(state.selectedDate, timeToMinutes(state.selectedTime), service.duration, rb.id)) || reals[0];
+    }
+
+    const clientPhone = rawPhone.startsWith(country) ? rawPhone : `${country}${rawPhone}`;
+    const btn = $("#confirmBookingBtn");
+    btn.disabled = true;
+    btn.textContent = "Confirmando reserva y alertas…";
+
+    const booking = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      code: generateCode(),
+      serviceId: service.id,
+      serviceName: service.name,
+      duration: service.duration,
+      price: service.price,
+      barberId: barber.id,
+      barberName: barber.name,
+      date: state.selectedDate,
+      time: state.selectedTime,
+      clientName,
+      clientPhone,
+      clientEmail,
+      notes,
+      status: "confirmada",
+      createdAt: new Date().toISOString(),
+      notifications: {
+        whatsappOwner: { status: "ready", detail: "Mensaje listo para enviar al dueño" },
+        whatsappClient: { status: "ready", detail: "Pase listo para enviar al cliente" },
+        emailOwner: { status: "ready", detail: "Configura EmailJS o servidor SMTP" },
+        emailClient: { status: "ready", detail: "Configura EmailJS o servidor SMTP" }
+      }
+    };
+
+    try {
+      let waLinks = buildWhatsAppMessages(booking);
+
+      if (state.backendAvailable) {
+        const res = await fetch(`${getApiBase()}/api/bookings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(booking)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Ese horario acaba de ser ocupado.");
+        Object.assign(booking, data.booking);
+        if (data.whatsappLinks) {
+          waLinks = { ...waLinks, ownerUrl: data.whatsappLinks.owner, clientUrl: data.whatsappLinks.client };
+        }
+      } else {
+        const list = loadLocalBookings();
+        list.unshift(booking);
+        saveLocalBookings(list);
+        state.existingBookings = list;
+
+        const ej = CFG.emailjs;
+        if (ej.enabled && ej.publicKey && ej.serviceId) {
+          const common = {
+            brand_name: CFG.brandName,
+            booking_code: booking.code,
+            client_name: booking.clientName,
+            client_phone: `+${booking.clientPhone}`,
+            client_email: booking.clientEmail,
+            service_name: booking.serviceName,
+            barber_name: booking.barberName,
+            booking_date: formatDateES(booking.date),
+            booking_time: formatTime12(booking.time),
+            duration: `${booking.duration} min`,
+            price: formatMoney(booking.price),
+            notes: booking.notes || "Sin notas",
+            address: `${CFG.address}, ${CFG.city}`
+          };
+          if (ej.ownerTemplateId) {
+            try {
+              await sendEmailJS(ej.ownerTemplateId, { ...common, to_email: CFG.owner.email, to_name: CFG.owner.name });
+              booking.notifications.emailOwner = { status: "sent", detail: `Enviado a ${CFG.owner.email}` };
+            } catch (err) {
+              booking.notifications.emailOwner = { status: "error", detail: err.message };
+            }
+          }
+          if (ej.clientTemplateId) {
+            try {
+              await sendEmailJS(ej.clientTemplateId, { ...common, to_email: booking.clientEmail, to_name: booking.clientName });
+              booking.notifications.emailClient = { status: "sent", detail: `Enviado a ${booking.clientEmail}` };
+            } catch (err) {
+              booking.notifications.emailClient = { status: "error", detail: err.message };
+            }
+          }
+        }
+
+        if (CFG.whatsappWebhook.enabled && CFG.whatsappWebhook.url) {
+          try {
+            const wRes = await fetch(CFG.whatsappWebhook.url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ booking, ownerWhatsApp: CFG.owner.whatsapp, ownerEmail: CFG.owner.email, messages: waLinks })
+            });
+            if (wRes.ok) {
+              booking.notifications.whatsappOwner = { status: "sent", detail: `Webhook → +${CFG.owner.whatsapp}` };
+              booking.notifications.whatsappClient = { status: "sent", detail: `Webhook → +${booking.clientPhone}` };
+            }
+          } catch (_) {}
+        }
+
+        saveLocalBookings(loadLocalBookings().map((b) => (b.id === booking.id ? booking : b)));
+      }
+
+      renderTicket(booking, waLinks);
+      showToast("Reserva confirmada. Tu pase VIP está listo.");
+    } catch (err) {
+      errBox.textContent = err.message || "Error al confirmar la reserva.";
+      errBox.style.display = "block";
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg> Confirmar cita y enviar alertas`;
+    }
+  }
+
+  function badgeMeta(status) {
+    if (status === "sent") return { cls: "badge-sent", label: "Enviado" };
+    if (status === "error") return { cls: "badge-err", label: "Revisar" };
+    if (status === "simulated") return { cls: "badge-sim", label: "Simulado" };
+    return { cls: "badge-ready", label: "Listo" };
+  }
+
+  function renderTicket(booking, waLinks) {
+    $("#bookingFlowContainer").style.display = "none";
+    const view = $("#ticketView");
+    view.style.display = "block";
+
+    const n = booking.notifications;
+    const mWO = badgeMeta(n.whatsappOwner.status);
+    const mWC = badgeMeta(n.whatsappClient.status);
+    const mEO = badgeMeta(n.emailOwner.status);
+    const mEC = badgeMeta(n.emailClient.status);
+
+    const ownerMailto = `mailto:${encodeURIComponent(CFG.owner.email)}?subject=${encodeURIComponent(
+      `Nueva Cita ${booking.code} - ${booking.clientName}`
+    )}&body=${encodeURIComponent(waLinks.ownerMsg.replace(/\*/g, ""))}`;
+    const clientMailto = `mailto:${encodeURIComponent(booking.clientEmail)}?subject=${encodeURIComponent(
+      `Confirmación ${booking.code} - ${CFG.brandName}`
+    )}&body=${encodeURIComponent(waLinks.clientMsg.replace(/\*/g, ""))}`;
+
+    view.innerHTML = `
+      <div class="ticket-head">
+        <div class="ticket-check">${ICONS.check}</div>
+        <h3 class="display-h2" style="font-size:2.3rem; margin-bottom:0.5rem;">Reserva <em>confirmada</em></h3>
+        <p style="color:var(--text-2); font-weight:300;">
+          Tu pase digital <strong class="mono" style="color:var(--gold-bright);">${escapeHtml(booking.code)}</strong> ha sido generado.
+          Gestiona los avisos para el dueño de BarberKing y para ti aquí abajo.
+        </p>
+      </div>
+
+      <div class="vip-pass">
+        <div class="vip-pass-main">
+          <div class="vip-kicker">${escapeHtml(CFG.brandName.toUpperCase())} · PASE VIP</div>
+          <div class="vip-code">${escapeHtml(booking.code)}</div>
+          <div class="vip-grid">
+            <div><small>Cliente</small><strong>${escapeHtml(booking.clientName)}</strong></div>
+            <div><small>Maestro</small><strong>${escapeHtml(booking.barberName)}</strong></div>
+            <div><small>Servicio</small><strong>${escapeHtml(booking.serviceName)}</strong></div>
+            <div><small>Inversión</small><strong class="mono">${booking.duration} min · ${formatMoney(booking.price)}</strong></div>
+            <div><small>Fecha</small><strong>${formatDateES(booking.date)}</strong></div>
+            <div><small>Hora</small><strong class="mono">${formatTime12(booking.time)}</strong></div>
+          </div>
+        </div>
+        <div class="vip-pass-qr">
+          <div class="qr-frame">${renderQR(booking.code + booking.date + booking.time)}</div>
+          <small style="font-size:0.72rem; color:var(--text-2);">Muestra este QR en recepción</small>
+        </div>
+      </div>
+
+      <div class="dispatch-grid">
+        <div class="dispatch-card">
+          <div class="dispatch-top">
+            <strong>${ICONS.wa} WhatsApp Dueño</strong>
+            <span class="badge-status ${mWO.cls}">${mWO.label}</span>
+          </div>
+          <p>${escapeHtml(n.whatsappOwner.detail)} (+${escapeHtml(CFG.owner.whatsapp)})</p>
+          <a href="${waLinks.ownerUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Enviar aviso al Dueño</a>
+        </div>
+
+        <div class="dispatch-card">
+          <div class="dispatch-top">
+            <strong>${ICONS.wa} WhatsApp Cliente</strong>
+            <span class="badge-status ${mWC.cls}">${mWC.label}</span>
+          </div>
+          <p>${escapeHtml(n.whatsappClient.detail)} (+${escapeHtml(booking.clientPhone)})</p>
+          <a href="${waLinks.clientUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Enviar pase al Cliente</a>
+        </div>
+
+        <div class="dispatch-card">
+          <div class="dispatch-top">
+            <strong>${ICONS.mail} Correo Dueño</strong>
+            <span class="badge-status ${mEO.cls}">${mEO.label}</span>
+          </div>
+          <p>${escapeHtml(n.emailOwner.detail)} (${escapeHtml(CFG.owner.email)})</p>
+          ${n.emailOwner.status !== "sent" ? `<a href="${ownerMailto}" class="btn btn-glass btn-sm">Abrir correo del Dueño</a>` : ""}
+        </div>
+
+        <div class="dispatch-card">
+          <div class="dispatch-top">
+            <strong>${ICONS.mail} Correo Cliente</strong>
+            <span class="badge-status ${mEC.cls}">${mEC.label}</span>
+          </div>
+          <p>${escapeHtml(n.emailClient.detail)} (${escapeHtml(booking.clientEmail)})</p>
+          ${n.emailClient.status !== "sent" ? `<a href="${clientMailto}" class="btn btn-glass btn-sm">Abrir correo del Cliente</a>` : ""}
+        </div>
+      </div>
+
+      <div class="ticket-actions">
+        <button type="button" class="btn btn-gold" id="downloadIcsBtn">${ICONS.cal} Guardar en calendario</button>
+        <button type="button" class="btn btn-glass" id="newBookingBtn">Hacer otra reserva</button>
+        <a href="admin.html" class="btn btn-outline-gold">Panel del Dueño</a>
+      </div>
+    `;
+
+    $("#downloadIcsBtn").addEventListener("click", () => downloadICS(booking));
+    $("#newBookingBtn").addEventListener("click", () => {
+      $("#bookingForm").reset();
+      state.selectedTime = null;
+      view.style.display = "none";
+      $("#bookingFlowContainer").style.display = "block";
+      goToStep(1);
+      renderTimeSlots();
+      updateSummary();
+    });
+
+    $("#agendar").scrollIntoView({ behavior: "smooth" });
+  }
+
+  // ── Scroll Reveal & Mouse Spotlight ──────────────────────
+  function setupInteractions() {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("in-view");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    $$(".reveal").forEach((el) => observer.observe(el));
+
+    document.addEventListener("mousemove", (e) => {
+      const card = e.target.closest(".spot-card");
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      card.style.setProperty("--my", `${e.clientY - r.top}px`);
+    });
+
+    window.addEventListener("scroll", () => {
+      $("#navbar").classList.toggle("scrolled", window.scrollY > 28);
+    });
+
+    const menuBtn = $("#mobileMenuBtn");
+    const drawer = $("#mobileDrawer");
+    menuBtn?.addEventListener("click", () => {
+      drawer.style.display = drawer.style.display === "block" ? "none" : "block";
+    });
+    $$(".drawer-link").forEach((link) => {
+      link.addEventListener("click", () => (drawer.style.display = "none"));
+    });
+
+    $$(".step-tab").forEach((item) => {
+      item.addEventListener("click", () => {
+        const target = Number(item.dataset.step);
+        if (target === 4 && !state.selectedTime) {
+          showToast("Primero elige una fecha y horario disponible.");
+          return;
+        }
+        goToStep(target);
+      });
+    });
+
+    $("#nextToStep2").addEventListener("click", () => goToStep(2));
+    $("#nextToStep3").addEventListener("click", () => goToStep(3));
+    $("#nextToStep4").addEventListener("click", () => {
+      if (!state.selectedDate || !state.selectedTime) {
+        showToast("Selecciona un horario disponible para continuar.");
+        return;
+      }
+      goToStep(4);
+    });
+    $$("[data-prev]").forEach((btn) => btn.addEventListener("click", () => goToStep(Number(btn.dataset.prev))));
+    $("#bookingForm").addEventListener("submit", handleConfirmBooking);
+  }
+
+  async function init() {
+    hydrateBranding();
+    renderServicesShowcase();
+    renderBarbersShowcase();
+    renderBookingServices();
+    renderBookingBarbers();
+    renderDates();
+    await detectBackend();
+    renderTimeSlots();
+    updateSummary();
+    setupInteractions();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
