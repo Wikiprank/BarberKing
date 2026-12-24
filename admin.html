@@ -93,7 +93,9 @@
       border-radius: 999px;
       background: rgba(255,255,255,0.035);
       border: 1px solid var(--line);
-      min-width: 270px;
+      width: 100%;
+      max-width: 320px;
+      min-width: 0;
       font-size: 0.86rem;
       outline: none;
     }
@@ -178,6 +180,13 @@
     @media (max-width: 960px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .settings-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .admin-wrap { padding: 5.8rem 0 3.5rem; }
+      .login-card { margin: 2rem auto; padding: 1.85rem 1.35rem; }
+      .panel-box { padding: 1.15rem; border-radius: var(--r-lg); }
+      .toolbar input { max-width: none; }
+      #adminModeBadge { display: none; }
     }
     @media (max-width: 560px) {
       .kpi-grid { grid-template-columns: 1fr; }

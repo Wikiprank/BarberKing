@@ -1,0 +1,14 @@
+# Secrets & local environment
+.env
+config/.env
+server/.env
+server/data/
+
+# Dependencies & Cloudflare local state
+node_modules/
+server/node_modules/
+.wrangler/
+
+# OS files
+.DS_Store
+Thumbs.db

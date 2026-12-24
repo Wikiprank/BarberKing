@@ -1,0 +1,33 @@
+-- ============================================================
+--  BARBERKING — DATOS INICIALES (SEED) PARA CLOUDFLARE D1
+-- ============================================================
+--  Ejecutar con:
+--    wrangler d1 execute barberking-db --remote --file=d1/seed.sql
+--    wrangler d1 execute barberking-db --local  --file=d1/seed.sql
+
+INSERT OR IGNORE INTO settings (key, value) VALUES
+  ('brand_name', 'BarberKing'),
+  ('tagline', 'Alta Barbería Futurista & Precisión Real'),
+  ('address', 'Av. Principal 402, Distrito Diseño, Nivel 2'),
+  ('city', 'Distrito Diseño'),
+  ('hours_label', 'Mar – Dom · 10:00 AM – 9:00 PM'),
+  ('currency', '$'),
+  ('currency_code', 'USD'),
+  ('owner_name', 'Dueño BarberKing'),
+  ('owner_whatsapp', '18095550199'),
+  ('owner_email', 'dueno@barberking.com'),
+  ('open_hour', '10'),
+  ('close_hour', '21'),
+  ('slot_interval_minutes', '30'),
+  ('closed_days_json', '[1]');
+
+INSERT OR IGNORE INTO services (id, name, category, price, duration, image, badge, description, sort_order) VALUES
+  ('crown-fade', 'Crown Fade Signature', 'Corte', 25, 45, 'images/service-fade.jpg', 'Favorito', 'Degradado milimétrico adaptado a tu fisonomía, perfilado con navaja de titanio, lavado refrescante y acabado mate.', 1),
+  ('ritual-barba', 'Esculpido & Vapor Real', 'Barba', 20, 30, 'images/service-beard.jpg', 'Ritual', 'Diseño simétrico de barba con toalla caliente aromática, vapor purificante, aceites botánicos y sellado con bálsamo.', 2),
+  ('experiencia-king', 'Experiencia BarberKing', 'VIP Total', 48, 75, 'images/service-vip.jpg', 'All-Inclusive', 'Corte Signature + Ritual de Barba + mascarilla negra, fototerapia calmante, masaje craneal y bebida de cortesía.', 3),
+  ('color-diseno', 'Platinado & Diseño', 'Editorial', 55, 90, 'images/service-color.jpg', 'Exclusivo', 'Coloración controlada con protector capilar, matiz silver contemporáneo y líneas geométricas de alta precisión.', 4);
+
+INSERT OR IGNORE INTO barbers (id, name, role, experience, rating, reviews, image, specialties_json, sort_order) VALUES
+  ('mateo-vega', 'Mateo Vega', 'Master Barber & Director', '9 años de trayectoria', '4.9', 312, 'images/barber-1.jpg', '["Skin Fade","Diseño Geométrico","Visagismo"]', 1),
+  ('valeria-kruz', 'Valeria Kruz', 'Color & Styling Specialist', '7 años de trayectoria', '5.0', 248, 'images/barber-2.jpg', '["Platinado","Tijera Editorial","Ritual Barba"]', 2),
+  ('cualquiera', 'Primer Disponible', 'Asignación Inteligente', 'Sin tiempo de espera', '4.9', 560, 'images/hero-barbershop.jpg', '["Cupo Inmediato","Todos los Servicios","Calidad King"]', 3);

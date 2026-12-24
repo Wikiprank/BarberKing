@@ -1,0 +1,27 @@
+# ============================================================
+#  BARBERKING — CONFIGURACIÓN CLOUDFLARE WORKER + D1
+# ============================================================
+#  1. Inicia sesión:        npx wrangler login
+#  2. Crea la base D1:      npx wrangler d1 create barberking-db
+#  3. Pega el database_id que te devuelva aquí abajo.
+#  4. Crea las tablas:      npx wrangler d1 execute barberking-db --remote --file=d1/schema.sql
+#  5. Carga datos base:     npx wrangler d1 execute barberking-db --remote --file=d1/seed.sql
+#  6. Define tu PIN secreto:npx wrangler secret put ADMIN_PIN
+#  7. Despliega el Worker:  npx wrangler deploy
+
+name = "barberking-api"
+main = "worker/index.js"
+compatibility_date = "2025-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "barberking-db"
+database_id = "REEMPLAZA_CON_TU_DATABASE_ID"
+
+[vars]
+BRAND_NAME = "BarberKing"
+SHOP_ADDRESS = "Av. Principal 402, Distrito Diseño, Nivel 2"
+CURRENCY = "$"
+OWNER_WHATSAPP = "18095550199"
+OWNER_EMAIL = "dueno@barberking.com"
+ALLOWED_ORIGINS = "*"

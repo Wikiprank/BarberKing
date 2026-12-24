@@ -38,11 +38,14 @@
   const state = {
     step: 1,
     backendAvailable: false,
+    apiMode: "local", // "rest" | "php" | "local"
+    backendLabel: "",
     existingBookings: [],
     selectedServiceId: CFG.services[0]?.id || null,
     selectedBarberId: CFG.barbers[0]?.id || null,
     selectedDate: null,
-    selectedTime: null
+    selectedTime: null,
+    dateAutoAdvanced: false
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -129,6 +132,20 @@
     return null;
   }
 
+  function apiUrl(route, query = "") {
+    const base = getApiBase();
+    if (!base) return null;
+    if (state.apiMode === "php") {
+      const cleanRoute = route.replace(/^\/api\//, "").replace(/^\/+/, "");
+      return `${base}/api/index.php?route=${encodeURIComponent(cleanRoute)}${query ? "&" + query.replace(/^\?/, "") : ""}`;
+    }
+    return `${base}${route}${query ? "?" + query.replace(/^\?/, "") : ""}`;
+  }
+
+  function getAdminHref() {
+    return window.location.pathname.endsWith(".php") ? "admin.php" : "admin.html";
+  }
+
   function loadLocalBookings() {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_BOOKINGS) || "[]");
@@ -141,29 +158,49 @@
     localStorage.setItem(STORAGE_BOOKINGS, JSON.stringify(list));
   }
 
+  async function probeEndpoint(url) {
+    const controller = new AbortController();
+    const t = setTimeout(() => controller.abort(), 1600);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(t);
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data && data.ok ? data : null;
+    } catch (_) {
+      clearTimeout(t);
+      return null;
+    }
+  }
+
   async function detectBackend() {
     const base = getApiBase();
     const badge = $("#connectionModeBadge");
 
     if (base) {
-      try {
-        const controller = new AbortController();
-        const t = setTimeout(() => controller.abort(), 1600);
-        const res = await fetch(`${base}/api/health`, { signal: controller.signal });
-        clearTimeout(t);
-        if (res.ok) {
-          state.backendAvailable = true;
-          if (badge) {
-            badge.className = "mode-pill server";
-            badge.innerHTML = `<span class="live-dot" style="background:#34d399;box-shadow:0 0 10px #34d399;"></span> Servidor automático activo`;
-          }
-          await refreshBookings();
-          return;
+      let data = await probeEndpoint(`${base}/api/health`);
+      let mode = "rest";
+
+      if (!data) {
+        data = await probeEndpoint(`${base}/api/index.php?route=health`);
+        mode = "php";
+      }
+
+      if (data) {
+        state.backendAvailable = true;
+        state.apiMode = mode;
+        state.backendLabel = data.database === "cloudflare-d1" ? "Cloudflare D1 Activo" : "Servidor automático activo";
+        if (badge) {
+          badge.className = "mode-pill server";
+          badge.innerHTML = `<span class="live-dot" style="background:#34d399;box-shadow:0 0 10px #34d399;"></span> ${escapeHtml(state.backendLabel)}`;
         }
-      } catch (_) {}
+        await refreshBookings();
+        return;
+      }
     }
 
     state.backendAvailable = false;
+    state.apiMode = "local";
     state.existingBookings = loadLocalBookings();
     if (badge) {
       const ejReady = CFG.emailjs.enabled && CFG.emailjs.publicKey && CFG.emailjs.serviceId;
@@ -177,7 +214,7 @@
   async function refreshBookings() {
     if (state.backendAvailable) {
       try {
-        const res = await fetch(`${getApiBase()}/api/availability?date=${encodeURIComponent(state.selectedDate || "")}`);
+        const res = await fetch(apiUrl("/api/availability", `date=${encodeURIComponent(state.selectedDate || "")}`));
         if (res.ok) {
           const data = await res.json();
           state.existingBookings = data.busySlots || [];
@@ -352,10 +389,39 @@
     return dates;
   }
 
+  function hasOpenSlotOnDate(dateIso) {
+    const service = getSelectedService();
+    if (!service) return false;
+    const { openHour, closeHour, slotIntervalMinutes } = CFG.schedule;
+    for (let m = openHour * 60; m + service.duration <= closeHour * 60; m += slotIntervalMinutes) {
+      if (!isSlotBusy(dateIso, m, service.duration, state.selectedBarberId)) return true;
+    }
+    return false;
+  }
+
+  function findNextOpenDate(afterIso) {
+    const dates = buildAvailableDates();
+    for (const dt of dates) {
+      const iso = toISODate(dt);
+      if (afterIso && iso <= afterIso) continue;
+      if (hasOpenSlotOnDate(iso)) return iso;
+    }
+    return null;
+  }
+
   function renderDates() {
     const strip = $("#dateStrip");
+    if (!strip) return;
     const dates = buildAvailableDates();
-    if (!state.selectedDate && dates.length) state.selectedDate = toISODate(dates[0]);
+    if (!state.selectedDate && dates.length) {
+      const firstOpen = dates.find((dt) => hasOpenSlotOnDate(toISODate(dt)));
+      if (firstOpen) {
+        state.selectedDate = toISODate(firstOpen);
+        state.dateAutoAdvanced = state.selectedDate !== toISODate(dates[0]);
+      } else {
+        state.selectedDate = toISODate(dates[0]);
+      }
+    }
 
     strip.innerHTML = dates
       .map((dt) => {
@@ -363,7 +429,7 @@
         const dow = dt.toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "");
         const mon = dt.toLocaleDateString("es-ES", { month: "short" }).replace(".", "");
         return `
-        <button type="button" class="date-chip ${state.selectedDate === iso ? "selected" : ""}" data-date="${iso}">
+        <button type="button" class="date-chip ${state.selectedDate === iso ? "selected" : ""}" data-date="${iso}" aria-pressed="${state.selectedDate === iso ? "true" : "false"}">
           <span class="dow">${dow}</span>
           <span class="day">${dt.getDate()}</span>
           <span class="mon">${mon}</span>
@@ -375,12 +441,18 @@
       btn.addEventListener("click", async () => {
         state.selectedDate = btn.dataset.date;
         state.selectedTime = null;
+        state.dateAutoAdvanced = false;
         renderDates();
         await refreshBookings();
         renderTimeSlots();
         updateSummary();
       });
     });
+
+    const activeChip = strip.querySelector(".date-chip.selected");
+    if (activeChip) {
+      activeChip.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+    }
   }
 
   function isSlotBusy(dateIso, startMins, durationMins, barberId) {
@@ -406,6 +478,8 @@
 
   function renderTimeSlots() {
     const grid = $("#slotsGrid");
+    const emptyBox = $("#slotsEmptyBanner");
+    if (!grid) return;
     const service = getSelectedService();
     const { openHour, closeHour, slotIntervalMinutes } = CFG.schedule;
     const slots = [];
@@ -413,6 +487,33 @@
       const hhmm = minutesToTime(m);
       slots.push({ hhmm, busy: isSlotBusy(state.selectedDate, m, service.duration, state.selectedBarberId) });
     }
+    const freeCount = slots.filter((s) => !s.busy).length;
+
+    if (emptyBox) {
+      if (freeCount === 0) {
+        const nextIso = findNextOpenDate(state.selectedDate);
+        emptyBox.style.display = "flex";
+        emptyBox.innerHTML = `
+          <span>No quedan horarios libres para <strong>${formatDateES(state.selectedDate)}</strong>.</span>
+          ${nextIso ? `<button type="button" class="btn btn-outline-gold btn-sm" id="jumpNextOpenDate">Ir al ${formatDateES(nextIso)}</button>` : ""}
+        `;
+        const jumpBtn = $("#jumpNextOpenDate");
+        if (jumpBtn && nextIso) {
+          jumpBtn.addEventListener("click", async () => {
+            state.selectedDate = nextIso;
+            state.selectedTime = null;
+            renderDates();
+            await refreshBookings();
+            renderTimeSlots();
+            updateSummary();
+          });
+        }
+      } else {
+        emptyBox.style.display = "none";
+        emptyBox.innerHTML = "";
+      }
+    }
+
     grid.innerHTML = slots
       .map(
         (s) => `
@@ -651,7 +752,7 @@
       let waLinks = buildWhatsAppMessages(booking);
 
       if (state.backendAvailable) {
-        const res = await fetch(`${getApiBase()}/api/bookings`, {
+        const res = await fetch(apiUrl("/api/bookings"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(booking)
@@ -826,7 +927,7 @@
       <div class="ticket-actions">
         <button type="button" class="btn btn-gold" id="downloadIcsBtn">${ICONS.cal} Guardar en calendario</button>
         <button type="button" class="btn btn-glass" id="newBookingBtn">Hacer otra reserva</button>
-        <a href="admin.html" class="btn btn-outline-gold">Panel del Dueño</a>
+        <a href="${getAdminHref()}" class="btn btn-outline-gold">Panel del Dueño</a>
       </div>
     `;
 
@@ -873,11 +974,28 @@
 
     const menuBtn = $("#mobileMenuBtn");
     const drawer = $("#mobileDrawer");
+    const setDrawer = (open) => {
+      if (!drawer) return;
+      drawer.classList.toggle("open", open);
+      drawer.setAttribute("aria-hidden", open ? "false" : "true");
+      document.body.style.overflow = open ? "hidden" : "";
+    };
     menuBtn?.addEventListener("click", () => {
-      drawer.style.display = drawer.style.display === "block" ? "none" : "block";
+      setDrawer(!drawer.classList.contains("open"));
     });
     $$(".drawer-link").forEach((link) => {
-      link.addEventListener("click", () => (drawer.style.display = "none"));
+      link.addEventListener("click", () => setDrawer(false));
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setDrawer(false);
+    });
+
+    const dateStrip = $("#dateStrip");
+    $("#dateScrollPrev")?.addEventListener("click", () => {
+      dateStrip?.scrollBy({ left: -260, behavior: "smooth" });
+    });
+    $("#dateScrollNext")?.addEventListener("click", () => {
+      dateStrip?.scrollBy({ left: 260, behavior: "smooth" });
     });
 
     $$(".step-tab").forEach((item) => {

@@ -13,6 +13,7 @@
 
   let CFG = loadEffectiveConfig();
   let backendAvailable = false;
+  let apiMode = "local"; // "rest" | "php" | "local"
   let adminPin = sessionStorage.getItem(SESSION_PIN_KEY) || "";
   let allBookings = [];
   let currentFilter = "todas";
@@ -58,6 +59,16 @@
     return null;
   }
 
+  function apiUrl(route) {
+    const base = getApiBase();
+    if (!base) return null;
+    if (apiMode === "php") {
+      const cleanRoute = route.replace(/^\/api\//, "").replace(/^\/+/, "");
+      return `${base}/api/index.php?route=${encodeURIComponent(cleanRoute)}`;
+    }
+    return `${base}${route}`;
+  }
+
   function formatMoney(v) { return `${CFG.currency}${Number(v || 0).toFixed(0)}`; }
 
   function formatTime12(hhmm) {
@@ -76,24 +87,35 @@
     const badge = $("#adminModeBadge");
     const base = getApiBase();
     if (base) {
-      try {
-        const res = await fetch(`${base}/api/health`);
-        if (res.ok) {
-          backendAvailable = true;
-          badge.className = "mode-pill server";
-          badge.innerHTML = `<span class="live-dot" style="background:#34d399;"></span> Servidor activo`;
-          return;
-        }
-      } catch (_) {}
+      for (const candidate of [
+        { url: `${base}/api/health`, mode: "rest" },
+        { url: `${base}/api/index.php?route=health`, mode: "php" }
+      ]) {
+        try {
+          const res = await fetch(candidate.url);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok) {
+              backendAvailable = true;
+              apiMode = candidate.mode;
+              badge.className = "mode-pill server";
+              const label = data.database === "cloudflare-d1" ? "Cloudflare D1" : "Servidor activo";
+              badge.innerHTML = `<span class="live-dot" style="background:#34d399;"></span> ${label}`;
+              return;
+            }
+          }
+        } catch (_) {}
+      }
     }
     backendAvailable = false;
+    apiMode = "local";
     badge.className = "mode-pill";
     badge.innerHTML = `<span class="live-dot"></span> Modo Navegador`;
   }
 
   async function loadBookings() {
     if (backendAvailable) {
-      const res = await fetch(`${getApiBase()}/api/bookings`, { headers: { "x-admin-pin": adminPin } });
+      const res = await fetch(apiUrl("/api/bookings"), { headers: { "x-admin-pin": adminPin } });
       if (res.status === 401) { logout(); throw new Error("PIN incorrecto."); }
       allBookings = (await res.json()).bookings || [];
     } else {
@@ -203,7 +225,7 @@
 
   async function updateBookingStatus(id, status) {
     if (backendAvailable) {
-      await fetch(`${getApiBase()}/api/bookings/${encodeURIComponent(id)}`, {
+      await fetch(apiUrl(`/api/bookings/${encodeURIComponent(id)}`), {
         method: "PATCH",
         headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
         body: JSON.stringify({ status })
@@ -218,7 +240,7 @@
 
   async function deleteBooking(id) {
     if (backendAvailable) {
-      await fetch(`${getApiBase()}/api/bookings/${encodeURIComponent(id)}`, {
+      await fetch(apiUrl(`/api/bookings/${encodeURIComponent(id)}`), {
         method: "DELETE",
         headers: { "x-admin-pin": adminPin }
       });
@@ -280,7 +302,7 @@
   async function testNotifications() {
     if (backendAvailable) {
       try {
-        const res = await fetch(`${getApiBase()}/api/test-notifications`, {
+        const res = await fetch(apiUrl("/api/test-notifications"), {
           method: "POST",
           headers: { "x-admin-pin": adminPin }
         });
@@ -302,7 +324,7 @@
 
   async function tryLogin(pin) {
     if (backendAvailable) {
-      const res = await fetch(`${getApiBase()}/api/bookings`, { headers: { "x-admin-pin": pin } });
+      const res = await fetch(apiUrl("/api/bookings"), { headers: { "x-admin-pin": pin } });
       if (!res.ok) return false;
     } else if (pin !== CFG.adminPin) {
       return false;

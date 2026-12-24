@@ -5,11 +5,16 @@ Página web de lujo futurista (negro obsidiana, oro champán cepillado y tipogra
 ---
 
 ## Archivos principales
-- **`index.html`** — Web principal (Hero editorial con dock en vivo, colección de servicios a sangre, galería bento, Booking Studio de 4 pasos, Pase VIP con QR y equipo de maestros).
-- **`admin.html`** — Panel privado del dueño (**PIN por defecto:** `barberking2026`).
+- **`index.php`** — Web principal modular en PHP (carga cada sección desde `/includes/*.php`).
+- **`admin.php`** — Panel privado del dueño modular en PHP (**PIN por defecto:** `barberking2026`).
+- **`includes/`** — Parciales PHP independientes (`head.php`, `navbar.php`, `hero.php`, `services.php`, `experience.php`, `booking.php`, `booking-step-1.php` … `booking-step-4.php`, `booking-summary.php`, `barbers.php`, `footer.php`, `admin-login.php`, `admin-dashboard.php`, `bootstrap.php`).
+- **`index.html` / `admin.html`** — Versiones estáticas sincronizadas (abribles con doble clic sin servidor).
 - **`config.js`** — Cambia datos de BarberKing, precios, horarios, barberos, WhatsApp y correo del dueño.
-- **`styles.css`** — Sistema visual obsidian + brushed gold (`Outfit`, `Instrument Serif`, `JetBrains Mono`).
-- **`images/`** — Fotografías editoriales en alta calidad (`hero-barbershop.jpg`, `tools-editorial.jpg`, `service-fade.jpg`, `service-beard.jpg`, `service-vip.jpg`, `service-color.jpg`, `barber-1.jpg`, `barber-2.jpg`).
+- **`styles.css`** — Sistema visual obsidian + brushed gold 100% responsive para teléfonos, laptops y PCs.
+- **`d1/`** — Base de datos **Cloudflare D1** (`schema.sql`, `seed.sql` y guía `README-D1.md`).
+- **`worker/index.js` + `wrangler.toml`** — API serverless en Cloudflare Workers conectada a D1.
+- **`config/d1.php` + `api/index.php`** — Conector y API REST en PHP para usar Cloudflare D1 desde hosting PHP (`XAMPP`, `Laragon`, `cPanel`).
+- **`images/`** — Fotografías editoriales en alta calidad.
 - **`server/`** — Servidor opcional Node.js + Express para envíos **100% automáticos** en segundo plano (SMTP + Meta Cloud API / Twilio / UltraMsg).
 
 ---

@@ -51,13 +51,13 @@
   </header>
 
   <!-- Mobile Drawer -->
-  <div id="mobileDrawer" style="display:none; position:fixed; inset:0; z-index:99; background:rgba(6,6,8,0.97); backdrop-filter:blur(24px); padding:6.5rem 2rem 2rem;">
-    <nav style="display:flex; flex-direction:column; gap:1.6rem; font-size:1.55rem; font-weight:400;">
+  <div id="mobileDrawer" class="mobile-drawer" aria-hidden="true">
+    <nav aria-label="Navegación móvil">
       <a href="#servicios" class="drawer-link">Servicios</a>
       <a href="#experiencia" class="drawer-link">La Experiencia</a>
       <a href="#agendar" class="drawer-link">Agendar Cita</a>
       <a href="#barberos" class="drawer-link">Maestros</a>
-      <a href="admin.html" class="drawer-link" style="color:var(--gold-bright);">Panel del Dueño →</a>
+      <a href="admin.html" class="drawer-link gold">Panel del Dueño →</a>
     </nav>
   </div>
 
@@ -318,10 +318,30 @@
                 <h3 class="stage-title">Fecha y horario disponible</h3>
                 <p class="stage-sub">Los bloques ocupados se deshabilitan automáticamente según duración.</p>
 
-                <span class="field-label">Fecha disponible</span>
-                <div class="date-strip" id="dateStrip"></div>
+                <div class="field-label-row">
+                  <span class="field-label">Fecha disponible</span>
+                  <div class="date-scroll-controls" aria-label="Desplazar fechas">
+                    <button type="button" class="date-scroll-btn" id="dateScrollPrev" aria-label="Fechas anteriores">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <button type="button" class="date-scroll-btn" id="dateScrollNext" aria-label="Fechas siguientes">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="date-strip-wrap">
+                  <div class="date-strip" id="dateStrip"></div>
+                </div>
 
-                <span class="field-label">Horarios libres</span>
+                <div class="field-label-row">
+                  <span class="field-label">Horarios libres</span>
+                  <div class="slots-legend" aria-hidden="true">
+                    <span><i class="free"></i>Libre</span>
+                    <span><i class="sel"></i>Elegido</span>
+                    <span><i class="busy"></i>Ocupado</span>
+                  </div>
+                </div>
+                <div class="slots-empty" id="slotsEmptyBanner" style="display:none;"></div>
                 <div class="slots-grid" id="slotsGrid"></div>
 
                 <div class="booking-nav">
@@ -396,11 +416,13 @@
             <aside class="booking-aside" aria-label="Resumen de la cita">
               <div>
                 <div class="aside-label">Resumen de tu reserva</div>
-                <div class="sum-row"><span>Servicio</span><strong id="sumService">—</strong></div>
-                <div class="sum-row"><span>Duración</span><strong class="mono" id="sumDuration">—</strong></div>
-                <div class="sum-row"><span>Maestro</span><strong id="sumBarber">—</strong></div>
-                <div class="sum-row"><span>Fecha</span><strong id="sumDate">—</strong></div>
-                <div class="sum-row"><span>Hora</span><strong class="mono" id="sumTime">—</strong></div>
+                <div class="aside-summary-list">
+                  <div class="sum-row"><span>Servicio</span><strong id="sumService">—</strong></div>
+                  <div class="sum-row"><span>Duración</span><strong class="mono" id="sumDuration">—</strong></div>
+                  <div class="sum-row"><span>Maestro</span><strong id="sumBarber">—</strong></div>
+                  <div class="sum-row"><span>Fecha</span><strong id="sumDate">—</strong></div>
+                  <div class="sum-row"><span>Hora</span><strong class="mono" id="sumTime">—</strong></div>
+                </div>
                 <div class="sum-total">
                   <span>Total estimado</span>
                   <strong id="sumPrice">$0</strong>

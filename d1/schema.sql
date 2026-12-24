@@ -1,0 +1,93 @@
+-- ============================================================
+--  BARBERKING — ESQUEMA DE BASE DE DATOS CLOUDFLARE D1 (SQLite)
+-- ============================================================
+--  Ejecutar con:
+--    wrangler d1 execute barberking-db --remote --file=d1/schema.sql
+--    wrangler d1 execute barberking-db --local  --file=d1/schema.sql
+
+PRAGMA foreign_keys = ON;
+
+-- Configuración general de la barbería (clave / valor)
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Catálogo de servicios
+CREATE TABLE IF NOT EXISTS services (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  price REAL NOT NULL CHECK (price >= 0),
+  duration INTEGER NOT NULL CHECK (duration > 0),
+  image TEXT NOT NULL DEFAULT '',
+  badge TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Equipo de maestros / barberos
+CREATE TABLE IF NOT EXISTS barbers (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  experience TEXT NOT NULL DEFAULT '',
+  rating TEXT NOT NULL DEFAULT '5.0',
+  reviews INTEGER NOT NULL DEFAULT 0,
+  image TEXT NOT NULL DEFAULT '',
+  specialties_json TEXT NOT NULL DEFAULT '[]',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Reservas / citas agendadas
+CREATE TABLE IF NOT EXISTS bookings (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  service_id TEXT NOT NULL,
+  service_name TEXT NOT NULL,
+  duration INTEGER NOT NULL CHECK (duration > 0),
+  price REAL NOT NULL CHECK (price >= 0),
+  barber_id TEXT NOT NULL,
+  barber_name TEXT NOT NULL,
+  booking_date TEXT NOT NULL,        -- Formato YYYY-MM-DD
+  booking_time TEXT NOT NULL,        -- Formato HH:MM (24h)
+  client_name TEXT NOT NULL,
+  client_phone TEXT NOT NULL,        -- Solo dígitos con código de país
+  client_email TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'confirmada'
+    CHECK (status IN ('confirmada', 'completada', 'cancelada')),
+  notifications_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Historial de alertas (WhatsApp y Correo) por reserva
+CREATE TABLE IF NOT EXISTS notification_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  booking_id TEXT NOT NULL,
+  channel TEXT NOT NULL CHECK (channel IN ('whatsapp_owner', 'whatsapp_client', 'email_owner', 'email_client')),
+  recipient TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('ready', 'sent', 'simulated', 'error')),
+  detail TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
+);
+
+-- Índices para consultas rápidas de disponibilidad y panel admin
+CREATE INDEX IF NOT EXISTS idx_bookings_date_barber_status
+  ON bookings (booking_date, barber_id, status);
+
+CREATE INDEX IF NOT EXISTS idx_bookings_status_created
+  ON bookings (status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_bookings_code
+  ON bookings (code);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_booking
+  ON notification_logs (booking_id);
