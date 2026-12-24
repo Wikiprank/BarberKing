@@ -19,7 +19,8 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('open_hour', '10'),
   ('close_hour', '21'),
   ('slot_interval_minutes', '30'),
-  ('closed_days_json', '[1]');
+  ('closed_days_json', '[1]'),
+  ('backend_url', 'https://barberking.bqto.workers.dev');
 
 INSERT OR IGNORE INTO services (id, name, category, price, duration, image, badge, description, sort_order) VALUES
   ('crown-fade', 'Crown Fade Signature', 'Corte', 25, 45, 'images/service-fade.webp', 'Favorito', 'Degradado milimétrico adaptado a tu fisonomía, perfilado con navaja de titanio, lavado refrescante y acabado mate.', 1),

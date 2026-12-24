@@ -329,7 +329,7 @@ try {
     Write-Host "  - Pega la URL del Worker en: Panel del Dueño -> Ajustes -> URL del backend"
     Write-Host ""
   } else {
-    Write-Host "El Worker ya está desplegado. Copia su URL (https://barberking-api.<subdominio>.workers.dev) en assets/js/config.js -> backendUrl." -ForegroundColor Cyan
+    Write-Host "El Worker ya está desplegado. Copia su URL (https://barberking.<subdominio>.workers.dev) en assets/js/config.js -> backendUrl." -ForegroundColor Cyan
     Write-Host ""
   }
   if ($DeployPages) {

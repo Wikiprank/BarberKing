@@ -124,7 +124,7 @@
   }
 
   function getAdminHref() {
-    return "admin.php";
+    return window.location.pathname.endsWith(".php") ? "admin.php" : "admin.html";
   }
 
   function parseJsonList(value) {

@@ -151,26 +151,28 @@ ADMIN_PIN=barberking2026
 
 3. Abre `admin.php`: el indicador cambiará a **Cloudflare D1** y las reservas/ajustes se guardarán en la nube.
 
-### Worker desplegado (API serverless sobre D1)
+### Worker desplegado (sitio + API sobre D1)
 
-El Worker `barberking-api` y el sitio en Cloudflare Pages ya están desplegados y conectados a la misma base `barberking-db`:
+El Worker `barberking` sirve **el sitio web y la API** en la misma URL, y está conectado al repositorio de GitHub (cada `git push` a `main` lo vuelve a desplegar con `wrangler.toml`):
 
-- **Sitio público (Pages):** `https://barberking-1hx.pages.dev/`
-- **Panel del dueño (Pages):** `https://barberking-1hx.pages.dev/admin`
-- **URL de la API (Worker):** `https://barberking-api.bqto.workers.dev`
+- **Sitio público + panel (Worker):** `https://barberking.bqto.workers.dev/` · panel en `https://barberking.bqto.workers.dev/admin`
+- **API (misma URL):** `https://barberking.bqto.workers.dev/api/health`
+- **Espejo en Cloudflare Pages:** `https://barberking-1hx.pages.dev/` · panel en `/admin`
 - **Repositorio GitHub:** `https://github.com/Wikiprank/BarberKing` (rama `main`)
 - **Secreto `ADMIN_PIN`:** configurado en el Worker.
-- **`assets/js/config.js`:** su `backendUrl` ya apunta a la URL del Worker, y la tabla `settings` de D1 guarda `backend_url` con ese mismo valor.
+- **`assets/js/config.js`:** su `backendUrl` apunta a `https://barberking.bqto.workers.dev`, igual que `backend_url` en la tabla `settings` de D1.
 
-Con esto, tanto `index.php` / `admin.php` como `index.html` / `admin.html` (incluso abiertos directamente desde el disco con `file://` o servidos por Pages) usan el Worker y guardan **reservas, disponibilidad y ajustes en Cloudflare D1**. No necesitas tener PHP corriendo para que el panel funcione.
+El Worker publica solo archivos estáticos permitidos por `.assetsignore` (`index.html`, `admin.html`, `assets/` e `images/`); todo lo demás (`.env`, `.git`, PHP, `worker/`, `d1/`, scripts) responde 404. Las rutas `/api/*` las atiende el código del Worker y el resto se sirve como sitio estático.
 
-Para redesplegar el Worker y volver a publicar el sitio en Pages después de cambios:
+Con esto, tanto `index.php` / `admin.php` como `index.html` / `admin.html` (incluso abiertos directamente desde el disco con `file://`, servidos por el Worker o por Pages) usan la API del Worker y guardan **reservas, disponibilidad y ajustes en Cloudflare D1**. No necesitas tener PHP corriendo para que el panel funcione.
+
+Para redesplegar manualmente Worker + Pages después de cambios (el Worker también se actualiza solo al hacer `git push`):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -AccountId ab64078d392dae383a5028e2373162d6 -DeployWorker -DeployPages
 ```
 
-> El proyecto de Pages se actualiza mediante subida directa con Wrangler (`-DeployPages`), no por cada `git push`. Si cambias PHP/CSS/JS, regenera los estáticos con `php tools/build-static.php` antes de usar `-DeployPages`.
+> El Worker se despliega con `wrangler.toml` (nombre `barberking`). El proyecto de Pages se actualiza por subida directa con Wrangler (`-DeployPages`), no por cada `git push`. Si cambias PHP/CSS/JS, regenera los estáticos con `php tools/build-static.php` antes de usar `-DeployPages`.
 
 > Si prefieres usar solo la API PHP del mismo dominio, deja `backendUrl: ""` en `assets/js/config.js` y borra la URL en **Ajustes → URL del backend**.
 

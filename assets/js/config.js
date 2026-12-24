@@ -40,9 +40,9 @@ window.BARBER_CONFIG = {
   },
 
   // ── Backend en la nube (Cloudflare Worker + D1) ──────────
-  // Worker desplegado: guarda reservas, catálogo y ajustes en D1.
-  // Déjalo vacío para usar la API PHP del mismo dominio (api/index.php + .env).
-  backendUrl: "https://barberking-api.bqto.workers.dev",
+  // Worker desplegado: sirve el sitio y guarda reservas, catálogo y ajustes en D1.
+  // Déjalo vacío para usar la API del mismo dominio (Worker o PHP).
+  backendUrl: "https://barberking.bqto.workers.dev",
 
   // ── Envío real de CORREOS desde el navegador (EmailJS GRATIS) ─
   emailjs: {
