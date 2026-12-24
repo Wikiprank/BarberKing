@@ -79,6 +79,23 @@ CREATE TABLE IF NOT EXISTS notification_logs (
   FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
 );
 
+-- Recordatorios automáticos (cron del Worker): cita a la hora y próximo corte
+CREATE TABLE IF NOT EXISTS reminders (
+  id TEXT PRIMARY KEY,
+  booking_id TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('appointment', 'haircut')),
+  due_at TEXT NOT NULL,              -- Fecha/hora UTC ISO (YYYY-MM-DDTHH:MM:SSZ)
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'ready', 'sent', 'failed', 'cancelled')),
+  channel TEXT NOT NULL DEFAULT '',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  sent_at TEXT,
+  detail TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (booking_id, type),
+  FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
+);
+
 -- Índices para consultas rápidas de disponibilidad y panel admin
 CREATE INDEX IF NOT EXISTS idx_bookings_date_barber_status
   ON bookings (booking_date, barber_id, status);
@@ -91,3 +108,9 @@ CREATE INDEX IF NOT EXISTS idx_bookings_code
 
 CREATE INDEX IF NOT EXISTS idx_notifications_booking
   ON notification_logs (booking_id);
+
+CREATE INDEX IF NOT EXISTS idx_reminders_status_due
+  ON reminders (status, due_at);
+
+CREATE INDEX IF NOT EXISTS idx_reminders_booking
+  ON reminders (booking_id);

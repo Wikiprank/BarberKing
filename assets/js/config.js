@@ -39,6 +39,16 @@ window.BARBER_CONFIG = {
     maxAdvanceDays: 30
   },
 
+  // ── Recordatorios automáticos (Worker + cron + D1) ──────
+  reminders: {
+    appointmentEnabled: true,   // recordatorio cuando le toca la cita
+    leadMinutes: 0,             // 0 = a la hora exacta; ej. 60 = 1 hora antes
+    haircutEnabled: true,       // recordatorio para volver a cortarse el pelo
+    haircutDays: 21,            // días después de la cita (3 semanas por defecto)
+    haircutHour: 10,            // hora local (0-23) para enviar el aviso de corte
+    timezoneOffsetMinutes: -240 // zona horaria de la barbería (RD = UTC-4)
+  },
+
   // ── Backend en la nube (Cloudflare Worker + D1) ──────────
   // Worker desplegado: sirve el sitio y guarda reservas, catálogo y ajustes en D1.
   // Déjalo vacío para usar la API del mismo dominio (Worker o PHP).

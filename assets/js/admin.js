@@ -17,7 +17,27 @@
   let apiMode = "local"; // "rest" | "php" | "local"
   let adminPin = sessionStorage.getItem(SESSION_PIN_KEY) || "";
   let allBookings = [];
+  let allReminders = [];
+  let reminderSettings = null;
+  let remindersAvailable = false;
   let currentFilter = "todas";
+
+  const DEFAULT_REMINDERS = {
+    appointmentEnabled: true,
+    leadMinutes: 0,
+    haircutEnabled: true,
+    haircutDays: 21,
+    haircutHour: 10,
+    timezoneOffsetMinutes: -240
+  };
+
+  const REMINDER_STATUS = {
+    pending: { label: "Programado", cls: "badge-ready" },
+    ready: { label: "Listo para enviar", cls: "badge-sim" },
+    sent: { label: "Enviado", cls: "badge-sent" },
+    failed: { label: "Fallido", cls: "badge-err" },
+    cancelled: { label: "Cancelado", cls: "badge-err" }
+  };
 
   function loadEffectiveConfig() {
     const base = structuredClone(window.BARBER_CONFIG);
@@ -29,6 +49,7 @@
         if (saved.owner) base.owner = { ...base.owner, ...saved.owner };
         if (saved.emailjs) base.emailjs = { ...base.emailjs, ...saved.emailjs };
         if (saved.whatsappWebhook) base.whatsappWebhook = { ...base.whatsappWebhook, ...saved.whatsappWebhook };
+        if (saved.reminders) base.reminders = { ...(base.reminders || {}), ...saved.reminders };
         // Solo un backend guardado explícitamente reemplaza el de config.js;
         // un valor vacío de una sesión antigua en modo navegador no lo desactiva.
         if (typeof saved.backendUrl === "string" && saved.backendUrl.trim()) base.backendUrl = saved.backendUrl.trim();
@@ -161,6 +182,234 @@
     );
   }
 
+  function clampInt(value, min, max, fallback) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(n)));
+  }
+
+  function getReminderCfg() {
+    return { ...DEFAULT_REMINDERS, ...(CFG.reminders || {}) };
+  }
+
+  function formatReminderDate(value) {
+    if (!value) return "—";
+    let s = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) s = s.replace(" ", "T") + "Z";
+    const dt = new Date(s);
+    if (Number.isNaN(dt.getTime())) return String(value);
+    return dt.toLocaleString("es-ES", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function truncateText(str, max) {
+    const s = String(str || "");
+    return s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s;
+  }
+
+  async function loadReminders() {
+    if (!backendAvailable) {
+      remindersAvailable = false;
+      allReminders = [];
+      reminderSettings = null;
+      renderReminders();
+      return;
+    }
+    try {
+      const res = await fetch(apiUrl("/api/reminders"), { headers: { "x-admin-pin": adminPin } });
+      if (res.status === 401) { logout(); throw new Error("PIN incorrecto."); }
+      if (!res.ok) throw new Error("No se pudieron cargar los recordatorios.");
+      const data = await res.json();
+      allReminders = data.reminders || [];
+      reminderSettings = data.reminderSettings || null;
+      remindersAvailable = true;
+    } catch (_) {
+      allReminders = [];
+      reminderSettings = null;
+      remindersAvailable = false;
+    }
+    renderReminders();
+  }
+
+  function renderReminders() {
+    const tbody = $("#remindersTableBody");
+    const info = $("#reminderInfo");
+    const tabCount = $("#tabRemindersCount");
+    if (!tbody) return;
+
+    const activeCount = allReminders.filter((r) => r.status === "pending" || r.status === "ready").length;
+    if (tabCount) tabCount.textContent = String(activeCount);
+
+    if (info) {
+      if (!backendAvailable) {
+        info.textContent = "Los recordatorios automáticos se procesan en Cloudflare. Conecta el panel con el Worker y D1 para verlos y enviarlos.";
+      } else if (!remindersAvailable) {
+        info.textContent = "No se pudo consultar la tabla de recordatorios. Verifica que la migración de D1 esté aplicada.";
+      } else {
+        const s = reminderSettings || {};
+        const apptLabel = s.appointmentEnabled
+          ? (Number(s.leadMinutes) > 0 ? `activado, ${s.leadMinutes} min antes` : "activado, a la hora exacta")
+          : "desactivado";
+        const hairLabel = s.haircutEnabled
+          ? `activado, ${s.haircutDays} días después a las ${String(s.haircutHour).padStart(2, "0")}:00`
+          : "desactivado";
+        const tz = Number(s.timezoneOffsetMinutes || 0) / 60;
+        const tzLabel = tz === 0 ? "UTC" : `UTC${tz > 0 ? "+" : ""}${tz}`;
+        info.textContent = `Cita: ${apptLabel} · Próximo corte: ${hairLabel} · Zona horaria ${tzLabel}. El Worker revisa D1 cada minuto.`;
+      }
+    }
+
+    if (!backendAvailable) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">
+        <div class="empty-state">
+          <span class="empty-icon">${ICON_EMPTY}</span>
+          <strong>Sin conexión con Cloudflare D1</strong>
+          <p>Los recordatorios se programan y envían desde el Worker. Conecta el backend para verlos aquí.</p>
+        </div>
+      </td></tr>`;
+      return;
+    }
+
+    if (!remindersAvailable) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">
+        <div class="empty-state">
+          <span class="empty-icon">${ICON_EMPTY}</span>
+          <strong>No se pudieron cargar los recordatorios</strong>
+          <p>Revisa que la tabla <code>reminders</code> exista en D1 (aplica la migración) y vuelve a intentar.</p>
+        </div>
+      </td></tr>`;
+      return;
+    }
+
+    if (!allReminders.length) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">
+        <div class="empty-state">
+          <span class="empty-icon">${ICON_EMPTY}</span>
+          <strong>Sin recordatorios todavía</strong>
+          <p>Al crear una cita se programan dos avisos: el de la cita a su hora y el del próximo corte calculado.</p>
+        </div>
+      </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = allReminders
+      .map((r) => {
+        const b = r.booking || {};
+        const meta = REMINDER_STATUS[r.status] || { label: r.status, cls: "badge-ready" };
+        const typeLabel = r.type === "appointment" ? "Cita" : "Próximo corte";
+        const initials = String(b.clientName || "?")
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w.charAt(0))
+          .join("")
+          .toUpperCase();
+        const waUrl = buildWALink(b.clientPhone, r.message || "");
+        const isOpen = r.status === "pending" || r.status === "ready" || r.status === "failed";
+        const canCancel = r.status === "pending" || r.status === "ready" || r.status === "failed";
+        const isDone = r.status === "sent";
+        const isCancelled = r.status === "cancelled";
+        const actions = [];
+        if (isOpen) {
+          actions.push(`<a href="${waUrl}" target="_blank" rel="noopener" class="icon-btn wa">WhatsApp</a>`);
+        }
+        if (isOpen) {
+          actions.push(`<button type="button" class="icon-btn" data-reminder-status="${escapeHtml(r.id)}|sent">Marcar enviado</button>`);
+        }
+        if (r.status === "failed") {
+          actions.push(`<button type="button" class="icon-btn" data-reminder-status="${escapeHtml(r.id)}|pending">Reintentar</button>`);
+        }
+        if (canCancel) {
+          actions.push(`<button type="button" class="icon-btn danger" data-reminder-status="${escapeHtml(r.id)}|cancelled">Cancelar</button>`);
+        }
+        if (isCancelled) {
+          actions.push(`<button type="button" class="icon-btn" data-reminder-status="${escapeHtml(r.id)}|pending">Reactivar</button>`);
+        }
+
+        const detailMain = r.detail || (r.status === "pending" ? "Se enviará cuando llegue la hora programada." : "");
+        return `
+        <tr>
+          <td>
+            <span class="code-pill">${escapeHtml(typeLabel)}</span>
+            <div class="cell-sub">${escapeHtml(formatReminderDate(r.dueAt))}</div>
+            ${isDone && r.sentAt ? `<div class="cell-sub dim">Enviado: ${escapeHtml(formatReminderDate(r.sentAt))}</div>` : ""}
+          </td>
+          <td>
+            <div class="client-cell">
+              <span class="avatar" aria-hidden="true">${escapeHtml(initials)}</span>
+              <div>
+                <strong>${escapeHtml(b.clientName || "—")}</strong>
+                <div class="cell-sub">+${escapeHtml(b.clientPhone || "")}</div>
+                <div class="cell-sub dim">${escapeHtml(b.code || "")}${b.serviceName ? " · " + escapeHtml(b.serviceName) : ""}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <strong>${escapeHtml(typeLabel)}</strong>
+            <div class="cell-sub">${r.type === "appointment" ? "Aviso de cita" : "Aviso de próximo corte"}</div>
+          </td>
+          <td><span class="mini-pill ${meta.cls}">${escapeHtml(meta.label)}</span></td>
+          <td>
+            <strong>${escapeHtml(r.subject || "")}</strong>
+            <div class="cell-sub" title="${escapeHtml(r.message || "")}">${escapeHtml(truncateText(r.message || "", 110))}</div>
+            ${detailMain ? `<div class="cell-sub dim">${escapeHtml(detailMain)}</div>` : ""}
+          </td>
+          <td>
+            <div class="actions-cell">
+              ${actions.length ? actions.join("") : `<span class="cell-sub dim">${isDone ? "Completado" : "Sin acciones"}</span>`}
+            </div>
+          </td>
+        </tr>`;
+      })
+      .join("");
+
+    tbody.querySelectorAll("[data-reminder-status]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.reminderStatus || "";
+        const idx = val.lastIndexOf("|");
+        if (idx < 1) return;
+        updateReminderStatus(val.slice(0, idx), val.slice(idx + 1));
+      })
+    );
+  }
+
+  async function updateReminderStatus(id, status) {
+    if (!backendAvailable) return;
+    try {
+      const res = await fetch(apiUrl(`/api/reminders/${encodeURIComponent(id)}`), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        body: JSON.stringify({ status })
+      });
+      if (res.status === 401) { logout(); return; }
+      if (!res.ok) throw new Error("No se pudo actualizar el recordatorio.");
+      showToast(status === "sent" ? "Recordatorio marcado como enviado." : status === "cancelled" ? "Recordatorio cancelado." : "Recordatorio reprogramado.");
+      await loadReminders();
+    } catch (err) {
+      showToast("Error: " + (err.message || err));
+    }
+  }
+
+  async function runReminders() {
+    if (!backendAvailable) {
+      showToast("Conecta Cloudflare D1 para procesar recordatorios.");
+      return;
+    }
+    try {
+      const res = await fetch(apiUrl("/api/reminders/run"), {
+        method: "POST",
+        headers: { "x-admin-pin": adminPin }
+      });
+      if (res.status === 401) { logout(); return; }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudieron procesar los recordatorios.");
+      const s = data.summary || {};
+      showToast(`Revisados ${s.checked || 0}: ${s.sent || 0} enviados, ${s.ready || 0} listos, ${s.failed || 0} fallidos, ${s.expired || 0} vencidos.`);
+      await loadReminders();
+    } catch (err) {
+      showToast("Error: " + (err.message || err));
+    }
+  }
+
   function buildWALink(phone, text) {
     return `https://wa.me/${cleanDigits(phone)}?text=${encodeURIComponent(text)}`;
   }
@@ -278,6 +527,7 @@
     }
     showToast(`Estado actualizado a "${status}".`);
     await loadBookings();
+    await loadReminders();
   }
 
   async function deleteBooking(id) {
@@ -292,6 +542,7 @@
     }
     showToast("Cita eliminada.");
     await loadBookings();
+    await loadReminders();
   }
 
   function hydrateSettingsForm() {
@@ -308,10 +559,19 @@
     $("#setWaHookEnabled").checked = Boolean(CFG.whatsappWebhook?.enabled);
     $("#setWaHookUrl").value = CFG.whatsappWebhook?.url || "";
     $("#setBackendUrl").value = CFG.backendUrl || "";
+    const rem = getReminderCfg();
+    $("#setRemApptEnabled").checked = Boolean(rem.appointmentEnabled);
+    $("#setRemLeadMin").value = clampInt(rem.leadMinutes, 0, 1440, 0);
+    $("#setRemHairEnabled").checked = Boolean(rem.haircutEnabled);
+    $("#setRemHairDays").value = clampInt(rem.haircutDays, 1, 365, 21);
+    $("#setRemHairHour").value = clampInt(rem.haircutHour, 0, 23, 10);
+    $("#setRemTzHours").value = Math.round(clampInt(rem.timezoneOffsetMinutes, -720, 840, -240) / 60);
   }
 
   function readSettingsForm() {
     const wa = cleanDigits($("#setOwnerWA").value) || window.BARBER_CONFIG.owner.whatsapp;
+    const tzRaw = $("#setRemTzHours").value.trim();
+    const tzMinutes = tzRaw === "" ? -240 : clampInt(Number(tzRaw) * 60, -720, 840, -240);
     return {
       brandName: $("#setBrandName").value.trim() || window.BARBER_CONFIG.brandName,
       address: $("#setAddress").value.trim() || window.BARBER_CONFIG.address,
@@ -332,6 +592,14 @@
         enabled: $("#setWaHookEnabled").checked,
         url: $("#setWaHookUrl").value.trim()
       },
+      reminders: {
+        appointmentEnabled: $("#setRemApptEnabled").checked,
+        leadMinutes: clampInt($("#setRemLeadMin").value, 0, 1440, 0),
+        haircutEnabled: $("#setRemHairEnabled").checked,
+        haircutDays: clampInt($("#setRemHairDays").value, 1, 365, 21),
+        haircutHour: clampInt($("#setRemHairHour").value, 0, 23, 10),
+        timezoneOffsetMinutes: tzMinutes
+      },
       backendUrl: $("#setBackendUrl").value.trim()
     };
   }
@@ -350,6 +618,12 @@
       emailjs_owner_template: s.emailjs.ownerTemplateId,
       whatsapp_webhook_enabled: s.whatsappWebhook.enabled ? "1" : "0",
       whatsapp_webhook_url: s.whatsappWebhook.url,
+      reminder_appointment_enabled: s.reminders.appointmentEnabled ? "1" : "0",
+      reminder_lead_minutes: String(s.reminders.leadMinutes),
+      reminder_haircut_enabled: s.reminders.haircutEnabled ? "1" : "0",
+      reminder_haircut_days: String(s.reminders.haircutDays),
+      reminder_haircut_hour: String(s.reminders.haircutHour),
+      timezone_offset_minutes: String(s.reminders.timezoneOffsetMinutes),
       backend_url: s.backendUrl
     };
   }
@@ -369,6 +643,14 @@
     if (remote.emailjs_owner_template !== undefined) $("#setEjOwnerTpl").value = remote.emailjs_owner_template;
     if (remote.whatsapp_webhook_enabled !== undefined) $("#setWaHookEnabled").checked = on(remote.whatsapp_webhook_enabled);
     if (remote.whatsapp_webhook_url !== undefined) $("#setWaHookUrl").value = remote.whatsapp_webhook_url;
+    if (remote.reminder_appointment_enabled !== undefined) $("#setRemApptEnabled").checked = on(remote.reminder_appointment_enabled);
+    if (remote.reminder_lead_minutes !== undefined) $("#setRemLeadMin").value = clampInt(remote.reminder_lead_minutes, 0, 1440, 0);
+    if (remote.reminder_haircut_enabled !== undefined) $("#setRemHairEnabled").checked = on(remote.reminder_haircut_enabled);
+    if (remote.reminder_haircut_days !== undefined) $("#setRemHairDays").value = clampInt(remote.reminder_haircut_days, 1, 365, 21);
+    if (remote.reminder_haircut_hour !== undefined) $("#setRemHairHour").value = clampInt(remote.reminder_haircut_hour, 0, 23, 10);
+    if (remote.timezone_offset_minutes !== undefined) {
+      $("#setRemTzHours").value = Math.round(clampInt(remote.timezone_offset_minutes, -720, 840, -240) / 60);
+    }
     if (remote.backend_url !== undefined) $("#setBackendUrl").value = remote.backend_url;
   }
 
@@ -411,6 +693,7 @@
       showToast("Configuración guardada y aplicada a BarberKing.");
     }
     await detectBackend();
+    await loadReminders();
   }
 
   async function testNotifications() {
@@ -460,6 +743,7 @@
     hydrateSettingsForm();
     await loadBackendSettings();
     await loadBookings();
+    await loadReminders();
     return true;
   }
 
@@ -467,6 +751,9 @@
     sessionStorage.removeItem(SESSION_PIN_KEY);
     adminPin = "";
     allBookings = [];
+    allReminders = [];
+    reminderSettings = null;
+    remindersAvailable = false;
     $("#dashboardScreen").style.display = "none";
     $("#loginScreen").style.display = "block";
     $("#logoutBtn").style.display = "none";
@@ -516,17 +803,27 @@
       input.focus();
     });
     $("#logoutBtn").addEventListener("click", logout);
-    $("#refreshBtn").addEventListener("click", () => loadBookings().then(() => showToast("Agenda actualizada.")));
+    $("#refreshBtn").addEventListener("click", () =>
+      Promise.all([loadBookings(), loadReminders()]).then(() => showToast("Agenda actualizada."))
+    );
     $("#testNotifBtn").addEventListener("click", testNotifications);
+    $("#runRemindersBtn")?.addEventListener("click", runReminders);
     $("#searchInput").addEventListener("input", renderTable);
     $("#settingsForm").addEventListener("submit", saveSettings);
 
     $$("[data-tab]").forEach((btn) =>
       btn.addEventListener("click", () => {
-        $$("[data-tab]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        $("#tabBookings").style.display = btn.dataset.tab === "bookings" ? "block" : "none";
-        $("#tabSettings").style.display = btn.dataset.tab === "settings" ? "block" : "none";
+        const tab = btn.dataset.tab;
+        $$("[data-tab]").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        ["bookings", "reminders", "settings"].forEach((name) => {
+          const panel = $("#tab" + name.charAt(0).toUpperCase() + name.slice(1));
+          if (panel) panel.style.display = name === tab ? "block" : "none";
+        });
+        if (tab === "reminders") loadReminders();
       })
     );
     $$("[data-filter]").forEach((btn) =>

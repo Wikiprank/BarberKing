@@ -183,6 +183,45 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -AccountI
 
 ---
 
+## Recordatorios automáticos (cita y próximo corte)
+
+Cada reserva programa **dos recordatorios** en la tabla `reminders` de D1:
+
+1. **Recordatorio de cita:** avisa al cliente cuando le toca su cita (a la hora exacta por defecto; se puede configurar para avisar X minutos antes).
+2. **Recordatorio de próximo corte:** calcula la fecha de retorno según la frecuencia configurada — por defecto **21 días después** de la cita a las **10:00** hora local — y le dice al cliente que ya le toca cortarse el pelo de nuevo, con enlace para reservar.
+
+**Cómo funciona:**
+
+- El Worker tiene un **Cron Trigger cada minuto** (`[triggers] crons = ["* * * * *"]` en `wrangler.toml`) y un handler `scheduled` que revisa D1 y procesa los recordatorios vencidos.
+- Si **EmailJS** está activo con su plantilla de cliente, envía el correo automáticamente; si el **webhook de WhatsApp** está activo, hace `POST` con el mensaje al webhook (Make, n8n, Zapier, WhatsApp Cloud API, etc.).
+- Si no hay ningún canal automático configurado, el recordatorio pasa a estado **Listo para enviar** en el panel: pestaña **Recordatorios** (`/admin`) → botón **WhatsApp** (abre el mensaje ya escrito) → **Marcar enviado**. El botón **Procesar ahora** ejecuta el proceso al instante sin esperar al cron.
+- Los estados posibles son: `Programado`, `Listo para enviar`, `Enviado`, `Fallido` y `Cancelado`. Si cancelas o eliminas una cita, sus recordatorios se cancelan automáticamente.
+
+**Configuración en el panel** (`/admin` → **WhatsApp, correo y ajustes** → *Recordatorios automáticos*):
+
+| Ajuste | Clave en D1 `settings` | Por defecto |
+| --- | --- | --- |
+| Activar recordatorio de cita | `reminder_appointment_enabled` | `1` |
+| Minutos antes de la cita | `reminder_lead_minutes` | `0` (a la hora exacta) |
+| Activar recordatorio de próximo corte | `reminder_haircut_enabled` | `1` |
+| Días después de la cita | `reminder_haircut_days` | `21` |
+| Hora local del aviso de corte | `reminder_haircut_hour` | `10` |
+| Zona horaria (minutos respecto a UTC) | `timezone_offset_minutes` | `-240` (RD = UTC-4) |
+
+Al cambiar estos ajustes, el Worker recalcula las fechas de los recordatorios pendientes.
+
+**Base D1 existente:** aplica la migración una sola vez:
+
+```powershell
+npx wrangler d1 execute barberking-db --remote --file=d1/migrations/0002_reminders.sql
+```
+
+Las instalaciones nuevas ya incluyen la tabla y los valores por defecto en `d1/schema.sql` y `d1/seed.sql`. Más detalles en [`d1/migrations/README.md`](d1/migrations/README.md).
+
+> Nota de Cloudflare: un Cron Trigger nuevo puede tardar hasta ~15 minutos en propagarse la primera vez. Mientras tanto (o si quieres forzarlo), usa **Procesar ahora** en la pestaña **Recordatorios** del panel.
+
+---
+
 ## Modo servidor 100% automático (`/server`)
 
 Cuando instales Node.js 18+ o alojes el servidor en Render / Railway:

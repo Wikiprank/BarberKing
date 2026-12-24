@@ -114,7 +114,17 @@ Debe responder con `"ok": true` y `"database": "cloudflare-d1"`. Si falta alguna
 
 ### Sincronización de ajustes
 
-Con el backend activo, el **Panel del Dueño → Ajustes** lee y guarda la configuración también en la tabla `settings` de D1 (claves `brand_name`, `address`, `owner_*`, `emailjs_*`, `whatsapp_webhook_*`, `backend_url`).
+Con el backend activo, el **Panel del Dueño → Ajustes** lee y guarda la configuración también en la tabla `settings` de D1 (claves `brand_name`, `address`, `owner_*`, `emailjs_*`, `whatsapp_webhook_*`, `reminder_*`, `timezone_offset_minutes`, `backend_url`).
+
+### Recordatorios automáticos (migración 0002)
+
+Las instalaciones nuevas ya crean la tabla `reminders` y los ajustes por defecto con `d1/schema.sql` + `d1/seed.sql`. Si tu base `barberking-db` ya existía, aplica una sola vez:
+
+```bash
+npx wrangler d1 execute barberking-db --remote --file=d1/migrations/0002_reminders.sql
+```
+
+Esto crea la tabla `reminders` y siembra `reminder_appointment_enabled=1`, `reminder_lead_minutes=0`, `reminder_haircut_enabled=1`, `reminder_haircut_days=21`, `reminder_haircut_hour=10` y `timezone_offset_minutes=-240`. El Worker procesa los recordatorios con el Cron Trigger `* * * * *` (`[triggers]` en `wrangler.toml`); el panel (`/admin` → **Recordatorios**) permite verlos, enviarlos por WhatsApp, marcarlos como enviados o ejecutar **Procesar ahora**. Detalles en [`d1/migrations/README.md`](migrations/README.md) y en el `README.md` principal.
 
 ---
 

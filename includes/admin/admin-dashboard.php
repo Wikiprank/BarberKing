@@ -30,8 +30,14 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
           <?= bk_icon('settings', 15) ?>
           WhatsApp, correo y ajustes
         </button>
+        <button type="button" class="tab-btn" data-tab="reminders" role="tab" aria-selected="false">
+          <?= bk_icon('bell', 15) ?>
+          Recordatorios
+          <span class="tab-count" id="tabRemindersCount">0</span>
+        </button>
       </div>
 
       <?php require __DIR__ . '/admin-bookings-panel.php'; ?>
+      <?php require __DIR__ . '/admin-reminders-panel.php'; ?>
       <?php require __DIR__ . '/admin-settings-panel.php'; ?>
     </section>

@@ -58,6 +58,25 @@ $d1Ready = !empty($bkConfig['d1Configured']);
 
             <section class="settings-card">
               <div class="settings-card-head">
+                <span class="settings-icon"><?= bk_icon('bell', 18) ?></span>
+                <div>
+                  <h3>Recordatorios automáticos</h3>
+                  <p class="hint">El Worker revisa D1 cada minuto y envía: cita a la hora programada y próximo corte calculado.</p>
+                </div>
+              </div>
+              <div class="settings-fields">
+                <label class="check-row"><input type="checkbox" id="setRemApptEnabled" /> <span>Recordatorio de cita (cuando le toca)</span></label>
+                <div class="field"><label for="setRemLeadMin">Avisar cuántos minutos antes (0 = a la hora exacta)</label><input type="number" id="setRemLeadMin" min="0" max="1440" step="5" /></div>
+                <label class="check-row"><input type="checkbox" id="setRemHairEnabled" /> <span>Recordatorio para el próximo corte</span></label>
+                <div class="field"><label for="setRemHairDays">Días después de la cita (por defecto 21 = 3 semanas)</label><input type="number" id="setRemHairDays" min="7" max="90" step="1" /></div>
+                <div class="field"><label for="setRemHairHour">Hora local para avisar del próximo corte (0-23)</label><input type="number" id="setRemHairHour" min="0" max="23" step="1" /></div>
+                <div class="field"><label for="setRemTzHours">Zona horaria UTC de la barbería (RD = -4)</label><input type="number" id="setRemTzHours" min="-12" max="14" step="1" /></div>
+                <p class="settings-note">Envío automático: activa EmailJS o el webhook WhatsApp en las tarjetas de arriba. Si no hay canal automático, el recordatorio aparece en la pestaña <strong>Recordatorios</strong> listo para enviar por WhatsApp con un clic.</p>
+              </div>
+            </section>
+
+            <section class="settings-card">
+              <div class="settings-card-head">
                 <span class="settings-icon"><?= bk_icon('cloud', 18) ?></span>
                 <div>
                   <h3>Cloudflare D1 / Base de datos</h3>
