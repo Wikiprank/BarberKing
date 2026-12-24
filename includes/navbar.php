@@ -24,7 +24,10 @@ $navItems = [
     <div class="container nav-inner">
       <a href="<?= $isAdmin ? h($homeHref) : '#inicio' ?>" class="brand" id="brandLogo" aria-label="<?= h($brandName) ?> — inicio">
         <span class="brand-mark" aria-hidden="true"><?= bk_icon('crown', 20) ?></span>
-        <span id="brandLogoText"><?= $brandHtml ?></span>
+        <span class="brand-text">
+          <span id="brandLogoText"><?= $brandHtml ?></span>
+          <span class="brand-sub"><?= h(strtoupper($bkConfig['brandSubtitle'] ?? 'ESCOBAR')) ?></span>
+        </span>
       </a>
 
       <?php if (!$isAdmin): ?>

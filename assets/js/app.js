@@ -289,7 +289,9 @@
 
     $("#brandLogoText").innerHTML = styled;
     $("#footerBrand").innerHTML = styled;
-    $("#footerWordmark").textContent = String(CFG.footerWordmark || CFG.brandName).toUpperCase();
+    const brandSub = String(CFG.brandSubtitle || "ESCOBAR").toUpperCase();
+    $$(".brand-sub").forEach((el) => { el.textContent = brandSub; });
+    $("#footerWordmark").textContent = CFG.brandName.toUpperCase();
     $("#footerTagline").textContent = `${CFG.tagline}.`;
     $("#footerAddress").textContent = `${CFG.address} · ${CFG.city}`;
     $("#footerHours").textContent = CFG.hoursLabel;

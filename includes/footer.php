@@ -18,7 +18,10 @@ $homeHref = 'index.php';
         <div class="footer-brand-col">
           <a href="#inicio" class="brand" aria-label="<?= h($brandName) ?> — inicio">
             <span class="brand-mark" aria-hidden="true"><?= bk_icon('crown', 18) ?></span>
-            <span id="footerBrand"><?= $brandHtml ?></span>
+            <span class="brand-text">
+              <span id="footerBrand"><?= $brandHtml ?></span>
+              <span class="brand-sub"><?= h(strtoupper($bkConfig['brandSubtitle'] ?? 'ESCOBAR')) ?></span>
+            </span>
           </a>
           <p id="footerTagline"><?= h($bkConfig['tagline'] ?? 'Alta Barbería Futurista & Precisión Real') ?>.</p>
           <p id="footerAddress" class="footer-muted"><?= h($bkConfig['address'] ?? 'Av. Principal 402, Distrito Diseño, Nivel 2') ?></p>
@@ -49,7 +52,7 @@ $homeHref = 'index.php';
         </div>
       </div>
 
-      <div class="footer-wordmark" id="footerWordmark" aria-hidden="true"><?= h(strtoupper($bkConfig['footerWordmark'] ?? 'ESCOBAR')) ?></div>
+      <div class="footer-wordmark" id="footerWordmark" aria-hidden="true"><?= h(strtoupper($brandName)) ?></div>
 
       <div class="footer-bottom">
         <span>© <span id="yearNow"><?= date('Y') ?></span> <span id="footerBrandName"><?= h($brandName) ?></span>. Todos los derechos reservados.</span>
