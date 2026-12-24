@@ -1,7 +1,10 @@
 <?php
 /**
- * Bootstrap central de BarberKing (PHP)
- * Carga variables de entorno (.env), helpers de seguridad y configuración.
+ * ============================================================
+ *  BARBERKING — BOOTSTRAP CENTRAL (PHP)
+ * ============================================================
+ *  Carga variables de entorno (.env), helpers de seguridad,
+ *  iconos SVG y la configuración base compartida por todo el sitio.
  */
 declare(strict_types=1);
 
@@ -53,6 +56,36 @@ if (!function_exists('h')) {
     }
 }
 
+if (!function_exists('bk_digits')) {
+    function bk_digits(string $value): string
+    {
+        return preg_replace('/\D+/', '', $value) ?? '';
+    }
+}
+
+if (!function_exists('bk_static')) {
+    /** true cuando se genera la versión HTML estática (tools/build-static.php). */
+    function bk_static(): bool
+    {
+        return bk_env('BK_STATIC') === '1';
+    }
+}
+
+if (!function_exists('bk_href')) {
+    /** Enlaza páginas .php o su equivalente .html cuando se compila en modo estático. */
+    function bk_href(string $page): string
+    {
+        if (!bk_static()) {
+            return $page;
+        }
+        return match ($page) {
+            'index.php' => 'index.html',
+            'admin.php' => 'admin.html',
+            default => $page,
+        };
+    }
+}
+
 if (!function_exists('bk_d1_configured')) {
     function bk_d1_configured(): bool
     {
@@ -62,12 +95,17 @@ if (!function_exists('bk_d1_configured')) {
     }
 }
 
+require_once __DIR__ . '/icons.php';
+
 $bkConfig = [
     'brandName'    => bk_env('BRAND_NAME', 'BarberKing'),
     'tagline'      => bk_env('BRAND_TAGLINE', 'Alta Barbería Futurista & Precisión Real'),
     'address'      => bk_env('SHOP_ADDRESS', 'Av. Principal 402, Distrito Diseño, Nivel 2'),
     'city'         => bk_env('SHOP_CITY', 'Distrito Diseño'),
     'hoursLabel'   => bk_env('SHOP_HOURS', 'Mar – Dom · 10:00 AM – 9:00 PM'),
+    'currency'     => bk_env('CURRENCY', '$'),
+    'ownerName'    => bk_env('OWNER_NAME', 'Dueño BarberKing'),
+    'ownerWhatsapp'=> bk_digits(bk_env('OWNER_WHATSAPP', '18095550199')),
     'ownerPhone'   => bk_env('OWNER_DISPLAY_PHONE', '+1 (809) 555-0199'),
     'ownerEmail'   => bk_env('OWNER_EMAIL', 'dueno@barberking.com'),
     'd1Configured' => bk_d1_configured(),

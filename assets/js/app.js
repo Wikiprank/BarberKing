@@ -285,13 +285,17 @@
     const container = $("#barbersShowcase");
     container.innerHTML = CFG.barbers
       .map(
-        (b) => `
-      <article class="team-card spot-card">
+        (b) => {
+          const isSmart = /cualquiera/i.test(b.id);
+          return `
+      <article class="team-card spot-card${isSmart ? " team-card-smart" : ""}">
         <img src="${b.image}" alt="${escapeHtml(b.name)}" loading="lazy" />
+        ${isSmart ? `<span class="team-smart-badge">${ICONS.cal} Cupo inmediato</span>` : ""}
         <span class="team-rating">${ICONS.star} ${escapeHtml(b.rating)}</span>
         <div class="team-body">
           <h3>${escapeHtml(b.name)}</h3>
           <div class="team-role">${escapeHtml(b.role)}</div>
+          <div class="team-exp">${escapeHtml(b.experience)}</div>
           <div class="team-tags">
             ${b.specialties.map((t) => `<span class="team-tag">${escapeHtml(t)}</span>`).join("")}
           </div>
@@ -300,7 +304,8 @@
             ${ICONS.arrowRight}
           </button>
         </div>
-      </article>`
+      </article>`;
+        }
       )
       .join("");
 
@@ -945,32 +950,77 @@
     $("#agendar").scrollIntoView({ behavior: "smooth" });
   }
 
-  // ── Scroll Reveal & Mouse Spotlight ──────────────────────
+  // ── Scroll Reveal, Nav activa, Progreso & Mouse Spotlight ─
   function setupInteractions() {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("in-view");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12 }
-    );
-    $$(".reveal").forEach((el) => observer.observe(el));
+    const revealEls = $$(".reveal");
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("in-view");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
+      );
+      revealEls.forEach((el) => observer.observe(el));
+    } else {
+      revealEls.forEach((el) => el.classList.add("in-view"));
+    }
 
     document.addEventListener("mousemove", (e) => {
-      const card = e.target.closest(".spot-card");
+      const card = e.target.closest?.(".spot-card");
       if (!card) return;
       const r = card.getBoundingClientRect();
       card.style.setProperty("--mx", `${e.clientX - r.left}px`);
       card.style.setProperty("--my", `${e.clientY - r.top}px`);
     });
 
-    window.addEventListener("scroll", () => {
-      $("#navbar").classList.toggle("scrolled", window.scrollY > 28);
-    });
+    const navbar = $("#navbar");
+    const progressBar = $("#scrollProgress");
+    const navLinks = $$(".nav-pill-menu a[data-nav]");
+    const sections = ["servicios", "experiencia", "agendar", "barberos", "faq"]
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+
+    let ticking = false;
+    const onScroll = () => {
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      navbar?.classList.toggle("scrolled", y > 28);
+
+      if (progressBar) {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+        progressBar.style.setProperty("--scroll", ratio.toFixed(4));
+      }
+
+      let currentId = "";
+      const probe = y + window.innerHeight * 0.32;
+      for (const sec of sections) {
+        if (sec.offsetTop <= probe) currentId = sec.id;
+      }
+      navLinks.forEach((link) => {
+        const isActive = link.dataset.nav === currentId;
+        link.classList.toggle("active", isActive);
+        if (isActive) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+      ticking = false;
+    };
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(onScroll);
+        }
+      },
+      { passive: true }
+    );
+    window.addEventListener("resize", onScroll, { passive: true });
+    onScroll();
 
     const menuBtn = $("#mobileMenuBtn");
     const drawer = $("#mobileDrawer");
@@ -978,12 +1028,18 @@
       if (!drawer) return;
       drawer.classList.toggle("open", open);
       drawer.setAttribute("aria-hidden", open ? "false" : "true");
+      menuBtn?.setAttribute("aria-expanded", open ? "true" : "false");
+      menuBtn?.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
       document.body.style.overflow = open ? "hidden" : "";
     };
     menuBtn?.addEventListener("click", () => {
       setDrawer(!drawer.classList.contains("open"));
     });
-    $$(".drawer-link").forEach((link) => {
+    $("#mobileMenuClose")?.addEventListener("click", () => {
+      setDrawer(false);
+      menuBtn?.focus();
+    });
+    $$(".drawer-link, .drawer-cta").forEach((link) => {
       link.addEventListener("click", () => setDrawer(false));
     });
     document.addEventListener("keydown", (e) => {

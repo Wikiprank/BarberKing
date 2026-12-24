@@ -1,66 +1,72 @@
 <?php
 /**
- * Barra de navegación principal + menú móvil (drawer)
+ * Barra de navegación principal + menú móvil (drawer).
  * Variable opcional: $isAdmin (bool)
  */
 $isAdmin = $isAdmin ?? false;
+$brandName = $bkConfig['brandName'] ?? 'BarberKing';
+$isBarberKing = strcasecmp($brandName, 'BarberKing') === 0;
+$brandHtml = $isBarberKing
+    ? 'BARBER<span class="king-accent">KING</span>'
+    : h(strtoupper($brandName));
+$adminHref = bk_href('admin.php');
+$homeHref = bk_href('index.php');
+$navItems = [
+    '#servicios'   => 'Servicios',
+    '#experiencia' => 'La Experiencia',
+    '#agendar'     => 'Agendar',
+    '#barberos'    => 'Maestros',
+    '#faq'         => 'FAQ',
+];
 ?>
   <!-- ═══ NAVBAR ═══ -->
   <header class="navbar<?= $isAdmin ? ' scrolled' : '' ?>" id="navbar">
     <div class="container nav-inner">
-      <a href="<?= $isAdmin ? 'index.php' : '#inicio' ?>" class="brand" id="brandLogo">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 18h18"/>
-            <path d="M4 15l2-9 6 5 6-5 2 9H4z"/>
-          </svg>
-        </span>
-        <span id="brandLogoText">BARBER<span class="king-accent">KING</span></span>
+      <a href="<?= $isAdmin ? h($homeHref) : '#inicio' ?>" class="brand" id="brandLogo" aria-label="<?= h($brandName) ?> — inicio">
+        <span class="brand-mark" aria-hidden="true"><?= bk_icon('crown', 20) ?></span>
+        <span id="brandLogoText"><?= $brandHtml ?></span>
       </a>
 
       <?php if (!$isAdmin): ?>
         <nav class="nav-pill-menu" aria-label="Navegación principal">
-          <a href="#servicios">Servicios</a>
-          <a href="#experiencia">La Experiencia</a>
-          <a href="#agendar">Agendar</a>
-          <a href="#barberos">Maestros</a>
+          <?php foreach ($navItems as $href => $label): ?>
+          <a href="<?= h($href) ?>" data-nav="<?= h(ltrim($href, '#')) ?>"><?= h($label) ?></a>
+          <?php endforeach; ?>
         </nav>
 
         <div class="nav-actions">
-          <a href="admin.php" class="btn btn-glass btn-sm">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-            </svg>
+          <a href="<?= h($adminHref) ?>" class="btn btn-glass btn-sm nav-admin-link">
+            <?= bk_icon('lock', 15) ?>
             Panel Dueño
           </a>
           <a href="#agendar" class="btn btn-gold btn-sm">Reservar cita</a>
           <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú" aria-controls="mobileDrawer" aria-expanded="false">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <line x1="4" y1="8" x2="20" y2="8"/>
-              <line x1="4" y1="16" x2="20" y2="16"/>
-            </svg>
+            <?= bk_icon('menu', 20) ?>
           </button>
         </div>
       <?php else: ?>
         <div class="nav-actions">
           <span class="mode-pill" id="adminModeBadge">Verificando…</span>
-          <a href="index.php" class="btn btn-glass btn-sm">← Ver sitio web</a>
-          <button type="button" class="btn btn-outline-gold btn-sm" id="logoutBtn" style="display:none;">Salir</button>
+          <a href="<?= h($homeHref) ?>" class="btn btn-glass btn-sm"><?= bk_icon('arrow-left', 15) ?> Ver sitio web</a>
+          <button type="button" class="btn btn-outline-gold btn-sm" id="logoutBtn" style="display:none;"><?= bk_icon('logout', 15) ?> Salir</button>
         </div>
       <?php endif; ?>
     </div>
   </header>
 
   <?php if (!$isAdmin): ?>
-  <!-- Mobile Drawer -->
+  <!-- Menú móvil -->
   <div id="mobileDrawer" class="mobile-drawer" aria-hidden="true">
     <nav aria-label="Navegación móvil">
-      <a href="#servicios" class="drawer-link">Servicios</a>
-      <a href="#experiencia" class="drawer-link">La Experiencia</a>
-      <a href="#agendar" class="drawer-link">Agendar Cita</a>
-      <a href="#barberos" class="drawer-link">Maestros</a>
-      <a href="admin.php" class="drawer-link gold">Panel del Dueño →</a>
+      <div class="drawer-head">
+        <span class="kicker">Navegación</span>
+        <button type="button" class="drawer-close" id="mobileMenuClose" aria-label="Cerrar menú"><?= bk_icon('x', 20) ?></button>
+      </div>
+      <?php foreach ($navItems as $href => $label): ?>
+      <a href="<?= h($href) ?>" class="drawer-link"><?= h($label) ?></a>
+      <?php endforeach; ?>
+      <a href="#agendar" class="btn btn-gold drawer-cta"><?= bk_icon('calendar', 16) ?> Reservar cita</a>
+      <a href="<?= h($adminHref) ?>" class="drawer-link gold"><?= bk_icon('lock', 16) ?> Panel del Dueño →</a>
     </nav>
   </div>
   <?php endif; ?>

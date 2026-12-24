@@ -1,21 +1,26 @@
 <?php
 /**
- * Paso 03 — Selección de Fecha y Horario Disponible (Responsive)
+ * Paso 03 — Selección de Fecha y Horario Disponible (responsive).
  */
 ?>
-              <!-- STEP 3 -->
+              <!-- PASO 3 -->
               <div class="step-panel" data-panel="3">
-                <h3 class="stage-title">Fecha y horario disponible</h3>
-                <p class="stage-sub">Los bloques ocupados se deshabilitan automáticamente según duración.</p>
+                <div class="step-heading">
+                  <div>
+                    <h3 class="stage-title">Fecha y horario disponible</h3>
+                    <p class="stage-sub">Los bloques ocupados se deshabilitan automáticamente según la duración del servicio.</p>
+                  </div>
+                  <span class="stage-chip"><?= bk_icon('calendar', 14) ?> 03 / 04</span>
+                </div>
 
                 <div class="field-label-row">
                   <span class="field-label">Fecha disponible</span>
                   <div class="date-scroll-controls" aria-label="Desplazar fechas">
                     <button type="button" class="date-scroll-btn" id="dateScrollPrev" aria-label="Fechas anteriores">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                      <?= bk_icon('chevron-left', 14) ?>
                     </button>
                     <button type="button" class="date-scroll-btn" id="dateScrollNext" aria-label="Fechas siguientes">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                      <?= bk_icon('chevron-right', 14) ?>
                     </button>
                   </div>
                 </div>
@@ -35,10 +40,10 @@
                 <div class="slots-grid" id="slotsGrid"></div>
 
                 <div class="booking-nav">
-                  <button type="button" class="btn btn-glass" data-prev="2">← Volver</button>
+                  <button type="button" class="btn btn-glass" data-prev="2"><?= bk_icon('arrow-left', 15) ?> Volver</button>
                   <button type="button" class="btn btn-gold" id="nextToStep4">
                     Completar mis datos
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <?= bk_icon('arrow-right', 16) ?>
                   </button>
                 </div>
               </div>

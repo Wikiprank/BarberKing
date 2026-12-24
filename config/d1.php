@@ -59,7 +59,7 @@ class BarberKingD1
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
         $ch = curl_init($endpoint);
-        curl_setopt_array($ch, [
+        $options = [
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => $payload,
             CURLOPT_RETURNTRANSFER => true,
@@ -68,7 +68,21 @@ class BarberKingD1
                 'Authorization: Bearer ' . $this->apiToken,
                 'Content-Type: application/json',
             ],
-        ]);
+        ];
+
+        // En Windows/XAMPP es común que PHP no encuentre un bundle de CAs.
+        // Se puede fijar CF_CA_BUNDLE en .env o confiar en curl.cainfo / openssl.cafile.
+        $caBundle = bk_env('CF_CA_BUNDLE');
+        if ($caBundle === '') {
+            $caBundle = (string) ini_get('curl.cainfo');
+        }
+        if (($caBundle === '' || !is_file($caBundle)) && (string) ini_get('openssl.cafile') !== '') {
+            $caBundle = (string) ini_get('openssl.cafile');
+        }
+        if ($caBundle !== '' && is_file($caBundle)) {
+            $options[CURLOPT_CAINFO] = $caBundle;
+        }
+        curl_setopt_array($ch, $options);
 
         $raw = curl_exec($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);

@@ -1,9 +1,9 @@
 <?php
 /**
- * Panel lateral / resumen en vivo de la reserva
+ * Panel lateral / resumen en vivo de la reserva.
  */
 ?>
-            <!-- Live Summary -->
+            <!-- Resumen en vivo -->
             <aside class="booking-aside" aria-label="Resumen de la cita">
               <div>
                 <div class="aside-label">Resumen de tu reserva</div>
@@ -18,14 +18,15 @@
                   <span>Total estimado</span>
                   <strong id="sumPrice">$0</strong>
                 </div>
+                <p class="sum-note"><?= bk_icon('shield', 14) ?> Pago en el salón · Sin cargos online</p>
               </div>
 
               <div class="aside-channels">
-                <h4>Alertas activadas al confirmar</h4>
+                <h4><?= bk_icon('bell', 15) ?> Alertas activadas al confirmar</h4>
                 <ul>
-                  <li><span class="dot-mini wa"></span> WhatsApp → Dueño BarberKing</li>
+                  <li><span class="dot-mini wa"></span> WhatsApp → Dueño <?= h($bkConfig['brandName'] ?? 'BarberKing') ?></li>
                   <li><span class="dot-mini wa"></span> WhatsApp → Cliente</li>
-                  <li><span class="dot-mini gold"></span> Correo → Dueño BarberKing</li>
+                  <li><span class="dot-mini gold"></span> Correo → Dueño <?= h($bkConfig['brandName'] ?? 'BarberKing') ?></li>
                   <li><span class="dot-mini gold"></span> Correo → Cliente</li>
                 </ul>
               </div>

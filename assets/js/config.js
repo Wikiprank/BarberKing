@@ -68,7 +68,7 @@ window.BARBER_CONFIG = {
       category: "Corte",
       price: 25,
       duration: 45,
-      image: "images/service-fade.jpg",
+      image: "images/service-fade.webp",
       badge: "Favorito",
       description:
         "Degradado milimétrico adaptado a tu fisonomía, perfilado con navaja de titanio, lavado refrescante y acabado mate."
@@ -79,7 +79,7 @@ window.BARBER_CONFIG = {
       category: "Barba",
       price: 20,
       duration: 30,
-      image: "images/service-beard.jpg",
+      image: "images/service-beard.webp",
       badge: "Ritual",
       description:
         "Diseño simétrico de barba con toalla caliente aromática, vapor purificante, aceites botánicos y sellado con bálsamo."
@@ -90,7 +90,7 @@ window.BARBER_CONFIG = {
       category: "VIP Total",
       price: 48,
       duration: 75,
-      image: "images/service-vip.jpg",
+      image: "images/service-vip.webp",
       badge: "All-Inclusive",
       description:
         "Corte Signature + Ritual de Barba + mascarilla negra, fototerapia calmante, masaje craneal y bebida de cortesía."
@@ -101,7 +101,7 @@ window.BARBER_CONFIG = {
       category: "Editorial",
       price: 55,
       duration: 90,
-      image: "images/service-color.jpg",
+      image: "images/service-color.webp",
       badge: "Exclusivo",
       description:
         "Coloración controlada con protector capilar, matiz silver contemporáneo y líneas geométricas de alta precisión."
@@ -117,7 +117,7 @@ window.BARBER_CONFIG = {
       experience: "9 años de trayectoria",
       rating: "4.9",
       reviews: 312,
-      image: "images/barber-1.jpg",
+      image: "images/barber-1.webp",
       specialties: ["Skin Fade", "Diseño Geométrico", "Visagismo"]
     },
     {
@@ -127,7 +127,7 @@ window.BARBER_CONFIG = {
       experience: "7 años de trayectoria",
       rating: "5.0",
       reviews: 248,
-      image: "images/barber-2.jpg",
+      image: "images/barber-2.webp",
       specialties: ["Platinado", "Tijera Editorial", "Ritual Barba"]
     },
     {
@@ -137,7 +137,7 @@ window.BARBER_CONFIG = {
       experience: "Sin tiempo de espera",
       rating: "4.9",
       reviews: 560,
-      image: "images/hero-barbershop.jpg",
+      image: "images/hero-barbershop.webp",
       specialties: ["Cupo Inmediato", "Todos los Servicios", "Calidad King"]
     }
   ]

@@ -22,12 +22,12 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('closed_days_json', '[1]');
 
 INSERT OR IGNORE INTO services (id, name, category, price, duration, image, badge, description, sort_order) VALUES
-  ('crown-fade', 'Crown Fade Signature', 'Corte', 25, 45, 'images/service-fade.jpg', 'Favorito', 'Degradado milimétrico adaptado a tu fisonomía, perfilado con navaja de titanio, lavado refrescante y acabado mate.', 1),
-  ('ritual-barba', 'Esculpido & Vapor Real', 'Barba', 20, 30, 'images/service-beard.jpg', 'Ritual', 'Diseño simétrico de barba con toalla caliente aromática, vapor purificante, aceites botánicos y sellado con bálsamo.', 2),
-  ('experiencia-king', 'Experiencia BarberKing', 'VIP Total', 48, 75, 'images/service-vip.jpg', 'All-Inclusive', 'Corte Signature + Ritual de Barba + mascarilla negra, fototerapia calmante, masaje craneal y bebida de cortesía.', 3),
-  ('color-diseno', 'Platinado & Diseño', 'Editorial', 55, 90, 'images/service-color.jpg', 'Exclusivo', 'Coloración controlada con protector capilar, matiz silver contemporáneo y líneas geométricas de alta precisión.', 4);
+  ('crown-fade', 'Crown Fade Signature', 'Corte', 25, 45, 'images/service-fade.webp', 'Favorito', 'Degradado milimétrico adaptado a tu fisonomía, perfilado con navaja de titanio, lavado refrescante y acabado mate.', 1),
+  ('ritual-barba', 'Esculpido & Vapor Real', 'Barba', 20, 30, 'images/service-beard.webp', 'Ritual', 'Diseño simétrico de barba con toalla caliente aromática, vapor purificante, aceites botánicos y sellado con bálsamo.', 2),
+  ('experiencia-king', 'Experiencia BarberKing', 'VIP Total', 48, 75, 'images/service-vip.webp', 'All-Inclusive', 'Corte Signature + Ritual de Barba + mascarilla negra, fototerapia calmante, masaje craneal y bebida de cortesía.', 3),
+  ('color-diseno', 'Platinado & Diseño', 'Editorial', 55, 90, 'images/service-color.webp', 'Exclusivo', 'Coloración controlada con protector capilar, matiz silver contemporáneo y líneas geométricas de alta precisión.', 4);
 
 INSERT OR IGNORE INTO barbers (id, name, role, experience, rating, reviews, image, specialties_json, sort_order) VALUES
-  ('mateo-vega', 'Mateo Vega', 'Master Barber & Director', '9 años de trayectoria', '4.9', 312, 'images/barber-1.jpg', '["Skin Fade","Diseño Geométrico","Visagismo"]', 1),
-  ('valeria-kruz', 'Valeria Kruz', 'Color & Styling Specialist', '7 años de trayectoria', '5.0', 248, 'images/barber-2.jpg', '["Platinado","Tijera Editorial","Ritual Barba"]', 2),
-  ('cualquiera', 'Primer Disponible', 'Asignación Inteligente', 'Sin tiempo de espera', '4.9', 560, 'images/hero-barbershop.jpg', '["Cupo Inmediato","Todos los Servicios","Calidad King"]', 3);
+  ('mateo-vega', 'Mateo Vega', 'Master Barber & Director', '9 años de trayectoria', '4.9', 312, 'images/barber-1.webp', '["Skin Fade","Diseño Geométrico","Visagismo"]', 1),
+  ('valeria-kruz', 'Valeria Kruz', 'Color & Styling Specialist', '7 años de trayectoria', '5.0', 248, 'images/barber-2.webp', '["Platinado","Tijera Editorial","Ritual Barba"]', 2),
+  ('cualquiera', 'Primer Disponible', 'Asignación Inteligente', 'Sin tiempo de espera', '4.9', 560, 'images/hero-barbershop.webp', '["Cupo Inmediato","Todos los Servicios","Calidad King"]', 3);

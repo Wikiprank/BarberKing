@@ -1,10 +1,10 @@
 <?php
 /**
- * Sección Equipo de Maestros (Barberos)
+ * Sección Equipo de Maestros (Barberos).
  */
 ?>
   <!-- ═══ EQUIPO DE MAESTROS ═══ -->
-  <section class="section" id="barberos" style="padding-top:2rem;">
+  <section class="section section-tight-top" id="barberos">
     <div class="container">
       <div class="section-head reveal">
         <div>

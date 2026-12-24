@@ -1,279 +1,190 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="no-js">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Panel del Dueño — BarberKing</title>
-  <link rel="stylesheet" href="styles.css" />
-  <style>
-    .admin-wrap { padding: 7rem 0 4.5rem; min-height: 100vh; }
-    .login-card {
-      max-width: 440px;
-      margin: 4.5rem auto;
-      padding: 2.6rem 2.3rem;
-      border-radius: var(--r-xl);
-      background: linear-gradient(160deg, rgba(18, 18, 22, 0.94), rgba(10, 10, 13, 0.98));
-      border: 1px solid var(--line-gold);
-      box-shadow: 0 36px 90px rgba(0,0,0,0.72);
-      text-align: center;
-    }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1.1rem;
-      margin-bottom: 2rem;
-    }
-    .kpi-card {
-      padding: 1.45rem 1.55rem;
-      border-radius: var(--r-lg);
-      background: var(--bg-card);
-      border: 1px solid var(--line);
-    }
-    .kpi-card small {
-      font-family: var(--font-mono);
-      color: var(--text-3);
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-    }
-    .kpi-card strong {
-      display: block;
-      font-family: var(--font-mono);
-      font-size: 1.9rem;
-      font-weight: 600;
-      margin-top: 0.4rem;
-    }
-    .kpi-card strong.gold { color: var(--gold-bright); }
-    .kpi-card strong.ok { color: var(--ok); }
-
-    .tabs-bar {
-      display: flex;
-      gap: 0.55rem;
-      margin-bottom: 1.4rem;
-      flex-wrap: wrap;
-    }
-    .tab-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.65rem 1.2rem;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: var(--bg-glass);
-      font-size: 0.84rem;
-      font-weight: 500;
-      color: var(--text-2);
-      cursor: pointer;
-      transition: all 0.25s var(--ease);
-    }
-    .tab-btn:hover { color: var(--text); border-color: var(--line-strong); }
-    .tab-btn.active {
-      background: var(--gold-soft);
-      border-color: var(--line-gold);
-      color: var(--gold-bright);
-    }
-
-    .panel-box {
-      padding: 1.85rem;
-      border-radius: var(--r-xl);
-      background: var(--bg-card);
-      border: 1px solid var(--line);
-      backdrop-filter: blur(20px);
-    }
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 1.4rem;
-    }
-    .toolbar input {
-      padding: 0.68rem 1.1rem;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.035);
-      border: 1px solid var(--line);
-      width: 100%;
-      max-width: 320px;
-      min-width: 0;
-      font-size: 0.86rem;
-      outline: none;
-    }
-    .toolbar input:focus { border-color: var(--gold); }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 840px; }
-    th {
-      text-align: left;
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      color: var(--text-3);
-      padding: 0.85rem 0.75rem;
-      border-bottom: 1px solid var(--line);
-    }
-    td {
-      padding: 1.05rem 0.75rem;
-      border-bottom: 1px solid rgba(255,255,255,0.05);
-      font-size: 0.86rem;
-      vertical-align: middle;
-    }
-    .mini-pills { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-    .mini-pill {
-      padding: 0.18rem 0.5rem;
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      font-weight: 600;
-      text-transform: uppercase;
-    }
-    .actions-cell { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-    .icon-btn {
-      padding: 0.42rem 0.72rem;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      background: rgba(255,255,255,0.04);
-      font-size: 0.75rem;
-      cursor: pointer;
-      transition: all 0.22s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-    }
-    .icon-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
-    .icon-btn.wa { border-color: rgba(37,211,102,0.35); color: #5ef08f; }
-    .icon-btn.wa:hover { background: var(--wa-soft); }
-    .icon-btn.danger:hover { border-color: var(--err); color: var(--err); }
-
-    .settings-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.35rem;
-    }
-    .settings-card {
-      padding: 1.55rem;
-      border-radius: var(--r-lg);
-      background: rgba(255,255,255,0.025);
-      border: 1px solid var(--line);
-    }
-    .settings-card h3 {
-      font-size: 1.05rem;
-      font-weight: 500;
-      margin-bottom: 0.3rem;
-    }
-    .settings-card p.hint {
-      font-size: 0.8rem;
-      font-weight: 300;
-      color: var(--text-2);
-      margin-bottom: 1.2rem;
-    }
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      font-size: 0.86rem;
-      cursor: pointer;
-    }
-    .check-row input { width: auto; accent-color: var(--gold); }
-
-    @media (max-width: 960px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .settings-grid { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 640px) {
-      .admin-wrap { padding: 5.8rem 0 3.5rem; }
-      .login-card { margin: 2rem auto; padding: 1.85rem 1.35rem; }
-      .panel-box { padding: 1.15rem; border-radius: var(--r-lg); }
-      .toolbar input { max-width: none; }
-      #adminModeBadge { display: none; }
-    }
-    @media (max-width: 560px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-    }
-  </style>
-</head>
+  <meta name="description" content="Panel privado de administración de reservas de BarberKing." />
+  <meta name="theme-color" content="#060607" />
+  <meta name="color-scheme" content="dark" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Panel del Dueño — BarberKing" />
+  <meta property="og:description" content="Panel privado de administración de reservas de BarberKing." />
+  <meta property="og:image" content="images/hero-barbershop.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%230b0b0e%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e2be6c%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%2044h36%22%2F%3E%3Cpath%20d%3D%22M16%2039l5-21%2011%2010%2011-10%205%2021H16z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="image" href="images/hero-barbershop.webp" fetchpriority="high" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+    <link rel="stylesheet" href="assets/css/admin.css" />
+    <script>document.documentElement.classList.replace('no-js', 'js');</script>
+  </head>
 <body>
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
   <div class="ambient-canvas" aria-hidden="true"></div>
   <div class="ambient-grain" aria-hidden="true"></div>
-
-  <header class="navbar scrolled">
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <!-- ═══ NAVBAR ═══ -->
+  <header class="navbar scrolled" id="navbar">
     <div class="container nav-inner">
-      <a href="index.html" class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/>
-          </svg>
-        </span>
-        <span>BARBER<span class="king-accent">KING</span></span>
+      <a href="index.html" class="brand" id="brandLogo" aria-label="BarberKing — inicio">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+        <span id="brandLogoText">BARBER<span class="king-accent">KING</span></span>
       </a>
-      <div class="nav-actions">
-        <span class="mode-pill" id="adminModeBadge">Verificando…</span>
-        <a href="index.html" class="btn btn-glass btn-sm">← Ver sitio web</a>
-        <button type="button" class="btn btn-outline-gold btn-sm" id="logoutBtn" style="display:none;">Salir</button>
-      </div>
-    </div>
+
+              <div class="nav-actions">
+          <span class="mode-pill" id="adminModeBadge">Verificando…</span>
+          <a href="index.html" class="btn btn-glass btn-sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Ver sitio web</a>
+          <button type="button" class="btn btn-outline-gold btn-sm" id="logoutBtn" style="display:none;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Salir</button>
+        </div>
+          </div>
   </header>
 
-  <main class="container admin-wrap">
-    <!-- LOGIN -->
-    <section id="loginScreen" class="login-card">
-      <div class="kicker" style="justify-content:center;">Acceso Privado</div>
-      <h1 class="display-h2" style="font-size:2.1rem; margin-bottom:0.55rem;">Panel del <em>Dueño</em></h1>
-      <p style="color:var(--text-2); font-size:0.9rem; font-weight:300; margin-bottom:1.8rem;">
-        Ingresa tu PIN para administrar las reservas de BarberKing y configurar WhatsApp y correo electrónico.
-      </p>
-      <form id="loginForm" style="display:grid; gap:1rem;">
-        <div class="field" style="text-align:left;">
-          <label for="pinInput">PIN de administrador</label>
-          <input type="password" id="pinInput" placeholder="Por defecto: barberking2026" required />
+  
+  <main class="container admin-wrap" id="contenido">
+        <!-- ACCESO PRIVADO -->
+    <section id="loginScreen" class="login-shell reveal">
+      <div class="login-showcase">
+        <div class="login-showcase-bg" aria-hidden="true"></div>
+        <div class="login-showcase-content">
+          <span class="brand login-brand">
+            <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+            <span>BARBER<span class="king-accent">KING</span></span>
+          </span>
+
+          <div class="login-showcase-copy">
+            <div class="kicker">Acceso privado</div>
+            <h1 class="display-h2">El control de tu <em>imperio.</em></h1>
+            <p>Administra reservas, horarios y alertas de BarberKing desde un solo lugar diseñado para ti.</p>
+          </div>
+
+          <ul class="login-perks">
+                        <li>
+              <span class="login-perk-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+              <div>
+                <strong>Agenda en vivo</strong>
+                <span>Citas confirmadas, completadas y canceladas al instante.</span>
+              </div>
+            </li>
+                        <li>
+              <span class="login-perk-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+              <div>
+                <strong>Alertas 4×</strong>
+                <span>WhatsApp y correo para el dueño y para cada cliente.</span>
+              </div>
+            </li>
+                        <li>
+              <span class="login-perk-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>
+              <div>
+                <strong>Cloudflare D1</strong>
+                <span>Base de datos serverless sincronizada con tu web.</span>
+              </div>
+            </li>
+                      </ul>
         </div>
-        <button type="submit" class="btn btn-gold" style="width:100%;">Ingresar al panel</button>
-      </form>
-      <p id="loginErr" style="color:var(--err); font-size:0.82rem; margin-top:0.85rem; display:none;"></p>
+      </div>
+
+      <div class="login-panel">
+        <div class="login-panel-inner">
+          <span class="login-lock" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <div class="kicker">Panel del Dueño</div>
+          <h2 class="login-title">Bienvenido de nuevo</h2>
+          <p class="login-copy">Ingresa tu PIN para gestionar las reservas de BarberKing y la configuración de notificaciones.</p>
+
+          <form id="loginForm" class="login-form">
+            <div class="field">
+              <label for="pinInput">PIN de administrador</label>
+              <div class="pin-wrap">
+                <input type="password" id="pinInput" name="pin" placeholder="Escribe tu PIN" autocomplete="current-password" required />
+                <button type="button" class="pin-toggle" id="pinToggle" aria-label="Mostrar u ocultar PIN"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-gold login-submit">
+              Ingresar al panel
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>            </button>
+          </form>
+
+          <p id="loginErr" class="login-error" style="display:none;" role="alert"></p>
+
+          <div class="login-foot">
+            <span><span class="live-dot"></span> Acceso privado</span>
+            <span>BarberKing · Owner OS</span>
+          </div>
+        </div>
+      </div>
     </section>
-
-    <!-- DASHBOARD -->
-    <section id="dashboardScreen" style="display:none;">
-      <div class="section-head" style="margin-bottom:2.2rem;">
+        <!-- DASHBOARD -->
+    <section id="dashboardScreen" class="admin-dashboard" style="display:none;">
+      <header class="dash-head">
         <div>
-          <div class="kicker">Centro de Control</div>
-          <h1 class="display-h2" style="font-size:2.5rem;">Agenda <em>BarberKing</em></h1>
+          <div class="kicker">Centro de control</div>
+          <h1 class="display-h2">Agenda <em>BarberKing</em></h1>
+          <p class="dash-sub"><span id="dashToday">Resumen operativo de tu barbería</span> · <span id="dashSyncLabel">Sincronizando…</span></p>
         </div>
-        <div style="display:flex; gap:0.7rem; flex-wrap:wrap;">
-          <button type="button" class="btn btn-glass btn-sm" id="refreshBtn">Actualizar</button>
-          <button type="button" class="btn btn-gold btn-sm" id="testNotifBtn">Probar alertas</button>
+        <div class="dash-actions">
+          <button type="button" class="btn btn-glass btn-sm" id="refreshBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Actualizar</button>
+          <button type="button" class="btn btn-gold btn-sm" id="testNotifBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Probar alertas</button>
         </div>
-      </div>
+      </header>
 
-      <div class="kpi-grid">
-        <div class="kpi-card"><small>Total Citas</small><strong id="kpiTotal">0</strong></div>
-        <div class="kpi-card"><small>Confirmadas</small><strong class="gold" id="kpiConfirmed">0</strong></div>
-        <div class="kpi-card"><small>Completadas</small><strong class="ok" id="kpiCompleted">0</strong></div>
-        <div class="kpi-card"><small>Ingresos Est.</small><strong class="gold" id="kpiRevenue">$0</strong></div>
-      </div>
+            <div class="kpi-grid">
+                <article class="kpi-card kpi-neutral">
+          <div class="kpi-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+          <div class="kpi-body">
+            <small>Total citas</small>
+            <strong id="kpiTotal">0</strong>
+            <span class="kpi-meta">Histórico completo</span>
+          </div>
+        </article>
+                <article class="kpi-card kpi-gold">
+          <div class="kpi-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <div class="kpi-body">
+            <small>Confirmadas</small>
+            <strong id="kpiConfirmed">0</strong>
+            <span class="kpi-meta">Próximas a atender</span>
+          </div>
+        </article>
+                <article class="kpi-card kpi-ok">
+          <div class="kpi-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="kpi-body">
+            <small>Completadas</small>
+            <strong id="kpiCompleted">0</strong>
+            <span class="kpi-meta">Servicios realizados</span>
+          </div>
+        </article>
+                <article class="kpi-card kpi-gold">
+          <div class="kpi-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg></div>
+          <div class="kpi-body">
+            <small>Ingresos est.</small>
+            <strong id="kpiRevenue">0</strong>
+            <span class="kpi-meta">Sin citas canceladas</span>
+          </div>
+        </article>
+              </div>
 
-      <div class="tabs-bar">
-        <button type="button" class="tab-btn active" data-tab="bookings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Citas agendadas
+      <div class="tabs-bar" role="tablist" aria-label="Secciones del panel">
+        <button type="button" class="tab-btn active" data-tab="bookings" role="tab" aria-selected="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>          Citas agendadas
+          <span class="tab-count" id="tabBookingsCount">0</span>
         </button>
-        <button type="button" class="tab-btn" data-tab="settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09c-.658.003-1.246.396-1.51 1z"/></svg>
-          WhatsApp, correo y ajustes
+        <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09c-.658.003-1.246.396-1.51 1z"/></svg>          WhatsApp, correo y ajustes
         </button>
       </div>
 
-      <!-- TAB: BOOKINGS -->
+            <!-- PESTAÑA: CITAS -->
       <div id="tabBookings" class="panel-box">
         <div class="toolbar">
-          <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-            <button type="button" class="tab-btn active" data-filter="todas">Todas</button>
-            <button type="button" class="tab-btn" data-filter="confirmada">Confirmadas</button>
-            <button type="button" class="tab-btn" data-filter="completada">Completadas</button>
-            <button type="button" class="tab-btn" data-filter="cancelada">Canceladas</button>
+          <div class="filter-group" role="group" aria-label="Filtrar citas por estado">
+                        <button type="button" class="filter-chip active" data-filter="todas">Todas</button>
+                        <button type="button" class="filter-chip" data-filter="confirmada">Confirmadas</button>
+                        <button type="button" class="filter-chip" data-filter="completada">Completadas</button>
+                        <button type="button" class="filter-chip" data-filter="cancelada">Canceladas</button>
+                      </div>
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>            <input type="search" id="searchInput" placeholder="Buscar por nombre, código o teléfono…" aria-label="Buscar reservas" />
           </div>
-          <input type="search" id="searchInput" placeholder="Buscar por nombre, código o teléfono…" />
         </div>
 
         <div class="table-wrap">
@@ -292,58 +203,82 @@
           </table>
         </div>
       </div>
-
-      <!-- TAB: SETTINGS -->
+            <!-- PESTAÑA: AJUSTES -->
       <div id="tabSettings" class="panel-box" style="display:none;">
         <form id="settingsForm">
           <div class="settings-grid">
-            <div class="settings-card">
-              <h3>Datos de BarberKing &amp; Dueño</h3>
-              <p class="hint">A este WhatsApp y correo llegarán las alertas de cada nueva cita.</p>
-              <div style="display:grid; gap:0.95rem;">
-                <div class="field"><label>Nombre comercial</label><input type="text" id="setBrandName" /></div>
-                <div class="field"><label>Dirección</label><input type="text" id="setAddress" /></div>
-                <div class="field"><label>Nombre del dueño</label><input type="text" id="setOwnerName" /></div>
-                <div class="field"><label>WhatsApp del dueño (solo dígitos con código de país)</label><input type="text" id="setOwnerWA" placeholder="18095550199" /></div>
-                <div class="field"><label>Correo del dueño</label><input type="email" id="setOwnerEmail" placeholder="dueno@barberking.com" /></div>
+            <section class="settings-card">
+              <div class="settings-card-head">
+                <span class="settings-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+                <div>
+                  <h3>Datos de BarberKing &amp; Dueño</h3>
+                  <p class="hint">A este WhatsApp y correo llegarán las alertas de cada nueva cita.</p>
+                </div>
               </div>
-            </div>
-
-            <div class="settings-card">
-              <h3>Correo Automático (EmailJS)</h3>
-              <p class="hint">Gratis hasta 200 correos/mes en emailjs.com. Envía al dueño y al cliente sin servidor.</p>
-              <div style="display:grid; gap:0.95rem;">
-                <label class="check-row"><input type="checkbox" id="setEjEnabled" /> Activar envío automático con EmailJS</label>
-                <div class="field"><label>Public Key</label><input type="text" id="setEjPublic" placeholder="Tu Public Key" /></div>
-                <div class="field"><label>Service ID</label><input type="text" id="setEjService" placeholder="service_xxxxxxx" /></div>
-                <div class="field"><label>Template ID (Cliente)</label><input type="text" id="setEjClientTpl" placeholder="template_cliente" /></div>
-                <div class="field"><label>Template ID (Dueño)</label><input type="text" id="setEjOwnerTpl" placeholder="template_dueno" /></div>
+              <div class="settings-fields">
+                <div class="field"><label for="setBrandName">Nombre comercial</label><input type="text" id="setBrandName" /></div>
+                <div class="field"><label for="setAddress">Dirección</label><input type="text" id="setAddress" /></div>
+                <div class="field"><label for="setOwnerName">Nombre del dueño</label><input type="text" id="setOwnerName" /></div>
+                <div class="field"><label for="setOwnerWA">WhatsApp del dueño (solo dígitos con código de país)</label><input type="text" id="setOwnerWA" placeholder="18095550199" inputmode="numeric" /></div>
+                <div class="field"><label for="setOwnerEmail">Correo del dueño</label><input type="email" id="setOwnerEmail" placeholder="dueno@barberking.com" /></div>
               </div>
-            </div>
+            </section>
 
-            <div class="settings-card">
-              <h3>Webhook WhatsApp (Make / n8n / Zapier)</h3>
-              <p class="hint">Opcional para automatizar WhatsApp desde el navegador sin montar servidor.</p>
-              <div style="display:grid; gap:0.95rem;">
-                <label class="check-row"><input type="checkbox" id="setWaHookEnabled" /> Activar webhook automático</label>
-                <div class="field"><label>URL del webhook</label><input type="url" id="setWaHookUrl" placeholder="https://hook.us1.make.com/..." /></div>
+            <section class="settings-card">
+              <div class="settings-card-head">
+                <span class="settings-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg></span>
+                <div>
+                  <h3>Correo automático (EmailJS)</h3>
+                  <p class="hint">Gratis hasta 200 correos/mes en emailjs.com. Envía al dueño y al cliente sin servidor.</p>
+                </div>
               </div>
-            </div>
+              <div class="settings-fields">
+                <label class="check-row"><input type="checkbox" id="setEjEnabled" /> <span>Activar envío automático con EmailJS</span></label>
+                <div class="field"><label for="setEjPublic">Public Key</label><input type="text" id="setEjPublic" placeholder="Tu Public Key" /></div>
+                <div class="field"><label for="setEjService">Service ID</label><input type="text" id="setEjService" placeholder="service_xxxxxxx" /></div>
+                <div class="field"><label for="setEjClientTpl">Template ID (Cliente)</label><input type="text" id="setEjClientTpl" placeholder="template_cliente" /></div>
+                <div class="field"><label for="setEjOwnerTpl">Template ID (Dueño)</label><input type="text" id="setEjOwnerTpl" placeholder="template_dueno" /></div>
+              </div>
+            </section>
 
-            <div class="settings-card">
-              <h3>Servidor Node.js Opcional</h3>
-              <p class="hint">Si desplegaste la carpeta <code>/server</code> en Render, Railway o VPS, pega su URL aquí para Meta Cloud API / Twilio / UltraMsg + SMTP.</p>
-              <div style="display:grid; gap:0.95rem;">
-                <div class="field"><label>URL del backend</label><input type="url" id="setBackendUrl" placeholder="https://barberking-api.onrender.com" /></div>
-                <p style="font-size:0.79rem; color:var(--text-2); line-height:1.55;">
-                  Revisa <code>README.md</code> para la guía en español de Gmail SMTP, Meta Cloud API, Twilio y UltraMsg.
+            <section class="settings-card">
+              <div class="settings-card-head">
+                <span class="settings-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                <div>
+                  <h3>Webhook WhatsApp</h3>
+                  <p class="hint">Opcional para automatizar WhatsApp desde Make, n8n o Zapier sin montar servidor.</p>
+                </div>
+              </div>
+              <div class="settings-fields">
+                <label class="check-row"><input type="checkbox" id="setWaHookEnabled" /> <span>Activar webhook automático</span></label>
+                <div class="field"><label for="setWaHookUrl">URL del webhook</label><input type="url" id="setWaHookUrl" placeholder="https://hook.us1.make.com/..." /></div>
+              </div>
+            </section>
+
+            <section class="settings-card">
+              <div class="settings-card-head">
+                <span class="settings-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>
+                <div>
+                  <h3>Cloudflare D1 / Backend</h3>
+                  <p class="hint">Estado de la base de datos: <strong id="d1StatusText">Pendiente de configurar</strong></p>
+                </div>
+              </div>
+              <div class="settings-fields">
+                <div class="field"><label for="setBackendUrl">URL del backend / Cloudflare Worker</label><input type="url" id="setBackendUrl" placeholder="https://barberking-api.tu-subdominio.workers.dev" /></div>
+                <p class="settings-note">
+                  Pega aquí la URL de tu Worker desplegado o configura <code>.env</code> para conectar D1 vía PHP.
+                  Revisa <code>d1/README-D1.md</code> para el paso a paso.
                 </p>
+                <div class="d1-quickinfo">
+                  <span class="dot-mini gold"></span>
+                  Sin credenciales D1 en .env: funcionando en modo navegador o Worker.                </div>
               </div>
-            </div>
+            </section>
           </div>
 
-          <div style="margin-top:1.5rem; display:flex; justify-content:flex-end;">
-            <button type="submit" class="btn btn-gold">Guardar configuración</button>
+          <div class="settings-savebar">
+            <p><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg> Los cambios se guardan en este dispositivo y, si hay backend activo, también en Cloudflare D1.</p>
+            <button type="submit" class="btn btn-gold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"/></svg> Guardar configuración</button>
           </div>
         </form>
       </div>
@@ -352,7 +287,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js"></script>
-  <script src="admin.js"></script>
-</body>
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/admin.js"></script>
+  </body>
+<!-- Generado desde admin.php con tools/build-static.php · edita el PHP y vuelve a ejecutar el script -->
 </html>

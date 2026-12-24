@@ -3,16 +3,46 @@
 Tu proyecto ya incluye **todo listo** para trabajar con **Cloudflare D1 (SQLite serverless)**:
 
 - `d1/schema.sql` — Tablas (`settings`, `services`, `barbers`, `bookings`, `notification_logs`) e índices.
-- `d1/seed.sql` — Datos iniciales (servicios, barberos y configuración).
+- `d1/seed.sql` — Datos iniciales (servicios, barberos y configuración) con imágenes `.webp`.
 - `wrangler.toml` — Configuración lista para Cloudflare Workers + D1.
 - `worker/index.js` — API serverless conectada directamente a D1 (`env.DB`).
 - `config/d1.php` — Cliente PHP que se conecta a Cloudflare D1 por HTTP REST API (cURL).
-- `api/index.php` — Endpoints REST en PHP (`/api/health`, `/api/availability`, `/api/bookings`, `/api/settings`).
+- `api/` — API REST en PHP dividida en `index.php` (front controller), `helpers/` y `routes/` (`health`, `catalog`, `availability`, `bookings`, `settings`).
 - `config/env.example` — Plantilla de variables `.env`.
+- `scripts/deploy-cloudflare.ps1` — Script que crea/configura D1 y sube el esquema + seed automáticamente.
 
 ---
 
-## Opción 1 — Crear la base de datos D1 con Wrangler CLI (Recomendado)
+## Opción 0 — Script automático (recomendado)
+
+Requiere Node.js 18+ y PowerShell.
+
+```powershell
+npx wrangler login
+powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1
+```
+
+El script hace por ti:
+
+1. Comprueba la sesión con `npx wrangler whoami`.
+2. Busca la base `barberking-db` en tu cuenta o la crea con `npx wrangler d1 create`.
+3. Escribe el `database_id` real en `wrangler.toml`.
+4. Aplica `d1/schema.sql` y `d1/seed.sql` con `--remote`.
+5. Verifica cuántos servicios, barberos y ajustes quedaron cargados.
+6. Imprime tu Account ID, Database ID y los valores que deben ir en `.env`.
+
+Parámetros disponibles:
+
+| Parámetro | Efecto |
+| --- | --- |
+| `-Login` | Ejecuta `npx wrangler login` antes de continuar |
+| `-DeployWorker` | Ejecuta además `npx wrangler deploy` |
+| `-DatabaseName "otro-nombre"` | Usa otro nombre de base D1 |
+| `-SkipSeed` | No vuelve a cargar `d1/seed.sql` |
+
+---
+
+## Opción 1 — Crear la base de datos D1 con Wrangler CLI (manual)
 
 Requiere Node.js 18+.
 
@@ -35,7 +65,7 @@ Requiere Node.js 18+.
    npx wrangler secret put ADMIN_PIN
    npx wrangler deploy
    ```
-   Obtendrás una URL como `https://barberking-api.tu-subdominio.workers.dev`. Pégala en **Panel del Dueño → Ajustes → URL del backend** (o en `config.js` en `backendUrl`).
+   Obtendrás una URL como `https://barberking-api.tu-subdominio.workers.dev`. Pégala en **Panel del Dueño → Ajustes → URL del backend** (o en `assets/js/config.js` como `backendUrl`).
 
 ---
 
@@ -63,6 +93,27 @@ Requiere Node.js 18+.
    ```bash
    php -S localhost:8000
    ```
-5. El indicador superior cambiará automáticamente a **Cloudflare D1 Activo**.
+5. El indicador superior cambiará automáticamente a **Cloudflare D1**.
 
-> **Nota de seguridad:** Nunca subas el archivo `.env` a un repositorio público de GitHub.
+### Comprobar la API PHP
+
+```bash
+curl "http://localhost:8000/api/index.php?route=health"
+```
+
+Debe responder con `"ok": true` y `"database": "cloudflare-d1"`. Si falta alguna variable de `.env`, la API responde `503` y el frontend sigue funcionando en modo navegador (localStorage).
+
+### Sincronización de ajustes
+
+Con el backend activo, el **Panel del Dueño → Ajustes** lee y guarda la configuración también en la tabla `settings` de D1 (claves `brand_name`, `address`, `owner_*`, `emailjs_*`, `whatsapp_webhook_*`, `backend_url`).
+
+---
+
+## Subir la base desde cero (resumen)
+
+```powershell
+npx wrangler login
+powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1
+```
+
+> **Nota de seguridad:** Nunca subas el archivo `.env` a un repositorio público de GitHub (ya está en `.gitignore`).

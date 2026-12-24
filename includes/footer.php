@@ -1,58 +1,59 @@
 <?php
 /**
- * Pie de página + wordmark + toast global
- * Variable opcional: $footerScripts (string[])
+ * Pie de página editorial + wordmark gigante.
+ * Los scripts se cargan después con includes/foot.php.
  */
-$footerScripts = $footerScripts ?? ['config.js', 'app.js'];
+$brandName = $bkConfig['brandName'] ?? 'BarberKing';
+$isBarberKing = strcasecmp($brandName, 'BarberKing') === 0;
+$brandHtml = $isBarberKing
+    ? 'BARBER<span class="king-accent">KING</span>'
+    : h(strtoupper($brandName));
+$adminHref = bk_href('admin.php');
+$homeHref = bk_href('index.php');
 ?>
   <!-- ═══ FOOTER ═══ -->
   <footer class="footer">
     <div class="container">
       <div class="footer-grid">
-        <div>
-          <a href="#inicio" class="brand" style="margin-bottom:1.1rem; display:inline-flex;">
-            <span class="brand-mark" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/>
-              </svg>
-            </span>
-            <span id="footerBrand">BARBER<span class="king-accent">KING</span></span>
+        <div class="footer-brand-col">
+          <a href="#inicio" class="brand" aria-label="<?= h($brandName) ?> — inicio">
+            <span class="brand-mark" aria-hidden="true"><?= bk_icon('crown', 18) ?></span>
+            <span id="footerBrand"><?= $brandHtml ?></span>
           </a>
           <p id="footerTagline"><?= h($bkConfig['tagline'] ?? 'Alta Barbería Futurista & Precisión Real') ?>.</p>
-          <p id="footerAddress" style="margin-top:0.4rem;"><?= h($bkConfig['address'] ?? 'Av. Principal 402, Distrito Diseño') ?></p>
+          <p id="footerAddress" class="footer-muted"><?= h($bkConfig['address'] ?? 'Av. Principal 402, Distrito Diseño, Nivel 2') ?></p>
+          <a href="#agendar" class="btn btn-gold btn-sm footer-cta">
+            <?= bk_icon('calendar', 15) ?> Reservar mi cita
+          </a>
         </div>
 
         <div>
-          <h4>Navegación</h4>
+          <h4>Explorar</h4>
           <ul>
             <li><a href="#servicios">Servicios y precios</a></li>
             <li><a href="#experiencia">La experiencia</a></li>
-            <li><a href="#agendar">Agendar cita</a></li>
-            <li><a href="admin.php">Panel del dueño</a></li>
+            <li><a href="#barberos">Nuestros maestros</a></li>
+            <li><a href="#faq">Preguntas frecuentes</a></li>
+            <li><a href="<?= h($adminHref) ?>">Panel del dueño</a></li>
           </ul>
         </div>
 
         <div>
           <h4>Contacto</h4>
-          <p id="footerHours"><?= h($bkConfig['hoursLabel'] ?? 'Mar – Dom · 10:00 AM – 9:00 PM') ?></p>
-          <p id="footerPhone">WhatsApp: <?= h($bkConfig['ownerPhone'] ?? '+1 (809) 555-0199') ?></p>
-          <p id="footerEmail"><?= h($bkConfig['ownerEmail'] ?? 'dueno@barberking.com') ?></p>
+          <ul class="footer-contact">
+            <li><?= bk_icon('clock', 15) ?> <span id="footerHours"><?= h($bkConfig['hoursLabel'] ?? 'Mar – Dom · 10:00 AM – 9:00 PM') ?></span></li>
+            <li><?= bk_icon('whatsapp', 15) ?> <span id="footerPhone">WhatsApp: <?= h($bkConfig['ownerPhone'] ?? '+1 (809) 555-0199') ?></span></li>
+            <li><?= bk_icon('mail', 15) ?> <span id="footerEmail"><?= h($bkConfig['ownerEmail'] ?? 'dueno@barberking.com') ?></span></li>
+            <li><?= bk_icon('pin', 15) ?> <span id="footerCity"><?= h($bkConfig['city'] ?? 'Distrito Diseño') ?></span></li>
+          </ul>
         </div>
       </div>
 
-      <div class="footer-wordmark" id="footerWordmark" aria-hidden="true">BARBERKING</div>
+      <div class="footer-wordmark" id="footerWordmark" aria-hidden="true"><?= h(strtoupper($brandName)) ?></div>
 
       <div class="footer-bottom">
-        <span>© <span id="yearNow"><?= date('Y') ?></span> <?= h($bkConfig['brandName'] ?? 'BarberKing') ?>. Todos los derechos reservados.</span>
+        <span>© <span id="yearNow"><?= date('Y') ?></span> <span id="footerBrandName"><?= h($brandName) ?></span>. Todos los derechos reservados.</span>
         <span>Reservas con alerta dual · WhatsApp &amp; Correo<?= !empty($bkConfig['d1Configured']) ? ' · Cloudflare D1' : '' ?></span>
       </div>
     </div>
   </footer>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <?php foreach ($footerScripts as $script): ?>
-  <script src="<?= h($script) ?>"></script>
-  <?php endforeach; ?>
-</body>
-</html>

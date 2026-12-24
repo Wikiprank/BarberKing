@@ -1,6 +1,6 @@
 <?php
 /**
- * Sección Colección de Servicios Editoriales
+ * Sección Colección de Servicios Editoriales.
  */
 ?>
   <!-- ═══ SERVICIOS EDITORIALES ═══ -->
@@ -17,6 +17,6 @@
         </p>
       </div>
 
-      <div class="services-editorial" id="servicesShowcase"></div>
+      <div class="services-editorial reveal" id="servicesShowcase"></div>
     </div>
   </section>

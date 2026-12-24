@@ -10,6 +10,7 @@
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const ICON_EMPTY = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
 
   let CFG = loadEffectiveConfig();
   let backendAvailable = false;
@@ -124,6 +125,10 @@
     }
     renderKPIs();
     renderTable();
+    const tabCount = $("#tabBookingsCount");
+    if (tabCount) tabCount.textContent = String(allBookings.length);
+    const syncLabel = $("#dashSyncLabel");
+    if (syncLabel) syncLabel.textContent = backendAvailable ? "Sincronizado con la nube" : "Guardado en este dispositivo";
   }
 
   function renderKPIs() {
@@ -160,8 +165,12 @@
     });
 
     if (!filtered.length) {
-      body.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-3); padding:2.6rem;">
-        No hay reservas registradas todavía. Las citas agendadas en BarberKing aparecerán aquí al instante.
+      body.innerHTML = `<tr class="empty-row"><td colspan="6">
+        <div class="empty-state">
+          <span class="empty-icon">${ICON_EMPTY}</span>
+          <strong>Sin reservas por aquí</strong>
+          <p>${allBookings.length ? "No hay citas que coincidan con este filtro o búsqueda." : "Aún no hay citas registradas. Las reservas de BarberKing aparecerán aquí al instante."}</p>
+        </div>
       </td></tr>`;
       return;
     }
@@ -170,6 +179,13 @@
       .map((b) => {
         const statusCls = b.status === "completada" ? "badge-sent" : b.status === "cancelada" ? "badge-err" : "badge-ready";
         const n = b.notifications || {};
+        const initials = String(b.clientName || "?")
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w.charAt(0))
+          .join("")
+          .toUpperCase();
         const waClientUrl = buildWALink(
           b.clientPhone,
           `Hola ${b.clientName}, te recordamos tu cita ${b.code} en ${CFG.brandName}: ${b.serviceName} con ${b.barberName} el ${formatDateShort(b.date)} a las ${formatTime12(b.time)}.`
@@ -177,17 +193,22 @@
         return `
         <tr>
           <td>
-            <strong class="mono" style="color:var(--gold-bright); font-size:0.84rem;">${escapeHtml(b.code)}</strong>
-            <div style="font-size:0.77rem; color:var(--text-2);">${formatDateShort(b.date)} · ${formatTime12(b.time)}</div>
+            <span class="code-pill">${escapeHtml(b.code)}</span>
+            <div class="cell-sub">${formatDateShort(b.date)} · ${formatTime12(b.time)}</div>
           </td>
           <td>
-            <strong>${escapeHtml(b.clientName)}</strong>
-            <div style="font-size:0.76rem; color:var(--text-2);">+${escapeHtml(b.clientPhone)}</div>
-            <div style="font-size:0.73rem; color:var(--text-3);">${escapeHtml(b.clientEmail)}</div>
+            <div class="client-cell">
+              <span class="avatar" aria-hidden="true">${escapeHtml(initials)}</span>
+              <div>
+                <strong>${escapeHtml(b.clientName)}</strong>
+                <div class="cell-sub">+${escapeHtml(b.clientPhone)}</div>
+                <div class="cell-sub dim">${escapeHtml(b.clientEmail)}</div>
+              </div>
+            </div>
           </td>
           <td>
             <strong>${escapeHtml(b.serviceName)}</strong>
-            <div style="font-size:0.76rem; color:var(--text-2);">${escapeHtml(b.barberName)} · ${formatMoney(b.price)}</div>
+            <div class="cell-sub">${escapeHtml(b.barberName)} · ${formatMoney(b.price)}</div>
           </td>
           <td><span class="badge-status ${statusCls}">${escapeHtml(b.status)}</span></td>
           <td>
@@ -201,9 +222,9 @@
           <td>
             <div class="actions-cell">
               <a href="${waClientUrl}" target="_blank" rel="noopener" class="icon-btn wa">WhatsApp</a>
-              ${b.status !== "completada" ? `<button type="button" class="icon-btn" data-status="${b.id}|completada">Lista</button>` : ""}
-              ${b.status !== "cancelada" ? `<button type="button" class="icon-btn danger" data-status="${b.id}|cancelada">Cancelar</button>` : `<button type="button" class="icon-btn" data-status="${b.id}|confirmada">Reactivar</button>`}
-              <button type="button" class="icon-btn danger" data-delete="${b.id}">Eliminar</button>
+              ${b.status !== "completada" ? `<button type="button" class="icon-btn" data-status="${escapeHtml(b.id)}|completada">Lista</button>` : ""}
+              ${b.status !== "cancelada" ? `<button type="button" class="icon-btn danger" data-status="${escapeHtml(b.id)}|cancelada">Cancelar</button>` : `<button type="button" class="icon-btn" data-status="${escapeHtml(b.id)}|confirmada">Reactivar</button>`}
+              <button type="button" class="icon-btn danger" data-delete="${escapeHtml(b.id)}">Eliminar</button>
             </div>
           </td>
         </tr>`;
@@ -268,10 +289,9 @@
     $("#setBackendUrl").value = CFG.backendUrl || "";
   }
 
-  function saveSettings(e) {
-    e.preventDefault();
+  function readSettingsForm() {
     const wa = cleanDigits($("#setOwnerWA").value) || window.BARBER_CONFIG.owner.whatsapp;
-    const updated = {
+    return {
       brandName: $("#setBrandName").value.trim() || window.BARBER_CONFIG.brandName,
       address: $("#setAddress").value.trim() || window.BARBER_CONFIG.address,
       owner: {
@@ -293,10 +313,83 @@
       },
       backendUrl: $("#setBackendUrl").value.trim()
     };
+  }
+
+  function toRemoteSettings(s) {
+    return {
+      brand_name: s.brandName,
+      address: s.address,
+      owner_name: s.owner.name,
+      owner_whatsapp: s.owner.whatsapp,
+      owner_email: s.owner.email,
+      emailjs_enabled: s.emailjs.enabled ? "1" : "0",
+      emailjs_public_key: s.emailjs.publicKey,
+      emailjs_service_id: s.emailjs.serviceId,
+      emailjs_client_template: s.emailjs.clientTemplateId,
+      emailjs_owner_template: s.emailjs.ownerTemplateId,
+      whatsapp_webhook_enabled: s.whatsappWebhook.enabled ? "1" : "0",
+      whatsapp_webhook_url: s.whatsappWebhook.url,
+      backend_url: s.backendUrl
+    };
+  }
+
+  function applyRemoteSettingsToForm(remote) {
+    if (!remote || typeof remote !== "object") return;
+    const on = (v) => v === "1" || v === "true" || v === true;
+    if (remote.brand_name) $("#setBrandName").value = remote.brand_name;
+    if (remote.address) $("#setAddress").value = remote.address;
+    if (remote.owner_name) $("#setOwnerName").value = remote.owner_name;
+    if (remote.owner_whatsapp) $("#setOwnerWA").value = remote.owner_whatsapp;
+    if (remote.owner_email) $("#setOwnerEmail").value = remote.owner_email;
+    if (remote.emailjs_enabled !== undefined) $("#setEjEnabled").checked = on(remote.emailjs_enabled);
+    if (remote.emailjs_public_key !== undefined) $("#setEjPublic").value = remote.emailjs_public_key;
+    if (remote.emailjs_service_id !== undefined) $("#setEjService").value = remote.emailjs_service_id;
+    if (remote.emailjs_client_template !== undefined) $("#setEjClientTpl").value = remote.emailjs_client_template;
+    if (remote.emailjs_owner_template !== undefined) $("#setEjOwnerTpl").value = remote.emailjs_owner_template;
+    if (remote.whatsapp_webhook_enabled !== undefined) $("#setWaHookEnabled").checked = on(remote.whatsapp_webhook_enabled);
+    if (remote.whatsapp_webhook_url !== undefined) $("#setWaHookUrl").value = remote.whatsapp_webhook_url;
+    if (remote.backend_url !== undefined) $("#setBackendUrl").value = remote.backend_url;
+  }
+
+  async function loadBackendSettings() {
+    if (!backendAvailable) return;
+    try {
+      const res = await fetch(apiUrl("/api/settings"), { headers: { "x-admin-pin": adminPin } });
+      if (!res.ok) return;
+      const data = await res.json();
+      applyRemoteSettingsToForm(data.settings || {});
+    } catch (_) {}
+  }
+
+  async function saveSettings(e) {
+    e.preventDefault();
+    const updated = readSettingsForm();
     localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(updated));
     CFG = loadEffectiveConfig();
-    detectBackend();
-    showToast("Configuración guardada y aplicada a BarberKing.");
+    hydrateSettingsForm();
+
+    let remoteOk = null;
+    if (backendAvailable) {
+      try {
+        const res = await fetch(apiUrl("/api/settings"), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+          body: JSON.stringify(toRemoteSettings(updated))
+        });
+        remoteOk = res.ok ? true : res.status === 404 || res.status === 405 ? null : false;
+      } catch (_) {
+        remoteOk = false;
+      }
+    }
+
+    if (remoteOk === false) {
+      showToast("Guardado en este dispositivo. No se pudo sincronizar con la base de datos.");
+    } else if (remoteOk) {
+      showToast("Configuración guardada y sincronizada con Cloudflare.");
+    } else {
+      showToast("Configuración guardada y aplicada a BarberKing.");
+    }
+    await detectBackend();
   }
 
   async function testNotifications() {
@@ -324,8 +417,12 @@
 
   async function tryLogin(pin) {
     if (backendAvailable) {
-      const res = await fetch(apiUrl("/api/bookings"), { headers: { "x-admin-pin": pin } });
-      if (!res.ok) return false;
+      try {
+        const res = await fetch(apiUrl("/api/bookings"), { headers: { "x-admin-pin": pin } });
+        if (!res.ok) return false;
+      } catch (_) {
+        return false;
+      }
     } else if (pin !== CFG.adminPin) {
       return false;
     }
@@ -334,7 +431,13 @@
     $("#loginScreen").style.display = "none";
     $("#dashboardScreen").style.display = "block";
     $("#logoutBtn").style.display = "inline-flex";
+    const today = $("#dashToday");
+    if (today) {
+      const label = new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+      today.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+    }
     hydrateSettingsForm();
+    await loadBackendSettings();
     await loadBookings();
     return true;
   }
@@ -342,9 +445,36 @@
   function logout() {
     sessionStorage.removeItem(SESSION_PIN_KEY);
     adminPin = "";
+    allBookings = [];
     $("#dashboardScreen").style.display = "none";
     $("#loginScreen").style.display = "block";
     $("#logoutBtn").style.display = "none";
+    const pinInput = $("#pinInput");
+    if (pinInput) {
+      pinInput.value = "";
+      pinInput.focus();
+    }
+  }
+
+  function setupReveal() {
+    const els = $$(".reveal");
+    if (!els.length) return;
+    if (!("IntersectionObserver" in window)) {
+      els.forEach((el) => el.classList.add("in-view"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("in-view");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08 }
+    );
+    els.forEach((el) => observer.observe(el));
   }
 
   function bindEvents() {
@@ -352,9 +482,17 @@
       e.preventDefault();
       $("#loginErr").style.display = "none";
       if (!(await tryLogin($("#pinInput").value.trim()))) {
-        $("#loginErr").textContent = "PIN incorrecto. Verifica adminPin en config.js.";
+        $("#loginErr").textContent = "PIN incorrecto. Verifica tu acceso de administrador.";
         $("#loginErr").style.display = "block";
       }
+    });
+    $("#pinToggle")?.addEventListener("click", () => {
+      const input = $("#pinInput");
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      $("#pinToggle").setAttribute("aria-label", show ? "Ocultar PIN" : "Mostrar u ocultar PIN");
+      $("#pinToggle").setAttribute("aria-pressed", show ? "true" : "false");
+      input.focus();
     });
     $("#logoutBtn").addEventListener("click", logout);
     $("#refreshBtn").addEventListener("click", () => loadBookings().then(() => showToast("Agenda actualizada.")));
@@ -381,6 +519,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
+    setupReveal();
     await detectBackend();
     bindEvents();
     if (adminPin) await tryLogin(adminPin);

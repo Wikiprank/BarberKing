@@ -4,29 +4,171 @@ Página web de lujo futurista (negro obsidiana, oro champán cepillado y tipogra
 
 ---
 
-## Archivos principales
-- **`index.php`** — Web principal modular en PHP (carga cada sección desde `/includes/*.php`).
-- **`admin.php`** — Panel privado del dueño modular en PHP (**PIN por defecto:** `barberking2026`).
-- **`includes/`** — Parciales PHP independientes (`head.php`, `navbar.php`, `hero.php`, `services.php`, `experience.php`, `booking.php`, `booking-step-1.php` … `booking-step-4.php`, `booking-summary.php`, `barbers.php`, `footer.php`, `admin-login.php`, `admin-dashboard.php`, `bootstrap.php`).
-- **`index.html` / `admin.html`** — Versiones estáticas sincronizadas (abribles con doble clic sin servidor).
-- **`config.js`** — Cambia datos de BarberKing, precios, horarios, barberos, WhatsApp y correo del dueño.
-- **`styles.css`** — Sistema visual obsidian + brushed gold 100% responsive para teléfonos, laptops y PCs.
-- **`d1/`** — Base de datos **Cloudflare D1** (`schema.sql`, `seed.sql` y guía `README-D1.md`).
-- **`worker/index.js` + `wrangler.toml`** — API serverless en Cloudflare Workers conectada a D1.
-- **`config/d1.php` + `api/index.php`** — Conector y API REST en PHP para usar Cloudflare D1 desde hosting PHP (`XAMPP`, `Laragon`, `cPanel`).
-- **`images/`** — Fotografías editoriales en alta calidad.
-- **`server/`** — Servidor opcional Node.js + Express para envíos **100% automáticos** en segundo plano (SMTP + Meta Cloud API / Twilio / UltraMsg).
+## Lo que se pulió en esta versión
+
+- **Hero con imagen real**: la fotografía del salón ahora sí se ve de fondo (contexto de apilamiento corregido), con zoom lento, viñeta editorial y HUD flotante de datos.
+- **Cinta editorial** en movimiento, barra dorada de progreso de scroll y **enlace activo** en la navegación principal.
+- **Animaciones de aparición seguras**: si JavaScript falla o el usuario prefiere movimiento reducido, el contenido siempre se muestra.
+- **Imágenes optimizadas en WebP** (se conservan los `.jpg` originales como respaldo).
+- **Panel del Dueño rediseñado**: login a pantalla dividida con fotografía, KPIs con iconos, tabla editorial con avatares y pastillas de estado, y ajustes organizados en tarjetas.
+- **CSS del admin fuera del PHP**: `admin.php` ya no lleva cientos de líneas de `<style>` inline.
+- **Código PHP dividido por responsabilidades**: secciones, pasos de reserva, parciales del panel admin, helpers y rutas de la API.
+- **Sincronización con la nube**: al guardar ajustes con un backend activo (PHP + D1 o Worker), se sincronizan también en Cloudflare D1.
+
+---
+
+## Estructura del proyecto
+
+```text
+BarberKing/
+├─ index.php                  Portada modular (solo orquesta parciales)
+├─ admin.php                  Panel privado del dueño (solo orquesta parciales)
+├─ index.html / admin.html    Versiones estáticas generadas desde el PHP
+│
+├─ includes/
+│  ├─ bootstrap.php           Carga .env, helpers (h, bk_href, bk_env…) y $bkConfig
+│  ├─ icons.php               Biblioteca de iconos SVG inline bk_icon()
+│  ├─ head.php                <head>, fuentes, favicon, capas ambientales
+│  ├─ navbar.php              Navegación principal + menú móvil (drawer)
+│  ├─ footer.php              Pie editorial + wordmark
+│  ├─ foot.php                Toast global y scripts
+│  ├─ sections/               hero, marquee, services, experience, booking, barbers, faq
+│  ├─ booking/                booking-step-1…4 y booking-summary
+│  └─ admin/                  admin-login, admin-dashboard, admin-kpis,
+│                             admin-bookings-panel, admin-settings-panel
+│
+├─ assets/
+│  ├─ css/styles.css          Sistema visual obsidiana + oro (sitio público)
+│  ├─ css/admin.css           Estilos exclusivos del Panel del Dueño
+│  └─ js/config.js            Datos de marca, servicios, barberos, PIN y horarios
+│     js/app.js               Motor de reservas, notificaciones y UI
+│     js/admin.js             Lógica del panel (login, KPIs, tabla, ajustes)
+│
+├─ api/
+│  ├─ index.php               Front controller de la API PHP + D1
+│  ├─ helpers/http.php        Respuestas JSON, lectura de body y auth admin
+│  ├─ helpers/bookings.php    Mapeos de reservas y ajustes
+│  └─ routes/                 health, catalog, availability, bookings, settings
+│
+├─ config/
+│  ├─ d1.php                  Cliente PHP para Cloudflare D1 (HTTP REST API)
+│  └─ env.example             Plantilla de variables .env
+│
+├─ d1/
+│  ├─ schema.sql              Tablas e índices para Cloudflare D1
+│  ├─ seed.sql                Servicios, barberos y ajustes iniciales
+│  └─ README-D1.md            Guía paso a paso de Cloudflare D1
+│
+├─ worker/index.js + wrangler.toml   API serverless opcional (Workers + D1)
+├─ images/                    Fotografías en WebP optimizado (+ JPG originales)
+├─ tools/build-static.php     Regenera index.html y admin.html desde PHP
+├─ scripts/deploy-cloudflare.ps1     Crea/configura D1 y sube esquema + seed
+└─ server/                    Servidor Node.js + Express opcional (SMTP / WhatsApp)
+```
+
+### ¿Dónde edito cada cosa?
+
+| Quiero cambiar… | Archivo |
+| --- | --- |
+| Datos del negocio, servicios, precios, barberos, PIN | `assets/js/config.js` (o desde **Panel del Dueño → Ajustes**) |
+| Colores, tipografías, secciones del sitio público | `assets/css/styles.css` |
+| Diseño del login / dashboard / tabla / ajustes | `assets/css/admin.css` y `includes/admin/*.php` |
+| Textos y estructura de una sección | `includes/sections/*.php` |
+| Pasos del reservador | `includes/booking/*.php` |
+| Lógica de reservas y notificaciones | `assets/js/app.js` |
+| Lógica del panel del dueño | `assets/js/admin.js` |
+| Endpoints de la API PHP | `api/routes/*.php` |
+| Datos globales del servidor PHP | `config/env.example` → copiar a `.env` |
 
 ---
 
 ## Cómo usarla al instante (sin instalar nada)
+
 1. Abre **`index.html`** con doble clic (o recarga la pestaña si ya la tenías abierta).
-2. Edita tu WhatsApp y correo real en **`config.js`** o desde **`admin.html` → WhatsApp, correo y ajustes**.
-3. Para enviar **correos reales gratis** sin servidor, activa **EmailJS** (200 correos/mes gratis en `emailjs.com`) y pega tus 4 datos en el Panel del Dueño.
-4. Para **WhatsApp automático** puedes conectar un webhook de Make / n8n / Zapier o usar el botón instantáneo `wa.me` que se genera en cada reserva para el dueño y para el cliente.
+2. Entra al panel con **`admin.html`** (PIN por defecto: `barberking2026`).
+3. Edita tu WhatsApp y correo real en **`assets/js/config.js`** o desde **Panel del Dueño → WhatsApp, correo y ajustes**.
+4. Para enviar **correos reales gratis** sin servidor, activa **EmailJS** (200 correos/mes gratis en `emailjs.com`) y pega tus 4 datos en el panel.
+5. Para **WhatsApp automático** puedes conectar un webhook de Make / n8n / Zapier o usar el botón instantáneo `wa.me` que se genera en cada reserva para el dueño y para el cliente.
+
+---
+
+## Modo PHP (recomendado para producción)
+
+Con PHP 8.1+ (extensiones `curl` y `openssl` para D1):
+
+```bash
+php -S localhost:8000
+```
+
+- Sitio público: `http://localhost:8000/index.php`
+- Panel del dueño: `http://localhost:8000/admin.php`
+- API PHP: `http://localhost:8000/api/index.php?route=health` (con Apache + `.htaccess` también funciona como `/api/health`)
+
+### Sincronizar `index.html` y `admin.html`
+
+Cada vez que cambies algo en los archivos PHP (parciales, textos, estructura), regenera las versiones estáticas:
+
+```bash
+php tools/build-static.php
+```
+
+El script renderiza `index.php` y `admin.php` con `BK_STATIC=1` (los enlaces apuntan a `.html` en lugar de `.php`) y sobrescribe `index.html` y `admin.html`.
+
+---
+
+## Subir la base de datos a Cloudflare D1
+
+La forma más rápida es el script incluido (requiere Node.js 18+):
+
+```powershell
+npx wrangler login
+powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1
+```
+
+El script:
+
+1. Verifica que tengas sesión activa en Cloudflare.
+2. Busca o crea la base D1 `barberking-db` en tu cuenta.
+3. Escribe el `database_id` real en `wrangler.toml`.
+4. Ejecuta `d1/schema.sql` y `d1/seed.sql` con `--remote`.
+5. Verifica las tablas y datos cargados.
+6. Te muestra los valores para tu `.env`.
+
+Opciones útiles: `-Login` (abre el login de Wrangler), `-DeployWorker` (despliega también el Worker), `-DatabaseName otro-nombre`, `-SkipSeed`.
+
+### Conectar tu PHP a D1
+
+1. Crea un **API Token** en Cloudflare → My Profile → API Tokens → Custom token con permiso **Account → D1 → Edit**.
+2. Copia `config/env.example` a `.env` en la raíz y completa:
+
+```env
+CF_ACCOUNT_ID=tu_account_id
+CF_D1_DATABASE_ID=tu_database_id
+CF_API_TOKEN=tu_api_token
+ADMIN_PIN=barberking2026
+```
+
+3. Abre `admin.php`: el indicador cambiará a **Cloudflare D1** y las reservas/ajustes se guardarán en la nube.
+
+> Guía detallada y alternativas (dashboard web, Worker, etc.): [`d1/README-D1.md`](d1/README-D1.md).
+
+> ¿Buscabas exponer tu PHP local a internet con un túnel? Eso es `cloudflared` (Cloudflare Tunnel), no D1:
+> `cloudflared tunnel --url http://localhost:8000`.
+
+---
 
 ## Modo servidor 100% automático (`/server`)
+
 Cuando instales Node.js 18+ o alojes el servidor en Render / Railway:
+
 1. `cd server && npm install`
 2. Copia `.env.example` a `.env` y llena `OWNER_WHATSAPP`, `OWNER_EMAIL`, `SMTP_*` y tu proveedor de WhatsApp (`meta`, `twilio` o `ultramsg`).
 3. Ejecuta `npm start` y abre `http://localhost:3000`.
+
+---
+
+## Seguridad
+
+- No subas `.env` ni `server/.env` a repositorios públicos (ya están en `.gitignore`).
+- Cambia el PIN por defecto (`barberking2026`) en `assets/js/config.js`, en `.env` (`ADMIN_PIN=`) y en el Worker (`npx wrangler secret put ADMIN_PIN`).
+- La API PHP y el Worker validan el panel con la cabecera `x-admin-pin`.
