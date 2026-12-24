@@ -2295,17 +2295,35 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 
 .footer-wordmark {
-  font-size: clamp(3rem, 11vw, 9rem);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 0.9;
+  font-family: var(--font-sans);
+  font-size: clamp(2.75rem, 8.5vw, 7rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  line-height: 0.95;
   text-align: center;
-  margin: 1.5rem 0 2rem;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.015) 100%);
+  margin: 1.25rem 0 1.9rem;
+  background: linear-gradient(100deg, #8f6a22 0%, #e2be6c 22%, #fff3cf 45%, #e2be6c 65%, #9a6f1f 100%);
+  background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 26px rgba(226, 190, 108, 0.35));
+  animation: wordmarkShine 9s ease-in-out infinite;
   user-select: none;
+}
+
+@keyframes wordmarkShine {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-wordmark {
+    animation: none;
+    background-position: 50% 50%;
+  }
 }
 
 .footer-bottom {

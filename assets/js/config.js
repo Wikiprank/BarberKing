@@ -12,6 +12,7 @@ window.BARBER_CONFIG = {
   brandName: "BarberKing",
   brandUpper: "BARBER",
   brandAccent: "KING",
+  footerWordmark: "ESCOBAR",
   tagline: "Alta Barbería Futurista & Precisión Real",
   address: "Av. Principal 402, Distrito Diseño, Nivel 2",
   city: "Tu Ciudad",

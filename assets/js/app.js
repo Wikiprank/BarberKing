@@ -289,7 +289,7 @@
 
     $("#brandLogoText").innerHTML = styled;
     $("#footerBrand").innerHTML = styled;
-    $("#footerWordmark").textContent = CFG.brandName.toUpperCase();
+    $("#footerWordmark").textContent = String(CFG.footerWordmark || CFG.brandName).toUpperCase();
     $("#footerTagline").textContent = `${CFG.tagline}.`;
     $("#footerAddress").textContent = `${CFG.address} · ${CFG.city}`;
     $("#footerHours").textContent = CFG.hoursLabel;

@@ -49,7 +49,7 @@ $homeHref = 'index.php';
         </div>
       </div>
 
-      <div class="footer-wordmark" id="footerWordmark" aria-hidden="true"><?= h(strtoupper($brandName)) ?></div>
+      <div class="footer-wordmark" id="footerWordmark" aria-hidden="true"><?= h(strtoupper($bkConfig['footerWordmark'] ?? 'ESCOBAR')) ?></div>
 
       <div class="footer-bottom">
         <span>© <span id="yearNow"><?= date('Y') ?></span> <span id="footerBrandName"><?= h($brandName) ?></span>. Todos los derechos reservados.</span>
