@@ -27,7 +27,9 @@
         if (saved.owner) base.owner = { ...base.owner, ...saved.owner };
         if (saved.emailjs) base.emailjs = { ...base.emailjs, ...saved.emailjs };
         if (saved.whatsappWebhook) base.whatsappWebhook = { ...base.whatsappWebhook, ...saved.whatsappWebhook };
-        if (saved.backendUrl !== undefined) base.backendUrl = saved.backendUrl;
+        // Solo un backend guardado explícitamente reemplaza el de config.js;
+        // un valor vacío de una sesión antigua en modo navegador no lo desactiva.
+        if (typeof saved.backendUrl === "string" && saved.backendUrl.trim()) base.backendUrl = saved.backendUrl.trim();
       }
     } catch (_) {}
     return base;
@@ -178,12 +180,24 @@
     const badge = $("#connectionModeBadge");
 
     if (base) {
-      let data = await probeEndpoint(`${base}/api/health`);
+      const restCandidate = { url: `${base}/api/health`, mode: "rest" };
+      const phpCandidate = { url: `${base}/api/index.php?route=health`, mode: "php" };
+      // Con un backendUrl explícito (Worker) la API es REST; en páginas .php sin
+      // backendUrl conviene probar primero la ruta PHP para no generar un 404 evitable.
+      const candidates = CFG.backendUrl
+        ? [restCandidate, phpCandidate]
+        : window.location.pathname.endsWith(".php")
+          ? [phpCandidate, restCandidate]
+          : [restCandidate, phpCandidate];
+      let data = null;
       let mode = "rest";
 
-      if (!data) {
-        data = await probeEndpoint(`${base}/api/index.php?route=health`);
-        mode = "php";
+      for (const candidate of candidates) {
+        data = await probeEndpoint(candidate.url);
+        if (data) {
+          mode = candidate.mode;
+          break;
+        }
       }
 
       if (data) {

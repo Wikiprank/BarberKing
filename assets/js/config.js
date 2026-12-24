@@ -42,8 +42,10 @@ window.BARBER_CONFIG = {
     maxAdvanceDays: 30
   },
 
-  // ── Backend opcional (Node.js en /server) ────────────────
-  backendUrl: "",
+  // ── Backend en la nube (Cloudflare Worker + D1) ──────────
+  // Worker desplegado: guarda reservas, ajustes y disponibilidad en D1.
+  // Déjalo vacío para usar el backend del mismo dominio (PHP o /api local).
+  backendUrl: "https://barberking-api.bqto.workers.dev",
 
   // ── Envío real de CORREOS desde el navegador (EmailJS GRATIS) ─
   emailjs: {

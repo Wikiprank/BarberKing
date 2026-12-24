@@ -29,7 +29,9 @@
         if (saved.owner) base.owner = { ...base.owner, ...saved.owner };
         if (saved.emailjs) base.emailjs = { ...base.emailjs, ...saved.emailjs };
         if (saved.whatsappWebhook) base.whatsappWebhook = { ...base.whatsappWebhook, ...saved.whatsappWebhook };
-        if (saved.backendUrl !== undefined) base.backendUrl = saved.backendUrl;
+        // Solo un backend guardado explícitamente reemplaza el de config.js;
+        // un valor vacío de una sesión antigua en modo navegador no lo desactiva.
+        if (typeof saved.backendUrl === "string" && saved.backendUrl.trim()) base.backendUrl = saved.backendUrl.trim();
       }
     } catch (_) {}
     return base;
@@ -86,12 +88,26 @@
 
   async function detectBackend() {
     const badge = $("#adminModeBadge");
+    const d1El = $("#d1StatusText");
+    const setQuickInfo = (connected, isD1) => {
+      const quick = $(".d1-quickinfo");
+      if (!quick) return;
+      quick.innerHTML = connected
+        ? `<span class="dot-mini ok"></span> ${isD1 ? "Conectado a Cloudflare D1: reservas y ajustes se guardan en la nube." : "Backend activo: reservas y ajustes se sincronizan con el servidor."}`
+        : `<span class="dot-mini gold"></span> Sin backend activo: los datos se guardan en este dispositivo.`;
+    };
     const base = getApiBase();
     if (base) {
-      for (const candidate of [
-        { url: `${base}/api/health`, mode: "rest" },
-        { url: `${base}/api/index.php?route=health`, mode: "php" }
-      ]) {
+      const restCandidate = { url: `${base}/api/health`, mode: "rest" };
+      const phpCandidate = { url: `${base}/api/index.php?route=health`, mode: "php" };
+      // Con un backendUrl explícito (Worker) la API es REST; en páginas .php sin
+      // backendUrl conviene probar primero la ruta PHP para no generar un 404 evitable.
+      const candidates = CFG.backendUrl
+        ? [restCandidate, phpCandidate]
+        : window.location.pathname.endsWith(".php")
+          ? [phpCandidate, restCandidate]
+          : [restCandidate, phpCandidate];
+      for (const candidate of candidates) {
         try {
           const res = await fetch(candidate.url);
           if (res.ok) {
@@ -100,8 +116,11 @@
               backendAvailable = true;
               apiMode = candidate.mode;
               badge.className = "mode-pill server";
-              const label = data.database === "cloudflare-d1" ? "Cloudflare D1" : "Servidor activo";
+              const isD1 = data.database === "cloudflare-d1";
+              const label = isD1 ? "Cloudflare D1" : "Servidor activo";
               badge.innerHTML = `<span class="live-dot" style="background:#34d399;"></span> ${label}`;
+              if (d1El) d1El.textContent = isD1 ? "Conectado (Cloudflare D1)" : "Conectado (servidor activo)";
+              setQuickInfo(true, isD1);
               return;
             }
           }
@@ -112,6 +131,8 @@
     apiMode = "local";
     badge.className = "mode-pill";
     badge.innerHTML = `<span class="live-dot"></span> Modo Navegador`;
+    if (d1El) d1El.textContent = "Sin conexión · modo navegador";
+    setQuickInfo(false, false);
   }
 
   async function loadBookings() {

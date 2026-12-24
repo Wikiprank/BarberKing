@@ -20,14 +20,25 @@ if (!function_exists('bk_route_put_settings')) {
     {
         bk_require_admin();
         $body = bk_body();
+        if (!$body) {
+            bk_json(['ok' => true]);
+        }
+
+        // Un solo UPSERT multi-fila: evita una llamada HTTP a D1 por cada ajuste.
+        $placeholders = [];
+        $params = [];
         foreach ($body as $key => $value) {
             $val = is_string($value) ? $value : (string) json_encode($value, JSON_UNESCAPED_UNICODE);
-            $d1->query(
-                "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')",
-                [(string) $key, $val]
-            );
+            $placeholders[] = "(?, ?, datetime('now'))";
+            $params[] = (string) $key;
+            $params[] = $val;
         }
+
+        $sql = "INSERT INTO settings (key, value, updated_at) VALUES "
+            . implode(', ', $placeholders)
+            . " ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')";
+
+        $d1->query($sql, $params);
         bk_json(['ok' => true]);
     }
 }

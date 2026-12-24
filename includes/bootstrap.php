@@ -108,5 +108,6 @@ $bkConfig = [
     'ownerWhatsapp'=> bk_digits(bk_env('OWNER_WHATSAPP', '18095550199')),
     'ownerPhone'   => bk_env('OWNER_DISPLAY_PHONE', '+1 (809) 555-0199'),
     'ownerEmail'   => bk_env('OWNER_EMAIL', 'dueno@barberking.com'),
-    'd1Configured' => bk_d1_configured(),
+    // Las versiones estáticas se abren sin backend (file://): el JS detecta D1 si se sirven por HTTP.
+    'd1Configured' => bk_static() ? false : bk_d1_configured(),
 ];

@@ -73,6 +73,12 @@ class BarberKingD1
         // En Windows/XAMPP es común que PHP no encuentre un bundle de CAs.
         // Se puede fijar CF_CA_BUNDLE en .env o confiar en curl.cainfo / openssl.cafile.
         $caBundle = bk_env('CF_CA_BUNDLE');
+        if ($caBundle !== '' && !is_file($caBundle) && !preg_match('#^([A-Za-z]:[\\\\/]|/)#', $caBundle)) {
+            $candidate = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $caBundle);
+            if (is_file($candidate)) {
+                $caBundle = $candidate;
+            }
+        }
         if ($caBundle === '') {
             $caBundle = (string) ini_get('curl.cainfo');
         }

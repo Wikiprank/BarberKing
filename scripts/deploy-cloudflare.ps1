@@ -8,7 +8,7 @@
   3. Escribe el database_id real en wrangler.toml.
   4. Aplica d1/schema.sql y d1/seed.sql en remoto (--remote).
   5. Verifica las tablas y los datos semilla.
-  6. Opcionalmente despliega el Worker (-DeployWorker).
+  6. Opcionalmente despliega el Worker (-DeployWorker) y configura el secreto ADMIN_PIN.
   7. Muestra los valores que debes pegar en .env para la API PHP.
 
 .EXAMPLE
@@ -18,14 +18,22 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -Login -DeployWorker -DatabaseName barberking-db
 
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -AccountId ab64078d392dae383a5028e2373162d6 -DeployWorker
+
 .NOTES
   Requiere Node.js (npx) y sesión de Cloudflare, o la variable de entorno
-  CLOUDFLARE_API_TOKEN con permisos de D1 Edit + Workers (si usas -DeployWorker).
+  CLOUDFLARE_API_TOKEN con permisos de D1 Edit + Workers Scripts Edit (si usas -DeployWorker).
+  Si tu login tiene varias cuentas, indica -AccountId o define CLOUDFLARE_ACCOUNT_ID.
+  Los comandos de Wrangler se ejecutan fuera de la carpeta del proyecto para que el
+  CF_API_TOKEN (solo D1) del archivo .env no interfiera con la sesión OAuth al desplegar.
 #>
 [CmdletBinding()]
 param(
   [string]$DatabaseName = "barberking-db",
+  [string]$AccountId = "",
   [string]$ConfigPath = "",
+  [string]$AdminPin = "",
   [switch]$Login,
   [switch]$DeployWorker,
   [switch]$SkipSeed
@@ -34,6 +42,9 @@ param(
 $ErrorActionPreference = "Stop"
 $env:WRANGLER_SEND_METRICS = "false"
 $env:WRANGLER_HIDE_BANNER = "true"
+if (-not [string]::IsNullOrWhiteSpace($AccountId)) {
+  $env:CLOUDFLARE_ACCOUNT_ID = $AccountId
+}
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($ConfigPath)) {
@@ -48,15 +59,28 @@ function Write-Step([string]$Text) {
 function Invoke-Npx {
   param(
     [Parameter(Mandatory = $true)][string[]]$Arguments,
-    [switch]$AllowFail
+    [switch]$AllowFail,
+    [string]$WorkDir = "",
+    [string]$InputText = $null
   )
   Write-Host ("> npx " + ($Arguments -join " ")) -ForegroundColor DarkGray
   $previous = $ErrorActionPreference
   $ErrorActionPreference = "Continue"
+  $pushed = $false
   try {
-    $raw = & npx @Arguments 2>&1 | ForEach-Object { "$_" }
+    if (-not [string]::IsNullOrWhiteSpace($WorkDir)) {
+      Push-Location $WorkDir
+      $pushed = $true
+    }
+    $npxArgs = @("--yes") + $Arguments
+    if ($null -ne $InputText) {
+      $raw = $InputText | & npx @npxArgs 2>&1 | ForEach-Object { "$_" }
+    } else {
+      $raw = & npx @npxArgs 2>&1 | ForEach-Object { "$_" }
+    }
     $code = $LASTEXITCODE
   } finally {
+    if ($pushed) { Pop-Location }
     $ErrorActionPreference = $previous
   }
   $text = ($raw -join "`n")
@@ -76,8 +100,18 @@ function Get-TomlDatabaseId([string]$Path) {
   return ""
 }
 
-function Find-D1DatabaseId([string]$Name) {
-  $list = Invoke-Npx -Arguments @("wrangler", "d1", "list", "--json") -AllowFail
+function Get-DotEnvValue([string]$Path, [string]$Key) {
+  if (-not (Test-Path $Path)) { return "" }
+  foreach ($line in [System.IO.File]::ReadAllLines($Path, [System.Text.Encoding]::UTF8)) {
+    if ($line -match ('^\s*' + [regex]::Escape($Key) + '\s*=\s*(.*)$')) {
+      return $Matches[1].Trim().Trim('"').Trim("'")
+    }
+  }
+  return ""
+}
+
+function Find-D1DatabaseId([string]$Name, [string]$WorkDir) {
+  $list = Invoke-Npx -Arguments @("wrangler", "d1", "list", "--json") -AllowFail -WorkDir $WorkDir
   if ($list.Code -ne 0) { return "" }
   $jsonText = $list.Output
   $start = $jsonText.IndexOf("[")
@@ -97,7 +131,9 @@ function Find-D1DatabaseId([string]$Name) {
 }
 
 Push-Location $ProjectRoot
+$WranglerTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("barberking-wrangler-" + [guid]::NewGuid().ToString("N"))
 try {
+  New-Item -ItemType Directory -Force -Path $WranglerTmp | Out-Null
   Write-Host "BarberKing -> Cloudflare D1" -ForegroundColor Cyan
   Write-Host ("Proyecto: " + $ProjectRoot)
 
@@ -112,12 +148,18 @@ try {
 
   if ($Login) {
     Write-Step "Iniciando sesión en Cloudflare"
-    & npx wrangler login
-    if ($LASTEXITCODE -ne 0) { throw "No se pudo completar el inicio de sesión (wrangler login)." }
+    Push-Location $WranglerTmp
+    try {
+      & npx --yes wrangler login
+      $loginCode = $LASTEXITCODE
+    } finally {
+      Pop-Location
+    }
+    if ($loginCode -ne 0) { throw "No se pudo completar el inicio de sesión (wrangler login)." }
   }
 
   Write-Step "1/5 Verificando autenticación"
-  $who = Invoke-Npx -Arguments @("wrangler", "whoami") -AllowFail
+  $who = Invoke-Npx -Arguments @("wrangler", "whoami") -AllowFail -WorkDir $WranglerTmp
   if ($who.Code -ne 0 -or $who.Output -match "not authenticated|not logged in|You are not authenticated") {
     Write-Host ""
     Write-Host "No hay una sesión activa de Cloudflare." -ForegroundColor Red
@@ -137,13 +179,13 @@ try {
   }
 
   Write-Step "2/5 Buscando o creando la base D1 '$DatabaseName'"
-  $dbId = Find-D1DatabaseId -Name $DatabaseName
+  $dbId = Find-D1DatabaseId -Name $DatabaseName -WorkDir $WranglerTmp
 
   if (-not $dbId) {
-    $create = Invoke-Npx -Arguments @("wrangler", "d1", "create", $DatabaseName) -AllowFail
+    $create = Invoke-Npx -Arguments @("wrangler", "d1", "create", $DatabaseName) -AllowFail -WorkDir $WranglerTmp
     if ($create.Code -ne 0) {
       # Puede existir ya (por ejemplo si otra cuenta o una ejecución previa la creó)
-      $dbId = Find-D1DatabaseId -Name $DatabaseName
+      $dbId = Find-D1DatabaseId -Name $DatabaseName -WorkDir $WranglerTmp
       if (-not $dbId) {
         throw "No se pudo crear la base D1 '$DatabaseName'. Revisa el mensaje de wrangler arriba."
       }
@@ -154,7 +196,7 @@ try {
     if (-not $dbId -and $create.Output -match '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})') {
       $dbId = $Matches[1]
     }
-    if (-not $dbId) { $dbId = Find-D1DatabaseId -Name $DatabaseName }
+    if (-not $dbId) { $dbId = Find-D1DatabaseId -Name $DatabaseName -WorkDir $WranglerTmp }
   }
 
   if (-not $dbId) {
@@ -189,10 +231,12 @@ try {
   }
 
   Write-Step "4/5 Aplicando esquema y datos semilla en D1 remoto"
-  Invoke-Npx -Arguments @("wrangler", "d1", "execute", $DatabaseName, "--remote", "--file=d1/schema.sql") | Out-Null
+  $schemaFile = Join-Path $ProjectRoot "d1\schema.sql"
+  $seedFile = Join-Path $ProjectRoot "d1\seed.sql"
+  Invoke-Npx -Arguments @("wrangler", "d1", "execute", $DatabaseName, "--remote", "--file=$schemaFile") -WorkDir $WranglerTmp | Out-Null
   Write-Host "Esquema aplicado (d1/schema.sql)." -ForegroundColor Green
   if (-not $SkipSeed) {
-    Invoke-Npx -Arguments @("wrangler", "d1", "execute", $DatabaseName, "--remote", "--file=d1/seed.sql") | Out-Null
+    Invoke-Npx -Arguments @("wrangler", "d1", "execute", $DatabaseName, "--remote", "--file=$seedFile") -WorkDir $WranglerTmp | Out-Null
     Write-Host "Datos semilla cargados (d1/seed.sql)." -ForegroundColor Green
   } else {
     Write-Host "Seed omitido por -SkipSeed." -ForegroundColor DarkYellow
@@ -202,13 +246,25 @@ try {
   Invoke-Npx -Arguments @(
     "wrangler", "d1", "execute", $DatabaseName, "--remote",
     "--command", "SELECT (SELECT COUNT(*) FROM services) AS services, (SELECT COUNT(*) FROM barbers) AS barbers, (SELECT COUNT(*) FROM settings) AS settings;"
-  ) | Out-Null
+  ) -WorkDir $WranglerTmp | Out-Null
   Write-Host "Verificación ejecutada." -ForegroundColor Green
 
   if ($DeployWorker) {
     Write-Step "Desplegando el Worker (wrangler deploy)"
-    Invoke-Npx -Arguments @("wrangler", "deploy") | Out-Null
+    Invoke-Npx -Arguments @("wrangler", "deploy", "--config", $ConfigPath) -WorkDir $WranglerTmp | Out-Null
     Write-Host "Worker desplegado. Revisa la URL que mostró wrangler arriba." -ForegroundColor Green
+
+    $workerPin = $AdminPin
+    if ([string]::IsNullOrWhiteSpace($workerPin)) {
+      $workerPin = Get-DotEnvValue -Path (Join-Path $ProjectRoot ".env") -Key "ADMIN_PIN"
+    }
+    if (-not [string]::IsNullOrWhiteSpace($workerPin)) {
+      Write-Step "Configurando secreto ADMIN_PIN en el Worker"
+      Invoke-Npx -Arguments @("wrangler", "secret", "put", "ADMIN_PIN", "--config", $ConfigPath) -WorkDir $WranglerTmp -InputText $workerPin | Out-Null
+      Write-Host "Secreto ADMIN_PIN cargado en el Worker." -ForegroundColor Green
+    } else {
+      Write-Host "No se encontró ADMIN_PIN (-AdminPin o .env). Defínelo con: npx wrangler secret put ADMIN_PIN" -ForegroundColor DarkYellow
+    }
   }
 
   Write-Host ""
@@ -233,13 +289,16 @@ try {
   if (-not $DeployWorker) {
     Write-Host "Worker (opcional):" -ForegroundColor Cyan
     Write-Host "  - Para desplegarlo ahora: vuelve a ejecutar con -DeployWorker"
-    Write-Host "  - Define el PIN secreto:  npx wrangler secret put ADMIN_PIN"
+    Write-Host "  - Define el PIN secreto:  npx wrangler secret put ADMIN_PIN (o usa -AdminPin)"
     Write-Host "  - Pega la URL del Worker en: Panel del Dueño -> Ajustes -> URL del backend"
     Write-Host ""
   } else {
-    Write-Host "Recuerda definir el PIN del Worker: npx wrangler secret put ADMIN_PIN" -ForegroundColor DarkYellow
+    Write-Host "El Worker ya está desplegado. Copia su URL (https://barberking-api.<subdominio>.workers.dev) en assets/js/config.js -> backendUrl." -ForegroundColor Cyan
     Write-Host ""
   }
 } finally {
   Pop-Location
+  if (Test-Path $WranglerTmp) {
+    Remove-Item -Recurse -Force -Path $WranglerTmp -ErrorAction SilentlyContinue
+  }
 }

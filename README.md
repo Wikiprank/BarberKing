@@ -52,6 +52,7 @@ BarberKing/
 │
 ├─ config/
 │  ├─ d1.php                  Cliente PHP para Cloudflare D1 (HTTP REST API)
+│  ├─ cacert.pem              Bundle de CAs para cURL (Windows/XAMPP)
 │  └─ env.example             Plantilla de variables .env
 │
 ├─ d1/
@@ -134,7 +135,7 @@ El script:
 5. Verifica las tablas y datos cargados.
 6. Te muestra los valores para tu `.env`.
 
-Opciones útiles: `-Login` (abre el login de Wrangler), `-DeployWorker` (despliega también el Worker), `-DatabaseName otro-nombre`, `-SkipSeed`.
+Opciones útiles: `-Login` (abre el login de Wrangler), `-AccountId <id>` (elige la cuenta si tu login tiene varias), `-DeployWorker` (despliega también el Worker y carga el secreto `ADMIN_PIN` desde `.env` o `-AdminPin`), `-DatabaseName otro-nombre`, `-SkipSeed`.
 
 ### Conectar tu PHP a D1
 
@@ -149,6 +150,24 @@ ADMIN_PIN=barberking2026
 ```
 
 3. Abre `admin.php`: el indicador cambiará a **Cloudflare D1** y las reservas/ajustes se guardarán en la nube.
+
+### Worker desplegado (API serverless sobre D1)
+
+El Worker `barberking-api` ya está desplegado y conectado a la misma base `barberking-db`:
+
+- **URL de la API:** `https://barberking-api.bqto.workers.dev`
+- **Secreto `ADMIN_PIN`:** configurado en el Worker.
+- **`assets/js/config.js`:** su `backendUrl` ya apunta a la URL del Worker, y la tabla `settings` de D1 guarda `backend_url` con ese mismo valor.
+
+Con esto, tanto `index.php` / `admin.php` como `index.html` / `admin.html` (incluso abiertos directamente desde el disco con `file://`) usan el Worker y guardan **reservas, disponibilidad y ajustes en Cloudflare D1**. No necesitas tener PHP corriendo para que el panel funcione.
+
+Para redesplegar el Worker después de cambios:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -AccountId ab64078d392dae383a5028e2373162d6 -DeployWorker
+```
+
+> Si prefieres usar solo la API PHP del mismo dominio, deja `backendUrl: ""` en `assets/js/config.js` y borra la URL en **Ajustes → URL del backend**.
 
 > Guía detallada y alternativas (dashboard web, Worker, etc.): [`d1/README-D1.md`](d1/README-D1.md).
 

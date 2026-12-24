@@ -7,6 +7,7 @@ Tu proyecto ya incluye **todo listo** para trabajar con **Cloudflare D1 (SQLite 
 - `wrangler.toml` — Configuración lista para Cloudflare Workers + D1.
 - `worker/index.js` — API serverless conectada directamente a D1 (`env.DB`).
 - `config/d1.php` — Cliente PHP que se conecta a Cloudflare D1 por HTTP REST API (cURL).
+- `config/cacert.pem` — Bundle de certificados para cURL (útil en Windows/XAMPP; se activa con `CF_CA_BUNDLE=config/cacert.pem` en `.env`).
 - `api/` — API REST en PHP dividida en `index.php` (front controller), `helpers/` y `routes/` (`health`, `catalog`, `availability`, `bookings`, `settings`).
 - `config/env.example` — Plantilla de variables `.env`.
 - `scripts/deploy-cloudflare.ps1` — Script que crea/configura D1 y sube el esquema + seed automáticamente.
@@ -36,9 +37,13 @@ Parámetros disponibles:
 | Parámetro | Efecto |
 | --- | --- |
 | `-Login` | Ejecuta `npx wrangler login` antes de continuar |
-| `-DeployWorker` | Ejecuta además `npx wrangler deploy` |
+| `-AccountId "<id>"` | Elige la cuenta de Cloudflare cuando el login tiene varias (o define `CLOUDFLARE_ACCOUNT_ID`) |
+| `-DeployWorker` | Ejecuta `npx wrangler deploy` y carga el secreto `ADMIN_PIN` en el Worker (lo toma de `.env` o de `-AdminPin`) |
+| `-AdminPin "<pin>"` | PIN del panel que se guardará como secreto del Worker al usar `-DeployWorker` |
 | `-DatabaseName "otro-nombre"` | Usa otro nombre de base D1 |
 | `-SkipSeed` | No vuelve a cargar `d1/seed.sql` |
+
+> Nota: el script ejecuta Wrangler fuera de la carpeta del proyecto para que el `CF_API_TOKEN` (solo D1) de `.env` no interfiera con la sesión OAuth al desplegar el Worker.
 
 ---
 
@@ -66,6 +71,8 @@ Requiere Node.js 18+.
    npx wrangler deploy
    ```
    Obtendrás una URL como `https://barberking-api.tu-subdominio.workers.dev`. Pégala en **Panel del Dueño → Ajustes → URL del backend** (o en `assets/js/config.js` como `backendUrl`).
+
+   **Estado actual del proyecto:** el Worker ya está desplegado en `https://barberking-api.bqto.workers.dev`, con el secreto `ADMIN_PIN` configurado y apuntando a la base `barberking-db`. `assets/js/config.js` ya usa esa URL como `backendUrl` y D1 guarda `backend_url` con el mismo valor; por eso el sitio y el panel guardan todo en D1 aunque se abran como `index.html` / `admin.html` desde el disco o se sirvan con PHP. Para redesplegar: `powershell -ExecutionPolicy Bypass -File scripts\deploy-cloudflare.ps1 -AccountId ab64078d392dae383a5028e2373162d6 -DeployWorker`.
 
 ---
 
