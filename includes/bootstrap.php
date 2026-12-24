@@ -63,29 +63,6 @@ if (!function_exists('bk_digits')) {
     }
 }
 
-if (!function_exists('bk_static')) {
-    /** true cuando se genera la versión HTML estática (tools/build-static.php). */
-    function bk_static(): bool
-    {
-        return bk_env('BK_STATIC') === '1';
-    }
-}
-
-if (!function_exists('bk_href')) {
-    /** Enlaza páginas .php o su equivalente .html cuando se compila en modo estático. */
-    function bk_href(string $page): string
-    {
-        if (!bk_static()) {
-            return $page;
-        }
-        return match ($page) {
-            'index.php' => 'index.html',
-            'admin.php' => 'admin.html',
-            default => $page,
-        };
-    }
-}
-
 if (!function_exists('bk_d1_configured')) {
     function bk_d1_configured(): bool
     {
@@ -108,6 +85,5 @@ $bkConfig = [
     'ownerWhatsapp'=> bk_digits(bk_env('OWNER_WHATSAPP', '18095550199')),
     'ownerPhone'   => bk_env('OWNER_DISPLAY_PHONE', '+1 (809) 555-0199'),
     'ownerEmail'   => bk_env('OWNER_EMAIL', 'dueno@barberking.com'),
-    // Las versiones estáticas se abren sin backend (file://): el JS detecta D1 si se sirven por HTTP.
-    'd1Configured' => bk_static() ? false : bk_d1_configured(),
+    'd1Configured' => bk_d1_configured(),
 ];

@@ -60,26 +60,26 @@ $d1Ready = !empty($bkConfig['d1Configured']);
               <div class="settings-card-head">
                 <span class="settings-icon"><?= bk_icon('cloud', 18) ?></span>
                 <div>
-                  <h3>Cloudflare D1 / Backend</h3>
-                  <p class="hint">Estado de la base de datos: <strong id="d1StatusText"><?= $d1Ready ? 'Conectado (.env)' : 'Pendiente de configurar' ?></strong></p>
+                  <h3>Cloudflare D1 / Base de datos</h3>
+                  <p class="hint">Estado de la base de datos: <strong id="d1StatusText"><?= $d1Ready ? 'Conectado (.env)' : 'Usando el Worker configurado' ?></strong></p>
                 </div>
               </div>
               <div class="settings-fields">
-                <div class="field"><label for="setBackendUrl">URL del backend / Cloudflare Worker</label><input type="url" id="setBackendUrl" placeholder="https://barberking-api.tu-subdominio.workers.dev" /></div>
                 <p class="settings-note">
-                  Pega aquí la URL de tu Worker desplegado o configura <code>.env</code> para conectar D1 vía PHP.
-                  Revisa <code>d1/README-D1.md</code> para el paso a paso.
+                  El sitio y el panel guardan reservas, catálogo y ajustes en Cloudflare D1. La URL de la API se define en
+                  <code>assets/js/config.js</code> (<code>backendUrl</code>); si la dejas vacía se usa la API PHP del mismo dominio
+                  (<code>api/index.php</code> con <code>.env</code>). Revisa <code>d1/README-D1.md</code> para el paso a paso.
                 </p>
                 <div class="d1-quickinfo">
                   <span class="dot-mini <?= $d1Ready ? 'ok' : 'gold' ?>"></span>
-                  <?= $d1Ready ? 'Credenciales D1 detectadas en el servidor PHP.' : 'Sin credenciales D1 en .env: funcionando en modo navegador o Worker.' ?>
+                  <?= $d1Ready ? 'Credenciales D1 detectadas en el servidor PHP.' : 'Sin credenciales D1 en .env: se usará el Worker configurado en config.js.' ?>
                 </div>
               </div>
             </section>
           </div>
 
           <div class="settings-savebar">
-            <p><?= bk_icon('shield', 15) ?> Los cambios se guardan en este dispositivo y, si hay backend activo, también en Cloudflare D1.</p>
+            <p><?= bk_icon('shield', 15) ?> Los cambios se guardan directamente en la base de datos Cloudflare D1.</p>
             <button type="submit" class="btn btn-gold"><?= bk_icon('check', 16) ?> Guardar configuración</button>
           </div>
         </form>

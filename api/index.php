@@ -45,7 +45,7 @@ if ($route === '') {
 
 $d1 = new BarberKingD1();
 
-// Sin credenciales D1 el frontend hace fallback limpio al modo navegador.
+// Sin credenciales D1 la API responde 503; el frontend requiere una base de datos activa.
 if (!$d1->isConfigured()) {
     bk_json([
         'ok'       => false,

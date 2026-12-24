@@ -8,8 +8,8 @@ $isBarberKing = strcasecmp($brandName, 'BarberKing') === 0;
 $brandHtml = $isBarberKing
     ? 'BARBER<span class="king-accent">KING</span>'
     : h(strtoupper($brandName));
-$adminHref = bk_href('admin.php');
-$homeHref = bk_href('index.php');
+$adminHref = 'admin.php';
+$homeHref = 'index.php';
 ?>
   <!-- ═══ FOOTER ═══ -->
   <footer class="footer">

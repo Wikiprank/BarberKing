@@ -10,7 +10,7 @@ $faqItems = [
     ],
     [
         'q' => '¿Cómo llegan las alertas de WhatsApp y correo?',
-        'a' => 'Al confirmar se preparan cuatro avisos: WhatsApp y correo para el dueño, y WhatsApp y correo para ti. Con Cloudflare D1/Worker o el servidor Node activo se envían en segundo plano; en modo navegador se abren los enlaces directos de WhatsApp y tu correo o EmailJS.',
+        'a' => 'Al confirmar se preparan cuatro avisos: WhatsApp y correo para el dueño, y WhatsApp y correo para ti. La reserva queda guardada en Cloudflare D1 y desde tu pase VIP puedes abrir los enlaces directos de WhatsApp y correo para enviarlos al instante.',
     ],
     [
         'q' => '¿Puedo reprogramar o cancelar mi reserva?',

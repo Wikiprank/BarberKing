@@ -29,9 +29,6 @@ window.BARBER_CONFIG = {
     displayPhone: "+1 (809) 555-0199"
   },
 
-  // ── PIN de acceso al Panel del Dueño (admin.html) ────────
-  adminPin: "barberking2026",
-
   // ── Horario operativo para el agendamiento ───────────────
   schedule: {
     // Días cerrados: 0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb
@@ -43,8 +40,8 @@ window.BARBER_CONFIG = {
   },
 
   // ── Backend en la nube (Cloudflare Worker + D1) ──────────
-  // Worker desplegado: guarda reservas, ajustes y disponibilidad en D1.
-  // Déjalo vacío para usar el backend del mismo dominio (PHP o /api local).
+  // Worker desplegado: guarda reservas, catálogo y ajustes en D1.
+  // Déjalo vacío para usar la API PHP del mismo dominio (api/index.php + .env).
   backendUrl: "https://barberking-api.bqto.workers.dev",
 
   // ── Envío real de CORREOS desde el navegador (EmailJS GRATIS) ─

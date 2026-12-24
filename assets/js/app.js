@@ -4,9 +4,6 @@
  * ============================================================
  */
 (function () {
-  const STORAGE_BOOKINGS = "barberking_bookings_v1";
-  const STORAGE_SETTINGS = "barberking_settings_v1";
-
   // Crisp inline SVG icon helpers (zero emojis!)
   const ICONS = {
     arrowRight: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
@@ -17,30 +14,12 @@
     cal: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
   };
 
-  function loadEffectiveConfig() {
-    const base = structuredClone(window.BARBER_CONFIG);
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_SETTINGS) || "null");
-      if (saved) {
-        if (saved.brandName) base.brandName = saved.brandName;
-        if (saved.address) base.address = saved.address;
-        if (saved.owner) base.owner = { ...base.owner, ...saved.owner };
-        if (saved.emailjs) base.emailjs = { ...base.emailjs, ...saved.emailjs };
-        if (saved.whatsappWebhook) base.whatsappWebhook = { ...base.whatsappWebhook, ...saved.whatsappWebhook };
-        // Solo un backend guardado explícitamente reemplaza el de config.js;
-        // un valor vacío de una sesión antigua en modo navegador no lo desactiva.
-        if (typeof saved.backendUrl === "string" && saved.backendUrl.trim()) base.backendUrl = saved.backendUrl.trim();
-      }
-    } catch (_) {}
-    return base;
-  }
-
-  let CFG = loadEffectiveConfig();
+  let CFG = structuredClone(window.BARBER_CONFIG);
 
   const state = {
     step: 1,
     backendAvailable: false,
-    apiMode: "local", // "rest" | "php" | "local"
+    apiMode: "rest", // "rest" (Worker) | "php" (API PHP)
     backendLabel: "",
     existingBookings: [],
     selectedServiceId: CFG.services[0]?.id || null,
@@ -145,19 +124,75 @@
   }
 
   function getAdminHref() {
-    return window.location.pathname.endsWith(".php") ? "admin.php" : "admin.html";
+    return "admin.php";
   }
 
-  function loadLocalBookings() {
+  function parseJsonList(value) {
+    if (Array.isArray(value)) return value;
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_BOOKINGS) || "[]");
+      const parsed = JSON.parse(value || "[]");
+      return Array.isArray(parsed) ? parsed : [];
     } catch (_) {
       return [];
     }
   }
 
-  function saveLocalBookings(list) {
-    localStorage.setItem(STORAGE_BOOKINGS, JSON.stringify(list));
+  // Hidrata la configuración del sitio con lo que vive en Cloudflare D1.
+  function applyCatalogFromBackend(data) {
+    const settings = (data && data.settings) || {};
+    if (settings.brand_name) CFG.brandName = settings.brand_name;
+    if (settings.tagline) CFG.tagline = settings.tagline;
+    if (settings.address) CFG.address = settings.address;
+    if (settings.city) CFG.city = settings.city;
+    if (settings.hours_label) CFG.hoursLabel = settings.hours_label;
+    if (settings.currency) CFG.currency = settings.currency;
+    if (settings.currency_code) CFG.currencyCode = settings.currency_code;
+    if (settings.owner_name) CFG.owner.name = settings.owner_name;
+    if (settings.owner_whatsapp) {
+      CFG.owner.whatsapp = cleanDigits(settings.owner_whatsapp);
+      CFG.owner.displayPhone = `+${CFG.owner.whatsapp}`;
+    }
+    if (settings.owner_email) CFG.owner.email = settings.owner_email;
+    if (settings.open_hour) CFG.schedule.openHour = Number(settings.open_hour) || CFG.schedule.openHour;
+    if (settings.close_hour) CFG.schedule.closeHour = Number(settings.close_hour) || CFG.schedule.closeHour;
+    if (settings.slot_interval_minutes) {
+      CFG.schedule.slotIntervalMinutes = Number(settings.slot_interval_minutes) || CFG.schedule.slotIntervalMinutes;
+    }
+    if (settings.closed_days_json) {
+      CFG.schedule.closedDays = parseJsonList(settings.closed_days_json).map(Number);
+    }
+
+    if (Array.isArray(data.services) && data.services.length) {
+      CFG.services = data.services.map((item) => ({
+        id: item.id,
+        name: item.name,
+        category: item.category || "",
+        price: Number(item.price),
+        duration: Number(item.duration),
+        image: item.image || "",
+        badge: item.badge || "",
+        description: item.description || ""
+      }));
+    }
+    if (Array.isArray(data.barbers) && data.barbers.length) {
+      CFG.barbers = data.barbers.map((item) => ({
+        id: item.id,
+        name: item.name,
+        role: item.role || "",
+        experience: item.experience || "",
+        rating: String(item.rating ?? "5.0"),
+        reviews: Number(item.reviews || 0),
+        image: item.image || "",
+        specialties: parseJsonList(item.specialties ?? item.specialties_json)
+      }));
+    }
+
+    if (!CFG.services.some((item) => item.id === state.selectedServiceId)) {
+      state.selectedServiceId = CFG.services[0]?.id || null;
+    }
+    if (!CFG.barbers.some((item) => item.id === state.selectedBarberId)) {
+      state.selectedBarberId = CFG.barbers[0]?.id || null;
+    }
   }
 
   async function probeEndpoint(url) {
@@ -175,6 +210,14 @@
     }
   }
 
+  async function loadCatalogFromBackend() {
+    try {
+      const res = await fetch(apiUrl("/api/catalog"));
+      if (!res.ok) return;
+      applyCatalogFromBackend(await res.json());
+    } catch (_) {}
+  }
+
   async function detectBackend() {
     const base = getApiBase();
     const badge = $("#connectionModeBadge");
@@ -182,13 +225,9 @@
     if (base) {
       const restCandidate = { url: `${base}/api/health`, mode: "rest" };
       const phpCandidate = { url: `${base}/api/index.php?route=health`, mode: "php" };
-      // Con un backendUrl explícito (Worker) la API es REST; en páginas .php sin
-      // backendUrl conviene probar primero la ruta PHP para no generar un 404 evitable.
-      const candidates = CFG.backendUrl
-        ? [restCandidate, phpCandidate]
-        : window.location.pathname.endsWith(".php")
-          ? [phpCandidate, restCandidate]
-          : [restCandidate, phpCandidate];
+      // Con un backendUrl explícito (Worker) la API es REST; si está vacío se usa
+      // primero la API PHP del mismo dominio para no generar un 404 evitable.
+      const candidates = CFG.backendUrl ? [restCandidate, phpCandidate] : [phpCandidate, restCandidate];
       let data = null;
       let mode = "rest";
 
@@ -203,40 +242,41 @@
       if (data) {
         state.backendAvailable = true;
         state.apiMode = mode;
-        state.backendLabel = data.database === "cloudflare-d1" ? "Cloudflare D1 Activo" : "Servidor automático activo";
+        state.backendLabel = data.database === "cloudflare-d1" ? "Cloudflare D1 Activo" : "Base de datos activa";
         if (badge) {
           badge.className = "mode-pill server";
           badge.innerHTML = `<span class="live-dot" style="background:#34d399;box-shadow:0 0 10px #34d399;"></span> ${escapeHtml(state.backendLabel)}`;
         }
+        await loadCatalogFromBackend();
         await refreshBookings();
         return;
       }
     }
 
     state.backendAvailable = false;
-    state.apiMode = "local";
-    state.existingBookings = loadLocalBookings();
+    state.apiMode = "rest";
+    state.backendLabel = "Base de datos sin conexión";
+    state.existingBookings = [];
     if (badge) {
-      const ejReady = CFG.emailjs.enabled && CFG.emailjs.publicKey && CFG.emailjs.serviceId;
       badge.className = "mode-pill";
-      badge.innerHTML = ejReady
-        ? `<span class="live-dot"></span> EmailJS Activo · WhatsApp Directo`
-        : `<span class="live-dot"></span> Confirmación Instantánea · 4 Canales`;
+      badge.innerHTML = `<span class="live-dot" style="background:#f87171;box-shadow:0 0 10px #f87171;"></span> Base de datos sin conexión`;
     }
   }
 
   async function refreshBookings() {
-    if (state.backendAvailable) {
-      try {
-        const res = await fetch(apiUrl("/api/availability", `date=${encodeURIComponent(state.selectedDate || "")}`));
-        if (res.ok) {
-          const data = await res.json();
-          state.existingBookings = data.busySlots || [];
-          return;
-        }
-      } catch (_) {}
+    if (!state.backendAvailable) {
+      state.existingBookings = [];
+      return;
     }
-    state.existingBookings = loadLocalBookings();
+    try {
+      const res = await fetch(apiUrl("/api/availability", `date=${encodeURIComponent(state.selectedDate || "")}`));
+      if (res.ok) {
+        const data = await res.json();
+        state.existingBookings = data.busySlots || [];
+        return;
+      }
+    } catch (_) {}
+    state.existingBookings = [];
   }
 
   // ── Branding ─────────────────────────────────────────────
@@ -621,22 +661,6 @@
     };
   }
 
-  async function sendEmailJS(templateId, params) {
-    const ej = CFG.emailjs;
-    const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        service_id: ej.serviceId,
-        template_id: templateId,
-        user_id: ej.publicKey,
-        template_params: params
-      })
-    });
-    if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
-    return true;
-  }
-
   function renderQR(seedText) {
     let hash = 2166136261;
     for (let i = 0; i < seedText.length; i++) {
@@ -702,6 +726,12 @@
     const errBox = $("#formError");
     errBox.style.display = "none";
 
+    if (!state.backendAvailable) {
+      errBox.textContent = "Sin conexión con la base de datos. No se puede confirmar la reserva en este momento.";
+      errBox.style.display = "block";
+      return;
+    }
+
     if (!state.selectedDate || !state.selectedTime) {
       goToStep(3);
       showToast("Selecciona una fecha y horario disponible.");
@@ -740,7 +770,7 @@
     const clientPhone = rawPhone.startsWith(country) ? rawPhone : `${country}${rawPhone}`;
     const btn = $("#confirmBookingBtn");
     btn.disabled = true;
-    btn.textContent = "Confirmando reserva y alertas…";
+    btn.textContent = "Guardando reserva en la base de datos…";
 
     const booking = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -758,90 +788,28 @@
       clientEmail,
       notes,
       status: "confirmada",
-      createdAt: new Date().toISOString(),
-      notifications: {
-        whatsappOwner: { status: "ready", detail: "Mensaje listo para enviar al dueño" },
-        whatsappClient: { status: "ready", detail: "Pase listo para enviar al cliente" },
-        emailOwner: { status: "ready", detail: "Configura EmailJS o servidor SMTP" },
-        emailClient: { status: "ready", detail: "Configura EmailJS o servidor SMTP" }
-      }
+      createdAt: new Date().toISOString()
     };
 
     try {
       let waLinks = buildWhatsAppMessages(booking);
-
-      if (state.backendAvailable) {
-        const res = await fetch(apiUrl("/api/bookings"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(booking)
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Ese horario acaba de ser ocupado.");
-        Object.assign(booking, data.booking);
-        if (data.whatsappLinks) {
-          waLinks = { ...waLinks, ownerUrl: data.whatsappLinks.owner, clientUrl: data.whatsappLinks.client };
-        }
-      } else {
-        const list = loadLocalBookings();
-        list.unshift(booking);
-        saveLocalBookings(list);
-        state.existingBookings = list;
-
-        const ej = CFG.emailjs;
-        if (ej.enabled && ej.publicKey && ej.serviceId) {
-          const common = {
-            brand_name: CFG.brandName,
-            booking_code: booking.code,
-            client_name: booking.clientName,
-            client_phone: `+${booking.clientPhone}`,
-            client_email: booking.clientEmail,
-            service_name: booking.serviceName,
-            barber_name: booking.barberName,
-            booking_date: formatDateES(booking.date),
-            booking_time: formatTime12(booking.time),
-            duration: `${booking.duration} min`,
-            price: formatMoney(booking.price),
-            notes: booking.notes || "Sin notas",
-            address: `${CFG.address}, ${CFG.city}`
-          };
-          if (ej.ownerTemplateId) {
-            try {
-              await sendEmailJS(ej.ownerTemplateId, { ...common, to_email: CFG.owner.email, to_name: CFG.owner.name });
-              booking.notifications.emailOwner = { status: "sent", detail: `Enviado a ${CFG.owner.email}` };
-            } catch (err) {
-              booking.notifications.emailOwner = { status: "error", detail: err.message };
-            }
-          }
-          if (ej.clientTemplateId) {
-            try {
-              await sendEmailJS(ej.clientTemplateId, { ...common, to_email: booking.clientEmail, to_name: booking.clientName });
-              booking.notifications.emailClient = { status: "sent", detail: `Enviado a ${booking.clientEmail}` };
-            } catch (err) {
-              booking.notifications.emailClient = { status: "error", detail: err.message };
-            }
-          }
-        }
-
-        if (CFG.whatsappWebhook.enabled && CFG.whatsappWebhook.url) {
-          try {
-            const wRes = await fetch(CFG.whatsappWebhook.url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ booking, ownerWhatsApp: CFG.owner.whatsapp, ownerEmail: CFG.owner.email, messages: waLinks })
-            });
-            if (wRes.ok) {
-              booking.notifications.whatsappOwner = { status: "sent", detail: `Webhook → +${CFG.owner.whatsapp}` };
-              booking.notifications.whatsappClient = { status: "sent", detail: `Webhook → +${booking.clientPhone}` };
-            }
-          } catch (_) {}
-        }
-
-        saveLocalBookings(loadLocalBookings().map((b) => (b.id === booking.id ? booking : b)));
+      const res = await fetch(apiUrl("/api/bookings"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(booking)
+      });
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_) {}
+      if (!res.ok) throw new Error(data.error || "Ese horario acaba de ser ocupado.");
+      Object.assign(booking, data.booking);
+      if (data.whatsappLinks) {
+        waLinks = { ...waLinks, ownerUrl: data.whatsappLinks.owner, clientUrl: data.whatsappLinks.client };
       }
-
+      await refreshBookings();
       renderTicket(booking, waLinks);
-      showToast("Reserva confirmada. Tu pase VIP está listo.");
+      showToast("Reserva guardada en la base de datos. Tu pase VIP está listo.");
     } catch (err) {
       errBox.textContent = err.message || "Error al confirmar la reserva.";
       errBox.style.display = "block";
