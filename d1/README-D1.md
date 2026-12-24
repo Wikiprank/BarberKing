@@ -124,7 +124,7 @@ Las instalaciones nuevas ya crean la tabla `reminders` y los ajustes por defecto
 npx wrangler d1 execute barberking-db --remote --file=d1/migrations/0002_reminders.sql
 ```
 
-Esto crea la tabla `reminders` y siembra `reminder_appointment_enabled=1`, `reminder_lead_minutes=0`, `reminder_haircut_enabled=1`, `reminder_haircut_days=21`, `reminder_haircut_hour=10` y `timezone_offset_minutes=-240`. El Worker procesa los recordatorios con el Cron Trigger `* * * * *` (`[triggers]` en `wrangler.toml`); el panel (`/admin` → **Recordatorios**) permite verlos, enviarlos por WhatsApp, marcarlos como enviados o ejecutar **Procesar ahora**. Detalles en [`d1/migrations/README.md`](migrations/README.md) y en el `README.md` principal.
+Esto crea la tabla `reminders` y siembra `reminder_appointment_enabled=1`, `reminder_lead_minutes=0`, `reminder_haircut_enabled=1`, `reminder_haircut_days=21`, `reminder_haircut_hour=10` y `timezone_offset_minutes=-240`. El Worker procesa los recordatorios con el Cron Trigger `* * * * *` (`[triggers]` en `wrangler.toml`); el panel (`/admin` → **Recordatorios**) permite verlos, enviarlos gratis por WhatsApp (un clic abre el mensaje y lo marca como enviado), marcarlos como enviados o ejecutar **Procesar ahora**. Con `emailjs_*` configurado, el Worker también envía automáticamente los correos de nuevas citas (dueño y cliente) y los recordatorios al cliente. Detalles en [`d1/migrations/README.md`](migrations/README.md) y en el `README.md` principal.
 
 ---
 

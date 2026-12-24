@@ -30,15 +30,16 @@ $d1Ready = !empty($bkConfig['d1Configured']);
                 <span class="settings-icon"><?= bk_icon('mail', 18) ?></span>
                 <div>
                   <h3>Correo automático (EmailJS)</h3>
-                  <p class="hint">Gratis hasta 200 correos/mes en emailjs.com. Envía al dueño y al cliente sin servidor.</p>
+                  <p class="hint">Gratis hasta 200 correos/mes en emailjs.com. Envía automáticamente los avisos de nuevas citas y los recordatorios al dueño y al cliente.</p>
                 </div>
               </div>
               <div class="settings-fields">
-                <label class="check-row"><input type="checkbox" id="setEjEnabled" /> <span>Activar envío automático con EmailJS</span></label>
+                <label class="check-row"><input type="checkbox" id="setEjEnabled" /> <span>Activar envío automático con EmailJS (gratis)</span></label>
                 <div class="field"><label for="setEjPublic">Public Key</label><input type="text" id="setEjPublic" placeholder="Tu Public Key" /></div>
                 <div class="field"><label for="setEjService">Service ID</label><input type="text" id="setEjService" placeholder="service_xxxxxxx" /></div>
                 <div class="field"><label for="setEjClientTpl">Template ID (Cliente)</label><input type="text" id="setEjClientTpl" placeholder="template_cliente" /></div>
                 <div class="field"><label for="setEjOwnerTpl">Template ID (Dueño)</label><input type="text" id="setEjOwnerTpl" placeholder="template_dueno" /></div>
+                <p class="settings-note">Cómo activarlo gratis: 1) crea tu cuenta en <a href="https://www.emailjs.com/" target="_blank" rel="noopener">emailjs.com</a>; 2) conecta tu correo (Gmail u otro); 3) crea una plantilla con las variables <code>{{subject}}</code>, <code>{{message}}</code>, <code>{{to_email}}</code> y <code>{{to_name}}</code>; 4) copia aquí tu Public Key, Service ID y los Template ID. Cada reserva envía hasta 2 correos (dueño y cliente).</p>
               </div>
             </section>
 
@@ -47,7 +48,7 @@ $d1Ready = !empty($bkConfig['d1Configured']);
                 <span class="settings-icon"><?= bk_icon('bolt', 18) ?></span>
                 <div>
                   <h3>Webhook WhatsApp</h3>
-                  <p class="hint">Opcional para automatizar WhatsApp desde Make, n8n o Zapier sin montar servidor.</p>
+                  <p class="hint">Opcional solo si quieres automatizar WhatsApp con Make, n8n, Zapier o un proveedor externo (normalmente de pago). Lo gratis es enviar desde Recordatorios con un clic.</p>
                 </div>
               </div>
               <div class="settings-fields">
@@ -71,7 +72,7 @@ $d1Ready = !empty($bkConfig['d1Configured']);
                 <div class="field"><label for="setRemHairDays">Días después de la cita (por defecto 21 = 3 semanas)</label><input type="number" id="setRemHairDays" min="7" max="90" step="1" /></div>
                 <div class="field"><label for="setRemHairHour">Hora local para avisar del próximo corte (0-23)</label><input type="number" id="setRemHairHour" min="0" max="23" step="1" /></div>
                 <div class="field"><label for="setRemTzHours">Zona horaria UTC de la barbería (RD = -4)</label><input type="number" id="setRemTzHours" min="-12" max="14" step="1" /></div>
-                <p class="settings-note">Envío automático: activa EmailJS o el webhook WhatsApp en las tarjetas de arriba. Si no hay canal automático, el recordatorio aparece en la pestaña <strong>Recordatorios</strong> listo para enviar por WhatsApp con un clic.</p>
+                <p class="settings-note">Envío automático gratis por correo: activa EmailJS arriba. Por WhatsApp no existe envío automático gratuito a clientes: el recordatorio aparece en la pestaña <strong>Recordatorios</strong> y se envía con un clic en el botón <strong>WhatsApp</strong> (abre el mensaje ya escrito y lo marca como enviado). El webhook es opcional para automatizar con servicios externos.</p>
               </div>
             </section>
 

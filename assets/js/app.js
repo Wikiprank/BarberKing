@@ -852,7 +852,7 @@
         <h3 class="display-h2" style="font-size:2.3rem; margin-bottom:0.5rem;">Reserva <em>confirmada</em></h3>
         <p style="color:var(--text-2); font-weight:300;">
           Tu pase digital <strong class="mono" style="color:var(--gold-bright);">${escapeHtml(booking.code)}</strong> ha sido generado.
-          Gestiona los avisos para el dueño de BarberKing y para ti aquí abajo.
+          Gestiona los avisos gratis para el dueño de BarberKing y para ti aquí abajo.
         </p>
       </div>
 
@@ -882,7 +882,7 @@
             <span class="badge-status ${mWO.cls}">${mWO.label}</span>
           </div>
           <p>${escapeHtml(n.whatsappOwner.detail)} (+${escapeHtml(CFG.owner.whatsapp)})</p>
-          <a href="${waLinks.ownerUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Enviar aviso al Dueño</a>
+          <a href="${waLinks.ownerUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Enviar aviso al Dueño por WhatsApp</a>
         </div>
 
         <div class="dispatch-card">
@@ -891,7 +891,7 @@
             <span class="badge-status ${mWC.cls}">${mWC.label}</span>
           </div>
           <p>${escapeHtml(n.whatsappClient.detail)} (+${escapeHtml(booking.clientPhone)})</p>
-          <a href="${waLinks.clientUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Enviar pase al Cliente</a>
+          <a href="${waLinks.clientUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Guardar pase en mi WhatsApp</a>
         </div>
 
         <div class="dispatch-card">
@@ -912,6 +912,11 @@
           ${n.emailClient.status !== "sent" ? `<a href="${clientMailto}" class="btn btn-glass btn-sm">Abrir correo del Cliente</a>` : ""}
         </div>
       </div>
+
+      <p class="settings-note" style="margin-top:1rem; text-align:center;">
+        WhatsApp gratis: se abre con el mensaje ya escrito; solo pulsa <strong>Enviar</strong>.
+        Para avisos automáticos sin tocar nada, activa el correo gratis con EmailJS en Ajustes.
+      </p>
 
       <div class="ticket-actions">
         <button type="button" class="btn btn-gold" id="downloadIcsBtn">${ICONS.cal} Guardar en calendario</button>

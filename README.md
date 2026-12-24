@@ -88,8 +88,12 @@ BarberKing/
 1. Abre **`index.html`** con doble clic (o recarga la pestaña si ya la tenías abierta).
 2. Entra al panel con **`admin.html`** (PIN por defecto: `barberking2026`).
 3. Edita tu WhatsApp y correo real en **`assets/js/config.js`** o desde **Panel del Dueño → WhatsApp, correo y ajustes**.
-4. Para enviar **correos reales gratis** sin servidor, activa **EmailJS** (200 correos/mes gratis en `emailjs.com`) y pega tus 4 datos en el panel.
-5. Para **WhatsApp automático** puedes conectar un webhook de Make / n8n / Zapier o usar el botón instantáneo `wa.me` que se genera en cada reserva para el dueño y para el cliente.
+4. Para enviar **correos reales gratis** sin servidor, activa **EmailJS** (200 correos/mes gratis en `emailjs.com`) y pega tus 4 datos en el panel: se envían automáticamente los avisos de nuevas citas (dueño y cliente) y los recordatorios de cita y próximo corte.
+5. **WhatsApp gratis (100% sin costo):** WhatsApp no ofrece envío automático gratuito a clientes. Lo gratis, oficial y sin riesgo es el botón `wa.me` con el mensaje ya escrito:
+   - En **Recordatorios** (`/admin`) pulsa **WhatsApp** en el aviso listo: se abre WhatsApp con el texto escrito y el recordatorio se marca como enviado automáticamente.
+   - En **Citas agendadas** pulsa **WhatsApp** para abrir el chat del cliente con el mensaje listo.
+   - En la reserva confirmada, pulsa **Enviar aviso al Dueño por WhatsApp** o **Guardar pase en mi WhatsApp**.
+   - Si algún día quieres automatización total por WhatsApp, necesitas un proveedor externo (WhatsApp Cloud API, Twilio, etc., normalmente de pago) conectado al webhook. Los bots no oficiales pueden hacer que WhatsApp bloquee tu número.
 
 ---
 
@@ -193,8 +197,8 @@ Cada reserva programa **dos recordatorios** en la tabla `reminders` de D1:
 **Cómo funciona:**
 
 - El Worker tiene un **Cron Trigger cada minuto** (`[triggers] crons = ["* * * * *"]` en `wrangler.toml`) y un handler `scheduled` que revisa D1 y procesa los recordatorios vencidos.
-- Si **EmailJS** está activo con su plantilla de cliente, envía el correo automáticamente; si el **webhook de WhatsApp** está activo, hace `POST` con el mensaje al webhook (Make, n8n, Zapier, WhatsApp Cloud API, etc.).
-- Si no hay ningún canal automático configurado, el recordatorio pasa a estado **Listo para enviar** en el panel: pestaña **Recordatorios** (`/admin`) → botón **WhatsApp** (abre el mensaje ya escrito) → **Marcar enviado**. El botón **Procesar ahora** ejecuta el proceso al instante sin esperar al cron.
+- Si **EmailJS** está activo, envía automáticamente los correos de nuevas citas (dueño y cliente) y los recordatorios al cliente. Límite gratuito: 200 correos/mes. Si el **webhook de WhatsApp** está activo, hace `POST` con el mensaje al webhook (Make, n8n, Zapier, WhatsApp Cloud API, etc.; normalmente de pago).
+- Si no hay ningún canal automático configurado, el recordatorio pasa a estado **Listo para enviar** en el panel: pestaña **Recordatorios** (`/admin`) → botón **WhatsApp** (abre el mensaje ya escrito y lo marca como enviado automáticamente; también puedes pulsar **Marcar enviado**). El botón **Procesar ahora** ejecuta el proceso al instante sin esperar al cron.
 - Los estados posibles son: `Programado`, `Listo para enviar`, `Enviado`, `Fallido` y `Cancelado`. Si cancelas o eliminas una cita, sus recordatorios se cancelan automáticamente.
 
 **Configuración en el panel** (`/admin` → **WhatsApp, correo y ajustes** → *Recordatorios automáticos*):

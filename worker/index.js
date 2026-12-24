@@ -73,41 +73,83 @@ function mapBookingRow(row) {
   };
 }
 
-function buildWhatsAppLinks(booking, env) {
-  const ownerWa = cleanDigits(env.OWNER_WHATSAPP || "18095550199");
-  const brand = env.BRAND_NAME || "BarberKing";
-  const currency = env.CURRENCY || "$";
-  const address = env.SHOP_ADDRESS || "";
+function buildBookingMessageTexts(booking, env, settings = {}) {
+  const brand = settings.brand_name || env.BRAND_NAME || "BarberKing";
+  const currency = settings.currency || env.CURRENCY || "$";
+  const address = settings.address || env.SHOP_ADDRESS || "";
+  const ownerWa = cleanDigits(settings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199");
 
   const ownerMsg = [
     `*NUEVA CITA — ${brand.toUpperCase()}*`,
+    ``,
     `Código: *${booking.code}*`,
     `Cliente: *${booking.clientName}*`,
     `WhatsApp: +${booking.clientPhone}`,
     `Correo: ${booking.clientEmail}`,
+    ``,
     `Servicio: *${booking.serviceName}* (${booking.duration} min)`,
     `Maestro: ${booking.barberName}`,
     `Fecha: *${booking.date}*`,
     `Hora: *${booking.time}*`,
     `Total: *${currency}${booking.price}*`,
     booking.notes ? `Notas: ${booking.notes}` : null
-  ].filter(Boolean).join("\n");
+  ].filter((line) => line !== null).join("\n");
 
   const clientMsg = [
     `*Tu cita está confirmada en ${brand}*`,
+    ``,
     `Hola *${booking.clientName}*, tu pase VIP:`,
+    ``,
     `Código: *${booking.code}*`,
     `Servicio: *${booking.serviceName}* (${booking.duration} min)`,
     `Maestro: ${booking.barberName}`,
     `Fecha: *${booking.date}* · Hora: *${booking.time}*`,
     `Total: *${currency}${booking.price}*`,
     address ? `Dirección: ${address}` : null
-  ].filter(Boolean).join("\n");
+  ].filter((line) => line !== null).join("\n");
 
+  return { brand, currency, address, ownerWa, ownerMsg, clientMsg };
+}
+
+function buildWhatsAppLinks(booking, env, settings = {}) {
+  const texts = buildBookingMessageTexts(booking, env, settings);
   return {
-    owner: `https://wa.me/${ownerWa}?text=${encodeURIComponent(ownerMsg)}`,
-    client: `https://wa.me/${cleanDigits(booking.clientPhone)}?text=${encodeURIComponent(clientMsg)}`
+    owner: `https://wa.me/${texts.ownerWa}?text=${encodeURIComponent(texts.ownerMsg)}`,
+    client: `https://wa.me/${cleanDigits(booking.clientPhone)}?text=${encodeURIComponent(texts.clientMsg)}`
   };
+}
+
+const PUBLIC_SETTING_KEYS = new Set([
+  "brand_name", "tagline", "address", "city", "hours_label", "currency", "currency_code",
+  "owner_name", "owner_whatsapp", "owner_email", "open_hour", "close_hour",
+  "slot_interval_minutes", "closed_days_json"
+]);
+
+function emailJsBaseReady(settings) {
+  return Boolean(
+    parseSettingBool(settings, "emailjs_enabled") &&
+    settings.emailjs_public_key &&
+    settings.emailjs_service_id
+  );
+}
+
+async function sendEmailJs(settings, templateId, templateParams) {
+  if (!templateId) throw new Error("Falta Template ID");
+  const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      service_id: settings.emailjs_service_id,
+      template_id: templateId,
+      user_id: settings.emailjs_public_key,
+      template_params: templateParams
+    })
+  });
+  if (!res.ok) {
+    let detail = "";
+    try { detail = await res.text(); } catch (_) {}
+    throw new Error(`HTTP ${res.status}${detail ? " " + detail.slice(0, 160) : ""}`);
+  }
 }
 
 /* ============================================================
@@ -338,9 +380,7 @@ async function processReminders(env) {
   await reconcileReminders(env, settings, nowMs);
 
   const emailjsReady = Boolean(
-    parseSettingBool(settings, "emailjs_enabled") &&
-    settings.emailjs_public_key &&
-    settings.emailjs_service_id &&
+    emailJsBaseReady(settings) &&
     settings.emailjs_client_template
   );
   const webhookReady = Boolean(
@@ -375,7 +415,7 @@ async function processReminders(env) {
     if (!emailjsReady && !webhookReady) {
       if (rem.status !== "ready") {
         await env.DB.prepare("UPDATE reminders SET status = 'ready', detail = ? WHERE id = ?")
-          .bind("Sin canal automático configurado. Envíalo por WhatsApp desde el panel o activa EmailJS/Webhook en Ajustes.", rem.id).run();
+          .bind("Sin canal automático configurado. Envíalo gratis por WhatsApp desde el panel o activa EmailJS en Ajustes.", rem.id).run();
       }
       summary.ready++;
       continue;
@@ -414,41 +454,28 @@ async function processReminders(env) {
       try {
         const currency = settings.currency || env.CURRENCY || "$";
         const address = settings.address || env.SHOP_ADDRESS || "";
-        const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            service_id: settings.emailjs_service_id,
-            template_id: settings.emailjs_client_template,
-            user_id: settings.emailjs_public_key,
-            template_params: {
-              to_email: booking.client_email,
-              to_name: booking.client_name,
-              subject: msg.subject,
-              message: msg.message,
-              reminder_type: rem.type,
-              reminder_subject: msg.subject,
-              reminder_message: msg.message,
-              brand_name: settings.brand_name || env.BRAND_NAME || "BarberKing",
-              booking_code: booking.code,
-              client_name: booking.client_name,
-              client_phone: `+${booking.client_phone}`,
-              client_email: booking.client_email,
-              service_name: booking.service_name,
-              barber_name: booking.barber_name,
-              booking_date: formatDateEsLong(booking.booking_date),
-              booking_time: formatTime12(booking.booking_time),
-              duration: `${booking.duration} min`,
-              price: `${currency}${booking.price}`,
-              notes: booking.notes || "Sin notas",
-              address
-            }
-          })
+        await sendEmailJs(settings, settings.emailjs_client_template, {
+          to_email: booking.client_email,
+          to_name: booking.client_name,
+          subject: msg.subject,
+          message: msg.message,
+          reminder_type: rem.type,
+          reminder_subject: msg.subject,
+          reminder_message: msg.message,
+          brand_name: settings.brand_name || env.BRAND_NAME || "BarberKing",
+          booking_code: booking.code,
+          client_name: booking.client_name,
+          client_phone: `+${booking.client_phone}`,
+          client_email: booking.client_email,
+          service_name: booking.service_name,
+          barber_name: booking.barber_name,
+          booking_date: formatDateEsLong(booking.booking_date),
+          booking_time: formatTime12(booking.booking_time),
+          duration: `${booking.duration} min`,
+          price: `${currency}${booking.price}`,
+          notes: booking.notes || "Sin notas",
+          address
         });
-        if (!res.ok) {
-          const text = await res.text();
-          throw new Error(`HTTP ${res.status} ${text.slice(0, 160)}`);
-        }
         channels.push("emailjs");
       } catch (err) {
         errors.push("EmailJS: " + (err && err.message ? err.message : String(err)));
@@ -503,7 +530,9 @@ export default {
         ]);
 
         const settings = {};
-        for (const r of settingsRes.results || []) settings[r.key] = r.value;
+        for (const r of settingsRes.results || []) {
+          if (PUBLIC_SETTING_KEYS.has(r.key)) settings[r.key] = r.value;
+        }
 
         return json(
           {
@@ -572,11 +601,32 @@ export default {
         const code = p.code || `BK-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
         const clientPhone = cleanDigits(p.clientPhone);
 
+        let bookingSettings;
+        try {
+          bookingSettings = await loadSettingsMap(env);
+        } catch (settingsErr) {
+          console.error("No se pudieron cargar los ajustes:", settingsErr);
+          bookingSettings = { ...REMINDER_DEFAULT_SETTINGS };
+        }
+        const emailBaseReady = emailJsBaseReady(bookingSettings);
+        const emailOwnerReady = emailBaseReady && Boolean(bookingSettings.emailjs_owner_template);
+        const emailClientReady = emailBaseReady && Boolean(bookingSettings.emailjs_client_template);
+        const emailOwnerDetail = emailOwnerReady
+          ? "Pendiente de envío con EmailJS (gratis)"
+          : !emailBaseReady
+            ? "Sin EmailJS: actívalo gratis en Ajustes"
+            : "Falta Template ID (Dueño) en Ajustes";
+        const emailClientDetail = emailClientReady
+          ? "Pendiente de envío con EmailJS (gratis)"
+          : !emailBaseReady
+            ? "Sin EmailJS: actívalo gratis en Ajustes"
+            : "Falta Template ID (Cliente) en Ajustes";
+
         const notifications = {
-          whatsappOwner: { status: "ready", detail: "Listo para enviar por WhatsApp" },
-          whatsappClient: { status: "ready", detail: "Pase listo para enviar al cliente" },
-          emailOwner: { status: "ready", detail: "Guardado en D1 · usa EmailJS o SMTP" },
-          emailClient: { status: "ready", detail: "Guardado en D1 · usa EmailJS o SMTP" }
+          whatsappOwner: { status: "ready", detail: "Listo para enviar por WhatsApp (gratis)" },
+          whatsappClient: { status: "ready", detail: "Pase listo para enviar al cliente por WhatsApp" },
+          emailOwner: { status: "ready", detail: emailOwnerDetail },
+          emailClient: { status: "ready", detail: emailClientDetail }
         };
 
         await env.DB.prepare(
@@ -609,13 +659,78 @@ export default {
 
         // Programa los recordatorios: cita a la hora y próximo corte calculado.
         try {
-          const reminderSettings = await loadSettingsMap(env);
-          await upsertRemindersForBooking(env, created, reminderSettings);
+          await upsertRemindersForBooking(env, created, bookingSettings);
         } catch (reminderErr) {
           console.error("No se pudieron programar los recordatorios:", reminderErr);
         }
 
-        return json({ booking, whatsappLinks: buildWhatsAppLinks(booking, env) }, 201, env);
+        // Correos automáticos gratis con EmailJS (dueño y cliente), si está configurado.
+        const texts = buildBookingMessageTexts(booking, env, bookingSettings);
+        const baseEmailParams = {
+          brand_name: texts.brand,
+          booking_code: booking.code,
+          client_name: booking.clientName,
+          client_phone: `+${booking.clientPhone}`,
+          client_email: booking.clientEmail,
+          service_name: booking.serviceName,
+          barber_name: booking.barberName,
+          booking_date: formatDateEsLong(booking.date),
+          booking_time: formatTime12(booking.time),
+          duration: `${booking.duration} min`,
+          price: `${texts.currency}${booking.price}`,
+          notes: booking.notes || "Sin notas",
+          address: texts.address,
+          reminder_type: "new_booking"
+        };
+        const emailTasks = [];
+        if (emailOwnerReady) {
+          const ownerTo = bookingSettings.owner_email || env.OWNER_EMAIL || "dueno@barberking.com";
+          emailTasks.push(
+            sendEmailJs(bookingSettings, bookingSettings.emailjs_owner_template, {
+              ...baseEmailParams,
+              to_email: ownerTo,
+              to_name: bookingSettings.owner_name || "Dueño",
+              subject: `Nueva cita ${booking.code} — ${booking.clientName}`,
+              message: texts.ownerMsg.replace(/\*/g, "")
+            })
+              .then(() => {
+                notifications.emailOwner = { status: "sent", detail: "Enviado automáticamente con EmailJS (gratis)" };
+              })
+              .catch((err) => {
+                notifications.emailOwner = { status: "error", detail: "Error EmailJS: " + (err && err.message ? err.message : String(err)) };
+              })
+          );
+        }
+        if (emailClientReady) {
+          emailTasks.push(
+            sendEmailJs(bookingSettings, bookingSettings.emailjs_client_template, {
+              ...baseEmailParams,
+              to_email: booking.clientEmail,
+              to_name: booking.clientName,
+              subject: `Tu cita en ${texts.brand} está confirmada — ${booking.code}`,
+              message: texts.clientMsg.replace(/\*/g, "")
+            })
+              .then(() => {
+                notifications.emailClient = { status: "sent", detail: "Enviado automáticamente con EmailJS (gratis)" };
+              })
+              .catch((err) => {
+                notifications.emailClient = { status: "error", detail: "Error EmailJS: " + (err && err.message ? err.message : String(err)) };
+              })
+          );
+        }
+        if (emailTasks.length) {
+          await Promise.all(emailTasks);
+          try {
+            await env.DB.prepare(
+              "UPDATE bookings SET notifications_json = ?, updated_at = datetime('now') WHERE id = ?"
+            ).bind(JSON.stringify(notifications), id).run();
+            booking.notifications = notifications;
+          } catch (updateErr) {
+            console.error("No se pudieron guardar las notificaciones:", updateErr);
+          }
+        }
+
+        return json({ booking, whatsappLinks: buildWhatsAppLinks(booking, env, bookingSettings) }, 201, env);
       }
 
       // GET /api/bookings (Admin)
@@ -790,7 +905,7 @@ export default {
 
         if (body.status === "sent") {
           await env.DB.prepare(
-            "UPDATE reminders SET status = 'sent', channel = 'manual', sent_at = datetime('now'), detail = 'Marcado como enviado desde el panel' WHERE id = ?"
+            "UPDATE reminders SET status = 'sent', channel = 'manual', sent_at = datetime('now'), detail = 'Enviado por WhatsApp desde el panel' WHERE id = ?"
           ).bind(id).run();
         } else if (body.status === "cancelled") {
           await env.DB.prepare(
@@ -805,10 +920,83 @@ export default {
         return json({ ok: true, reminder: updated }, 200, env);
       }
 
-      // POST /api/test-notifications (Admin)
+      // POST /api/test-notifications (Admin) — prueba los canales automáticos activos
       if (request.method === "POST" && path === "/api/test-notifications") {
         if (!isAdmin(request, env)) return json({ error: "PIN de administrador inválido" }, 401, env);
-        return json({ message: "Conexión Cloudflare D1 verificada correctamente." }, 200, env);
+        const settings = await loadSettingsMap(env);
+        const brand = settings.brand_name || env.BRAND_NAME || "BarberKing";
+        const tested = [];
+        const failures = [];
+        const today = new Date().toISOString().slice(0, 10);
+
+        const emailBase = emailJsBaseReady(settings);
+        const emailTemplate = settings.emailjs_owner_template || settings.emailjs_client_template;
+        if (emailBase && emailTemplate) {
+          const to = settings.owner_email || env.OWNER_EMAIL || "dueno@barberking.com";
+          try {
+            await sendEmailJs(settings, emailTemplate, {
+              to_email: to,
+              to_name: settings.owner_name || "Dueño",
+              subject: `Prueba de alertas de ${brand}`,
+              message: `Hola, este es un correo de prueba de ${brand}. Si lo recibes, el envío automático gratis con EmailJS ya funciona.`,
+              brand_name: brand,
+              reminder_type: "test",
+              reminder_subject: `Prueba de alertas de ${brand}`,
+              reminder_message: "Correo de prueba de BarberKing",
+              booking_code: "PRUEBA",
+              client_name: "Cliente de prueba",
+              client_phone: "",
+              client_email: to,
+              service_name: "Servicio de prueba",
+              barber_name: "Equipo",
+              booking_date: formatDateEsLong(today),
+              booking_time: formatTime12("10:00"),
+              duration: "30 min",
+              price: `${settings.currency || env.CURRENCY || "$"}0`,
+              notes: "Prueba",
+              address: settings.address || env.SHOP_ADDRESS || ""
+            });
+            tested.push(`correo de prueba enviado a ${to}`);
+          } catch (err) {
+            failures.push("EmailJS: " + (err && err.message ? err.message : String(err)));
+          }
+        } else if (parseSettingBool(settings, "emailjs_enabled")) {
+          failures.push("EmailJS está activo pero faltan Public Key, Service ID o Template ID");
+        }
+
+        if (parseSettingBool(settings, "whatsapp_webhook_enabled") && settings.whatsapp_webhook_url) {
+          try {
+            const res = await fetch(settings.whatsapp_webhook_url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                type: "barberking_test",
+                brand,
+                message: `Prueba de webhook desde ${brand}`,
+                sentAt: isoUtc(new Date())
+              })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            tested.push("webhook de WhatsApp respondió correctamente");
+          } catch (err) {
+            failures.push("Webhook: " + (err && err.message ? err.message : String(err)));
+          }
+        }
+
+        if (!tested.length && !failures.length) {
+          return json(
+            {
+              ok: true,
+              message: "No hay canal automático activo. Lo gratis: envía por WhatsApp desde Recordatorios con un clic y activa EmailJS (gratis) en Ajustes para correos automáticos."
+            },
+            200,
+            env
+          );
+        }
+        const message = failures.length
+          ? `${tested.length ? tested.join("; ") + ". " : ""}Falló: ${failures.join("; ")}`
+          : `${tested.join("; ")}.`;
+        return json({ ok: failures.length === 0, message }, 200, env);
       }
 
       return json({ error: "Ruta no encontrada" }, 404, env);

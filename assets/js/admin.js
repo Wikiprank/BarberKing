@@ -254,7 +254,11 @@
           : "desactivado";
         const tz = Number(s.timezoneOffsetMinutes || 0) / 60;
         const tzLabel = tz === 0 ? "UTC" : `UTC${tz > 0 ? "+" : ""}${tz}`;
-        info.textContent = `Cita: ${apptLabel} · Próximo corte: ${hairLabel} · Zona horaria ${tzLabel}. El Worker revisa D1 cada minuto.`;
+        const readyCount = allReminders.filter((r) => r.status === "ready").length;
+        const readyNote = readyCount
+          ? ` · ${readyCount} listo(s) para enviar gratis por WhatsApp (pulsa WhatsApp y se marca como enviado).`
+          : " · Los avisos por WhatsApp se envían gratis con un clic en el botón WhatsApp.";
+        info.textContent = `Cita: ${apptLabel} · Próximo corte: ${hairLabel} · Zona horaria ${tzLabel}. El Worker revisa D1 cada minuto.${readyNote}`;
       }
     }
 
@@ -310,7 +314,7 @@
         const isCancelled = r.status === "cancelled";
         const actions = [];
         if (isOpen) {
-          actions.push(`<a href="${waUrl}" target="_blank" rel="noopener" class="icon-btn wa">WhatsApp</a>`);
+          actions.push(`<a href="${waUrl}" target="_blank" rel="noopener" class="icon-btn wa" data-wa-reminder="${escapeHtml(r.id)}" title="Abre WhatsApp con el mensaje listo y marca el recordatorio como enviado">WhatsApp</a>`);
         }
         if (isOpen) {
           actions.push(`<button type="button" class="icon-btn" data-reminder-status="${escapeHtml(r.id)}|sent">Marcar enviado</button>`);
@@ -323,6 +327,9 @@
         }
         if (isCancelled) {
           actions.push(`<button type="button" class="icon-btn" data-reminder-status="${escapeHtml(r.id)}|pending">Reactivar</button>`);
+        }
+        if (isDone) {
+          actions.push(`<button type="button" class="icon-btn" data-reminder-status="${escapeHtml(r.id)}|pending">Reabrir</button>`);
         }
 
         const detailMain = r.detail || (r.status === "pending" ? "Se enviará cuando llegue la hora programada." : "");
@@ -370,9 +377,16 @@
         updateReminderStatus(val.slice(0, idx), val.slice(idx + 1));
       })
     );
+
+    tbody.querySelectorAll("[data-wa-reminder]").forEach((link) => {
+      link.addEventListener("click", () => {
+        const id = link.dataset.waReminder;
+        if (id) updateReminderStatus(id, "sent", { fromWhatsApp: true });
+      });
+    });
   }
 
-  async function updateReminderStatus(id, status) {
+  async function updateReminderStatus(id, status, opts = {}) {
     if (!backendAvailable) return;
     try {
       const res = await fetch(apiUrl(`/api/reminders/${encodeURIComponent(id)}`), {
@@ -382,7 +396,15 @@
       });
       if (res.status === 401) { logout(); return; }
       if (!res.ok) throw new Error("No se pudo actualizar el recordatorio.");
-      showToast(status === "sent" ? "Recordatorio marcado como enviado." : status === "cancelled" ? "Recordatorio cancelado." : "Recordatorio reprogramado.");
+      showToast(
+        opts.fromWhatsApp
+          ? "WhatsApp abierto: recordatorio marcado como enviado."
+          : status === "sent"
+            ? "Recordatorio marcado como enviado."
+            : status === "cancelled"
+              ? "Recordatorio cancelado."
+              : "Recordatorio reprogramado."
+      );
       await loadReminders();
     } catch (err) {
       showToast("Error: " + (err.message || err));
