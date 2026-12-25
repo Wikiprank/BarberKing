@@ -41,7 +41,6 @@ require __DIR__ . '/includes/navbar.php';
 <?php
 require __DIR__ . '/includes/sections/hero.php';
 require __DIR__ . '/includes/sections/services.php';
-require __DIR__ . '/includes/sections/booking.php';
 require __DIR__ . '/includes/sections/barbers.php';
 ?>
   </main>

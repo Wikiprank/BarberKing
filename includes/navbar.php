@@ -4,6 +4,7 @@
  * Variable opcional: $isAdmin (bool)
  */
 $isAdmin = $isAdmin ?? false;
+$isBookingPage = $isBookingPage ?? false;
 $brandName = $bkConfig['brandName'] ?? 'BarberKing';
 $isBarberKing = strcasecmp($brandName, 'BarberKing') === 0;
 $brandHtml = $isBarberKing
@@ -11,14 +12,15 @@ $brandHtml = $isBarberKing
     : h(strtoupper($brandName));
 $adminHref = 'admin.php';
 $homeHref = 'index.php';
+$bookingHref = 'agendar.php';
 $navItems = [
-    '#servicios'   => 'Servicios',
-    '#agendar'     => 'Agendar',
-    '#barberos'    => 'Maestros',
+    ($isBookingPage ? 'index.php#servicios' : '#servicios') => 'Servicios',
+    'agendar.php'                                          => 'Agendar',
+    ($isBookingPage ? 'index.php#barberos' : '#barberos')   => 'Maestros',
 ];
 ?>
   <!-- ═══ NAVBAR ═══ -->
-  <header class="navbar<?= $isAdmin ? ' scrolled' : '' ?>" id="navbar">
+  <header class="navbar<?= ($isAdmin || $isBookingPage) ? ' scrolled' : '' ?>" id="navbar">
     <div class="container nav-inner">
       <a href="<?= $isAdmin ? h($homeHref) : '#inicio' ?>" class="brand" id="brandLogo" aria-label="<?= h($brandName) ?> — inicio">
         <span class="brand-mark" aria-hidden="true"><?= bk_icon('crown', 20) ?></span>
@@ -36,7 +38,11 @@ $navItems = [
         </nav>
 
         <div class="nav-actions">
-          <a href="#agendar" class="btn btn-gold btn-sm">Reservar cita</a>
+          <a href="<?= h($adminHref) ?>" class="btn btn-glass btn-sm nav-admin-link">
+            <?= bk_icon('lock', 15) ?>
+            Panel Admin
+          </a>
+          <a href="<?= h($bookingHref) ?>" class="btn btn-gold btn-sm">Reservar cita</a>
           <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú" aria-controls="mobileDrawer" aria-expanded="false">
             <?= bk_icon('menu', 20) ?>
           </button>
@@ -62,8 +68,8 @@ $navItems = [
       <?php foreach ($navItems as $href => $label): ?>
       <a href="<?= h($href) ?>" class="drawer-link"><?= h($label) ?></a>
       <?php endforeach; ?>
-      <a href="#agendar" class="btn btn-gold drawer-cta"><?= bk_icon('calendar', 16) ?> Reservar cita</a>
-      <a href="<?= h($adminHref) ?>" class="drawer-link gold"><?= bk_icon('lock', 16) ?> Panel del Dueño →</a>
+      <a href="<?= h($bookingHref) ?>" class="btn btn-gold drawer-cta"><?= bk_icon('calendar', 16) ?> Reservar cita</a>
+      <a href="<?= h($adminHref) ?>" class="drawer-link gold"><?= bk_icon('lock', 16) ?> Panel Admin →</a>
     </nav>
   </div>
   <?php endif; ?>

@@ -6,6 +6,7 @@
 README.md
 wrangler.toml
 admin.php
+agendar.php
 index.php
 api/
 config/

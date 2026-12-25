@@ -28,7 +28,7 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
             Cortes de precisión, rituales de barba y reserva instantánea en menos de un minuto, sin esperas.
           </p>
           <div class="hero-buttons">
-            <a href="#agendar" class="btn btn-gold">
+            <a href="agendar.php" class="btn btn-gold">
               <?= bk_icon('calendar', 17) ?>
               Agendar cita
             </a>

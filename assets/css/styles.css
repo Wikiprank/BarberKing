@@ -1362,6 +1362,10 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   margin: 0;
 }
 
+.booking-page-main {
+  padding-top: 3.5rem;
+}
+
 .footer-bottom-cta {
   color: var(--gold-bright);
   font-weight: 500;

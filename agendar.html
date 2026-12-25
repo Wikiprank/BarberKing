@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es" class="no-js">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Agendar Cita — BarberKing</title>
+  <meta name="description" content="Reserva tu cita en línea en BarberKing. Elige servicio, maestro, fecha y horario disponible." />
+  <meta name="theme-color" content="#060607" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%230b0b0e%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e2be6c%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%2044h36%22%2F%3E%3Cpath%20d%3D%22M16%2039l5-21%2011%2010%2011-10%205%2021H16z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+  <div class="ambient-canvas" aria-hidden="true"></div>
+  <div class="ambient-grain" aria-hidden="true"></div>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- ═══ NAVBAR ═══ -->
+  <header class="navbar scrolled" id="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" id="brandLogo" aria-label="BarberKing — inicio">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+        <span class="brand-text">
+          <span id="brandLogoText">BARBER<span class="king-accent">KING</span></span>
+          <span class="brand-sub">ESCOBAR</span>
+        </span>
+      </a>
+
+      <nav class="nav-pill-menu" aria-label="Navegación principal">
+        <a href="index.html#servicios">Servicios</a>
+        <a href="agendar.html" class="active" aria-current="page">Agendar</a>
+        <a href="index.html#barberos">Maestros</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="admin.html" class="btn btn-glass btn-sm nav-admin-link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Panel Admin
+        </a>
+        <a href="index.html" class="btn btn-outline-gold btn-sm">← Inicio</a>
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú" aria-controls="mobileDrawer" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Menú móvil -->
+  <div id="mobileDrawer" class="mobile-drawer" aria-hidden="true">
+    <nav aria-label="Navegación móvil">
+      <div class="drawer-head">
+        <span class="kicker">Navegación</span>
+        <button type="button" class="drawer-close" id="mobileMenuClose" aria-label="Cerrar menú"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <a href="index.html" class="drawer-link">Inicio</a>
+      <a href="index.html#servicios" class="drawer-link">Servicios</a>
+      <a href="index.html#barberos" class="drawer-link">Maestros</a>
+      <a href="admin.html" class="drawer-link gold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Panel Admin →</a>
+    </nav>
+  </div>
+
+  <main id="contenido" class="booking-page-main">
+    <!-- ═══ RESERVAS ═══ -->
+    <section class="section" id="agendar">
+      <div class="container">
+        <div class="section-head center reveal">
+          <div class="kicker">Agenda Online</div>
+          <h1 class="display-h2">Reserva tu cita en <em>segundos</em></h1>
+          <p class="section-copy section-copy-center">
+            Selecciona servicio, barbero, fecha y hora. Recibirás tu pase digital al instante.
+          </p>
+        </div>
+
+        <div class="booking-shell reveal" id="bookingApp">
+          <div id="bookingFlowContainer">
+            <div class="step-track" role="tablist" aria-label="Pasos de reserva">
+              <div class="step-tab active" data-step="1" role="tab" aria-selected="true">
+                <span class="step-idx">01</span>
+                <div><strong>Servicio</strong><small>Elige tu corte</small></div>
+              </div>
+              <div class="step-tab" data-step="2" role="tab" aria-selected="false">
+                <span class="step-idx">02</span>
+                <div><strong>Maestro</strong><small>Especialista</small></div>
+              </div>
+              <div class="step-tab" data-step="3" role="tab" aria-selected="false">
+                <span class="step-idx">03</span>
+                <div><strong>Fecha &amp; Hora</strong><small>Horario libre</small></div>
+              </div>
+              <div class="step-tab" data-step="4" role="tab" aria-selected="false">
+                <span class="step-idx">04</span>
+                <div><strong>Confirmar</strong><small>Tus datos</small></div>
+              </div>
+            </div>
+
+            <div class="booking-grid">
+              <div class="booking-stage">
+                <!-- PASO 1 -->
+                <div class="step-panel active" data-panel="1">
+                  <div class="step-heading">
+                    <div>
+                      <h3 class="stage-title">Elige tu servicio</h3>
+                      <p class="stage-sub">Selecciona la experiencia que deseas reservar hoy en BarberKing.</p>
+                    </div>
+                    <span class="stage-chip">01 / 04</span>
+                  </div>
+                  <div class="pick-services" id="bookingServicesGrid"></div>
+                  <div class="booking-nav">
+                    <span class="booking-nav-hint">Reserva segura · Sin pagos online</span>
+                    <button type="button" class="btn btn-gold" id="nextToStep2">
+                      Elegir maestro
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- PASO 2 -->
+                <div class="step-panel" data-panel="2">
+                  <div class="step-heading">
+                    <div>
+                      <h3 class="stage-title">Selecciona tu maestro</h3>
+                      <p class="stage-sub">Elige tu barbero preferido o deja que asignemos el primer cupo libre.</p>
+                    </div>
+                    <span class="stage-chip">02 / 04</span>
+                  </div>
+                  <div class="pick-barbers" id="bookingBarbersGrid"></div>
+                  <div class="booking-nav">
+                    <button type="button" class="btn btn-glass" data-prev="1">← Volver</button>
+                    <button type="button" class="btn btn-gold" id="nextToStep3">
+                      Elegir fecha y hora
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- PASO 3 -->
+                <div class="step-panel" data-panel="3">
+                  <div class="step-heading">
+                    <div>
+                      <h3 class="stage-title">Fecha y horario disponible</h3>
+                      <p class="stage-sub">Los bloques ocupados se deshabilitan automáticamente según la duración del servicio.</p>
+                    </div>
+                    <span class="stage-chip">03 / 04</span>
+                  </div>
+
+                  <div class="field-label-row">
+                    <span class="field-label">Fecha disponible</span>
+                    <div class="date-scroll-controls" aria-label="Desplazar fechas">
+                      <button type="button" class="date-scroll-btn" id="dateScrollPrev" aria-label="Fechas anteriores">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                      </button>
+                      <button type="button" class="date-scroll-btn" id="dateScrollNext" aria-label="Fechas siguientes">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="date-strip-wrap">
+                    <div class="date-strip" id="dateStrip"></div>
+                  </div>
+
+                  <div class="field-label-row">
+                    <span class="field-label">Horarios libres</span>
+                    <div class="slots-legend" aria-hidden="true">
+                      <span><i class="free"></i>Libre</span>
+                      <span><i class="sel"></i>Elegido</span>
+                      <span><i class="busy"></i>Ocupado</span>
+                    </div>
+                  </div>
+                  <div class="slots-empty" id="slotsEmptyBanner" style="display:none;"></div>
+                  <div class="slots-grid" id="slotsGrid"></div>
+
+                  <div class="booking-nav">
+                    <button type="button" class="btn btn-glass" data-prev="2">← Volver</button>
+                    <button type="button" class="btn btn-gold" id="nextToStep4">
+                      Completar mis datos
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- PASO 4 -->
+                <div class="step-panel" data-panel="4">
+                  <div class="step-heading">
+                    <div>
+                      <h3 class="stage-title">Tus datos de confirmación</h3>
+                      <p class="stage-sub">Recibirás tu pase digital en tu WhatsApp y correo electrónico.</p>
+                    </div>
+                    <span class="stage-chip">04 / 04</span>
+                  </div>
+
+                  <form id="bookingForm" novalidate>
+                    <div class="form-grid">
+                      <div class="field full">
+                        <label for="clientName">Nombre y apellido *</label>
+                        <input type="text" id="clientName" name="clientName" placeholder="Ej. Carlos Mendoza" autocomplete="name" required />
+                      </div>
+
+                      <div class="field">
+                        <label for="clientPhone">Número de WhatsApp *</label>
+                        <div class="phone-group">
+                          <select id="phoneCountry" aria-label="Código de país">
+                            <option value="1">DO/US +1</option>
+                            <option value="52">MX +52</option>
+                            <option value="57">CO +57</option>
+                            <option value="58">VE +58</option>
+                            <option value="34">ES +34</option>
+                            <option value="54">AR +54</option>
+                            <option value="56">CL +56</option>
+                            <option value="51">PE +51</option>
+                            <option value="593">EC +593</option>
+                            <option value="507">PA +507</option>
+                            <option value="506">CR +506</option>
+                            <option value="502">GT +502</option>
+                          </select>
+                          <input type="tel" id="clientPhone" name="clientPhone" placeholder="809 555 1234" autocomplete="tel-national" inputmode="numeric" required />
+                        </div>
+                        <small>Solo números, sin espacios ni guiones.</small>
+                      </div>
+
+                      <div class="field">
+                        <label for="clientEmail">Correo electrónico *</label>
+                        <input type="email" id="clientEmail" name="clientEmail" placeholder="carlos@correo.com" autocomplete="email" required />
+                        <small>Te enviaremos tu confirmación y código VIP.</small>
+                      </div>
+
+                      <div class="field full">
+                        <label for="clientNotes">Preferencias o notas (opcional)</label>
+                        <textarea id="clientNotes" name="clientNotes" rows="3" placeholder="Ej. Degradado medio, barba perfilada, poca tijera arriba…"></textarea>
+                      </div>
+                    </div>
+
+                    <div class="form-error" id="formError" role="alert"></div>
+
+                    <div class="booking-nav">
+                      <button type="button" class="btn btn-glass" data-prev="3">← Volver</button>
+                      <button type="submit" class="btn btn-gold" id="confirmBookingBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"/></svg>
+                        Confirmar cita
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <!-- Resumen en vivo -->
+              <aside class="booking-aside" aria-label="Resumen de la cita">
+                <div>
+                  <div class="aside-label">Tu reserva</div>
+                  <div class="aside-summary-list">
+                    <div class="sum-row"><span>Servicio</span><strong id="sumService">—</strong></div>
+                    <div class="sum-row"><span>Duración</span><strong class="mono" id="sumDuration">—</strong></div>
+                    <div class="sum-row"><span>Maestro</span><strong id="sumBarber">—</strong></div>
+                    <div class="sum-row"><span>Fecha</span><strong id="sumDate">—</strong></div>
+                    <div class="sum-row"><span>Hora</span><strong class="mono" id="sumTime">—</strong></div>
+                  </div>
+                  <div class="sum-total">
+                    <span>Total estimado</span>
+                    <strong id="sumPrice">$0</strong>
+                  </div>
+                  <p class="sum-note">Pago en el salón · Sin cargos online</p>
+                </div>
+
+                <div class="aside-channels">
+                  <h4><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"/></svg> Confirmación inmediata</h4>
+                  <p class="aside-reassure">Al finalizar recibirás tu pase VIP con código QR por WhatsApp y correo.</p>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <div class="ticket-view" id="ticketView" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══ FOOTER ═══ -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand-col">
+          <a href="index.html" class="brand" aria-label="BarberKing — inicio">
+            <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+            <span class="brand-text">
+              <span id="footerBrand">BARBER<span class="king-accent">KING</span></span>
+              <span class="brand-sub">ESCOBAR</span>
+            </span>
+          </a>
+          <p id="footerTagline">Alta Barbería Futurista &amp; Precisión Real.</p>
+          <p id="footerAddress" class="footer-muted">Av. Principal 402, Distrito Diseño, Nivel 2</p>
+        </div>
+
+        <div>
+          <h4>Navegación</h4>
+          <ul>
+            <li><a href="index.html#servicios">Servicios y precios</a></li>
+            <li><a href="agendar.html">Agendar cita</a></li>
+            <li><a href="index.html#barberos">Nuestros maestros</a></li>
+            <li><a href="admin.html">Panel Admin</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Contacto</h4>
+          <ul class="footer-contact">
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg> <span id="footerHours">Mar – Dom · 10:00 AM – 9:00 PM</span></li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <span id="footerPhone">WhatsApp: +1 (809) 555-0199</span></li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg> <span id="footerEmail">dueno@barberking.com</span></li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> <span id="footerCity">Distrito Diseño</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span id="yearNow">2026</span> <span id="footerBrandName">BarberKing</span>. Todos los derechos reservados.</span>
+        <a href="index.html" class="footer-bottom-cta">← Volver al inicio</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

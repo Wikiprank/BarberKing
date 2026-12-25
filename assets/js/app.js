@@ -127,6 +127,10 @@
     return window.location.pathname.endsWith(".php") ? "admin.php" : "admin.html";
   }
 
+  function getBookingHref() {
+    return window.location.pathname.endsWith(".php") ? "agendar.php" : "agendar.html";
+  }
+
   function parseJsonList(value) {
     if (Array.isArray(value)) return value;
     try {
@@ -311,6 +315,7 @@
   // ── Services Editorial Cards ─────────────────────────────
   function renderServicesShowcase() {
     const container = $("#servicesShowcase");
+    if (!container) return;
     container.innerHTML = CFG.services
       .map(
         (s) => `
@@ -332,11 +337,16 @@
 
     container.querySelectorAll("[data-book-service]").forEach((card) => {
       card.addEventListener("click", () => {
-        state.selectedServiceId = card.dataset.bookService;
-        renderBookingServices();
-        updateSummary();
-        goToStep(2);
-        $("#agendar").scrollIntoView({ behavior: "smooth" });
+        const svcId = card.dataset.bookService;
+        if ($("#bookingServicesGrid")) {
+          state.selectedServiceId = svcId;
+          renderBookingServices();
+          updateSummary();
+          goToStep(2);
+          $("#agendar")?.scrollIntoView({ behavior: "smooth" });
+        } else {
+          window.location.href = `${getBookingHref()}?service=${encodeURIComponent(svcId)}`;
+        }
       });
     });
   }
@@ -344,6 +354,7 @@
   // ── Barbers Showcase ─────────────────────────────────────
   function renderBarbersShowcase() {
     const container = $("#barbersShowcase");
+    if (!container) return;
     container.innerHTML = CFG.barbers
       .map(
         (b) => {
@@ -372,11 +383,16 @@
 
     container.querySelectorAll("[data-book-barber]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.selectedBarberId = btn.dataset.bookBarber;
-        renderBookingBarbers();
-        updateSummary();
-        goToStep(3);
-        $("#agendar").scrollIntoView({ behavior: "smooth" });
+        const barberId = btn.dataset.bookBarber;
+        if ($("#bookingBarbersGrid")) {
+          state.selectedBarberId = barberId;
+          renderBookingBarbers();
+          updateSummary();
+          goToStep(3);
+          $("#agendar")?.scrollIntoView({ behavior: "smooth" });
+        } else {
+          window.location.href = `${getBookingHref()}?barber=${encodeURIComponent(barberId)}`;
+        }
       });
     });
   }
@@ -384,6 +400,7 @@
   // ── Booking Step 1 ───────────────────────────────────────
   function renderBookingServices() {
     const grid = $("#bookingServicesGrid");
+    if (!grid) return;
     grid.innerHTML = CFG.services
       .map(
         (s) => `
@@ -417,6 +434,7 @@
   // ── Booking Step 2 ───────────────────────────────────────
   function renderBookingBarbers() {
     const grid = $("#bookingBarbersGrid");
+    if (!grid) return;
     grid.innerHTML = CFG.barbers
       .map(
         (b) => `
@@ -611,6 +629,7 @@
   }
 
   function updateSummary() {
+    if (!$("#sumService")) return;
     const s = getSelectedService();
     const b = getSelectedBarber();
     $("#sumService").textContent = s ? s.name : "—";
@@ -1059,9 +1078,9 @@
       });
     });
 
-    $("#nextToStep2").addEventListener("click", () => goToStep(2));
-    $("#nextToStep3").addEventListener("click", () => goToStep(3));
-    $("#nextToStep4").addEventListener("click", () => {
+    $("#nextToStep2")?.addEventListener("click", () => goToStep(2));
+    $("#nextToStep3")?.addEventListener("click", () => goToStep(3));
+    $("#nextToStep4")?.addEventListener("click", () => {
       if (!state.selectedDate || !state.selectedTime) {
         showToast("Selecciona un horario disponible para continuar.");
         return;
@@ -1069,19 +1088,38 @@
       goToStep(4);
     });
     $$("[data-prev]").forEach((btn) => btn.addEventListener("click", () => goToStep(Number(btn.dataset.prev))));
-    $("#bookingForm").addEventListener("submit", handleConfirmBooking);
+    $("#bookingForm")?.addEventListener("submit", handleConfirmBooking);
+  }
+
+  function applyQuerySelection() {
+    if (!$("#bookingApp")) return;
+    const params = new URLSearchParams(window.location.search);
+    const serviceParam = params.get("service");
+    const barberParam = params.get("barber");
+    if (serviceParam && CFG.services.some((s) => s.id === serviceParam)) {
+      state.selectedServiceId = serviceParam;
+      state.step = 2;
+    }
+    if (barberParam && CFG.barbers.some((b) => b.id === barberParam)) {
+      state.selectedBarberId = barberParam;
+      state.step = 3;
+    }
   }
 
   async function init() {
     hydrateBranding();
+    await detectBackend();
+    applyQuerySelection();
     renderServicesShowcase();
     renderBarbersShowcase();
     renderBookingServices();
     renderBookingBarbers();
     renderDates();
-    await detectBackend();
     renderTimeSlots();
     updateSummary();
+    if ($("#bookingApp") && state.step > 1) {
+      goToStep(state.step);
+    }
     setupInteractions();
   }
 

@@ -29,10 +29,10 @@ $adminHref = 'admin.php';
         <div>
           <h4>Navegación</h4>
           <ul>
-            <li><a href="#servicios">Servicios y precios</a></li>
-            <li><a href="#agendar">Agendar cita</a></li>
-            <li><a href="#barberos">Nuestros maestros</a></li>
-            <li><a href="<?= h($adminHref) ?>">Acceso dueño</a></li>
+            <li><a href="index.php#servicios">Servicios y precios</a></li>
+            <li><a href="agendar.php">Agendar cita</a></li>
+            <li><a href="index.php#barberos">Nuestros maestros</a></li>
+            <li><a href="<?= h($adminHref) ?>">Panel Admin</a></li>
           </ul>
         </div>
 
@@ -49,7 +49,7 @@ $adminHref = 'admin.php';
 
       <div class="footer-bottom">
         <span>© <span id="yearNow"><?= date('Y') ?></span> <span id="footerBrandName"><?= h($brandName) ?></span>. Todos los derechos reservados.</span>
-        <a href="#agendar" class="footer-bottom-cta">Agendar cita →</a>
+        <a href="agendar.php" class="footer-bottom-cta">Agendar cita →</a>
       </div>
     </div>
   </footer>
