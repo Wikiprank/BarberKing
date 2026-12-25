@@ -26,6 +26,12 @@ OWNER_WHATSAPP = "18095550199"
 OWNER_EMAIL = "dueno@barberking.com"
 ALLOWED_ORIGINS = "*"
 
+# Sirve el sitio (index.html, admin.html, assets/ e images/) en la misma URL
+# del Worker; /api/* sigue yendo primero al código del Worker.
+[assets]
+directory = "."
+run_worker_first = ["/api/*"]
+
 # Cron Trigger: cada minuto revisa en D1 los recordatorios vencidos
 # (cita a la hora programada y aviso de próximo corte).
 [triggers]

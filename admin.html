@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es" class="no-js">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Panel del Dueño — BarberKing</title>
+  <meta name="description" content="Panel privado de administración de reservas de BarberKing." />
+  <meta name="theme-color" content="#060607" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%230b0b0e%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e2be6c%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%2044h36%22%2F%3E%3Cpath%20d%3D%22M16%2039l5-21%2011%2010%2011-10%205%2021H16z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/admin.css" />
+  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+  <div class="ambient-canvas" aria-hidden="true"></div>
+  <div class="ambient-grain" aria-hidden="true"></div>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- ═══ NAVBAR ═══ -->
+  <header class="navbar scrolled" id="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" id="brandLogo" aria-label="BarberKing — inicio">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+        <span class="brand-text">
+          <span id="brandLogoText">BARBER<span class="king-accent">KING</span></span>
+          <span class="brand-sub">ESCOBAR</span>
+        </span>
+      </a>
+      <div class="nav-actions">
+        <span class="mode-pill" id="adminModeBadge">Verificando…</span>
+        <a href="index.html" class="btn btn-glass btn-sm">← Ver sitio web</a>
+        <button type="button" class="btn btn-outline-gold btn-sm" id="logoutBtn" style="display:none;">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-wrap" id="contenido">
+    <!-- ACCESO PRIVADO -->
+    <section id="loginScreen" class="login-shell reveal">
+      <div class="login-showcase">
+        <div class="login-showcase-bg" aria-hidden="true"></div>
+        <div class="login-showcase-content">
+          <span class="brand login-brand">
+            <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+            <span>BARBER<span class="king-accent">KING</span></span>
+          </span>
+
+          <div class="login-showcase-copy">
+            <div class="kicker">Acceso privado</div>
+            <h1 class="display-h2">El control de tu <em>imperio.</em></h1>
+            <p>Administra reservas, horarios y alertas de BarberKing desde un solo lugar diseñado para ti.</p>
+          </div>
+
+          <ul class="login-perks">
+            <li>
+              <span class="login-perk-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+              <div><strong>Agenda en vivo</strong><span>Citas confirmadas, completadas y canceladas al instante.</span></div>
+            </li>
+            <li>
+              <span class="login-perk-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+              <div><strong>Alertas 4×</strong><span>WhatsApp y correo para el dueño y para cada cliente.</span></div>
+            </li>
+            <li>
+              <span class="login-perk-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span>
+              <div><strong>Cloudflare D1</strong><span>Base de datos serverless sincronizada con tu web.</span></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="login-panel">
+        <div class="login-panel-inner">
+          <span class="login-lock" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <div class="kicker">Panel del Dueño</div>
+          <h2 class="login-title">Bienvenido de nuevo</h2>
+          <p class="login-copy">Ingresa tu PIN para gestionar las reservas de BarberKing y la configuración de notificaciones.</p>
+
+          <form id="loginForm" class="login-form">
+            <div class="field">
+              <label for="pinInput">PIN de administrador</label>
+              <div class="pin-wrap">
+                <input type="password" id="pinInput" name="pin" placeholder="Escribe tu PIN" autocomplete="current-password" required />
+                <button type="button" class="pin-toggle" id="pinToggle" aria-label="Mostrar u ocultar PIN"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-gold login-submit">Ingresar al panel →</button>
+          </form>
+
+          <p id="loginErr" class="login-error" style="display:none;" role="alert"></p>
+
+          <div class="login-foot">
+            <span><span class="live-dot"></span> Acceso privado</span>
+            <span>BarberKing · Owner OS</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboardScreen" class="admin-dashboard" style="display:none;">
+      <header class="dash-head">
+        <div>
+          <div class="kicker">Centro de control</div>
+          <h1 class="display-h2">Agenda <em>BarberKing</em></h1>
+          <p class="dash-sub"><span id="dashToday">Resumen operativo de tu barbería</span> · <span id="dashSyncLabel">Sincronizando…</span></p>
+        </div>
+        <div class="dash-actions">
+          <button type="button" class="btn btn-glass btn-sm" id="refreshBtn">Actualizar</button>
+          <button type="button" class="btn btn-gold btn-sm" id="testNotifBtn">Probar alertas</button>
+        </div>
+      </header>
+
+      <div class="kpi-grid">
+        <article class="kpi-card kpi-neutral"><div class="kpi-body"><small>Total citas</small><strong id="kpiTotal">0</strong><span class="kpi-meta">Histórico completo</span></div></article>
+        <article class="kpi-card kpi-gold"><div class="kpi-body"><small>Confirmadas</small><strong id="kpiConfirmed">0</strong><span class="kpi-meta">Próximas a atender</span></div></article>
+        <article class="kpi-card kpi-ok"><div class="kpi-body"><small>Completadas</small><strong id="kpiCompleted">0</strong><span class="kpi-meta">Servicios realizados</span></div></article>
+        <article class="kpi-card kpi-gold"><div class="kpi-body"><small>Ingresos est.</small><strong id="kpiRevenue">$0</strong><span class="kpi-meta">Sin citas canceladas</span></div></article>
+      </div>
+
+      <div class="tabs-bar" role="tablist" aria-label="Secciones del panel">
+        <button type="button" class="tab-btn active" data-tab="bookings" role="tab" aria-selected="true">
+          Citas agendadas
+          <span class="tab-count" id="tabBookingsCount">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+          WhatsApp, correo y ajustes
+        </button>
+        <button type="button" class="tab-btn" data-tab="reminders" role="tab" aria-selected="false">
+          Recordatorios
+          <span class="tab-count" id="tabRemindersCount">0</span>
+        </button>
+      </div>
+
+      <!-- PESTAÑA: CITAS -->
+      <div id="tabBookings" class="panel-box">
+        <div class="toolbar">
+          <div class="filter-group" role="group" aria-label="Filtrar citas por estado">
+            <button type="button" class="filter-chip active" data-filter="todas">Todas</button>
+            <button type="button" class="filter-chip" data-filter="confirmada">Confirmadas</button>
+            <button type="button" class="filter-chip" data-filter="completada">Completadas</button>
+            <button type="button" class="filter-chip" data-filter="cancelada">Canceladas</button>
+          </div>
+          <div class="search-box">
+            <input type="search" id="searchInput" placeholder="Buscar por nombre, código o teléfono…" aria-label="Buscar reservas" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Código / Fecha</th>
+                <th>Cliente</th>
+                <th>Servicio / Maestro</th>
+                <th>Estado</th>
+                <th>Notificaciones</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="bookingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PESTAÑA: RECORDATORIOS -->
+      <div id="tabReminders" class="panel-box" style="display:none;">
+        <div class="toolbar">
+          <p class="hint" id="reminderInfo" style="margin:0;max-width:760px;">Cargando recordatorios…</p>
+          <div class="dash-actions">
+            <button type="button" class="btn btn-glass btn-sm" id="runRemindersBtn">Procesar ahora</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cuándo</th>
+                <th>Cliente</th>
+                <th>Tipo</th>
+                <th>Estado</th>
+                <th>Detalle</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="remindersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PESTAÑA: AJUSTES -->
+      <div id="tabSettings" class="panel-box" style="display:none;">
+        <form id="settingsForm">
+          <div class="settings-grid">
+            <section class="settings-card">
+              <div class="settings-card-head">
+                <div><h3>Datos de BarberKing &amp; Dueño</h3><p class="hint">A este WhatsApp y correo llegarán las alertas de cada nueva cita.</p></div>
+              </div>
+              <div class="settings-fields">
+                <div class="field"><label for="setBrandName">Nombre comercial</label><input type="text" id="setBrandName" /></div>
+                <div class="field"><label for="setAddress">Dirección</label><input type="text" id="setAddress" /></div>
+                <div class="field"><label for="setOwnerName">Nombre del dueño</label><input type="text" id="setOwnerName" /></div>
+                <div class="field"><label for="setOwnerWA">WhatsApp del dueño (solo dígitos con código de país)</label><input type="text" id="setOwnerWA" placeholder="18095550199" inputmode="numeric" /></div>
+                <div class="field"><label for="setOwnerEmail">Correo del dueño</label><input type="email" id="setOwnerEmail" placeholder="dueno@barberking.com" /></div>
+              </div>
+            </section>
+
+            <section class="settings-card">
+              <div class="settings-card-head">
+                <div><h3>Correo automático (EmailJS)</h3><p class="hint">Gratis hasta 200 correos/mes en emailjs.com.</p></div>
+              </div>
+              <div class="settings-fields">
+                <label class="check-row"><input type="checkbox" id="setEjEnabled" /> <span>Activar envío automático con EmailJS (gratis)</span></label>
+                <div class="field"><label for="setEjPublic">Public Key</label><input type="text" id="setEjPublic" placeholder="Tu Public Key" /></div>
+                <div class="field"><label for="setEjService">Service ID</label><input type="text" id="setEjService" placeholder="service_xxxxxxx" /></div>
+                <div class="field"><label for="setEjClientTpl">Template ID (Cliente)</label><input type="text" id="setEjClientTpl" placeholder="template_cliente" /></div>
+                <div class="field"><label for="setEjOwnerTpl">Template ID (Dueño)</label><input type="text" id="setEjOwnerTpl" placeholder="template_dueno" /></div>
+              </div>
+            </section>
+
+            <section class="settings-card">
+              <div class="settings-card-head">
+                <div><h3>Webhook WhatsApp</h3><p class="hint">Opcional para automatizar WhatsApp con Make, n8n o Zapier.</p></div>
+              </div>
+              <div class="settings-fields">
+                <label class="check-row"><input type="checkbox" id="setWaHookEnabled" /> <span>Activar webhook automático</span></label>
+                <div class="field"><label for="setWaHookUrl">URL del webhook</label><input type="url" id="setWaHookUrl" placeholder="https://hook.us1.make.com/..." /></div>
+              </div>
+            </section>
+
+            <section class="settings-card">
+              <div class="settings-card-head">
+                <div><h3>Recordatorios automáticos</h3><p class="hint">El Worker revisa D1 cada minuto.</p></div>
+              </div>
+              <div class="settings-fields">
+                <label class="check-row"><input type="checkbox" id="setRemApptEnabled" /> <span>Recordatorio de cita (cuando le toca)</span></label>
+                <div class="field"><label for="setRemLeadMin">Avisar cuántos minutos antes (0 = a la hora exacta)</label><input type="number" id="setRemLeadMin" min="0" max="1440" step="5" /></div>
+                <label class="check-row"><input type="checkbox" id="setRemHairEnabled" /> <span>Recordatorio para el próximo corte</span></label>
+                <div class="field"><label for="setRemHairDays">Días después de la cita (por defecto 21)</label><input type="number" id="setRemHairDays" min="7" max="90" step="1" /></div>
+                <div class="field"><label for="setRemHairHour">Hora local para avisar del próximo corte (0-23)</label><input type="number" id="setRemHairHour" min="0" max="23" step="1" /></div>
+                <div class="field"><label for="setRemTzHours">Zona horaria UTC de la barbería (RD = -4)</label><input type="number" id="setRemTzHours" min="-12" max="14" step="1" /></div>
+              </div>
+            </section>
+
+            <section class="settings-card">
+              <div class="settings-card-head">
+                <div><h3>Cloudflare D1 / Base de datos</h3><p class="hint">Estado de la base de datos: <strong id="d1StatusText">Conectado al Worker</strong></p></div>
+              </div>
+              <div class="settings-fields">
+                <div class="d1-quickinfo">
+                  <span class="dot-mini ok"></span>
+                  Conectado a Cloudflare D1 mediante Worker.
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="settings-savebar">
+            <p>Los cambios se guardan directamente en la base de datos Cloudflare D1.</p>
+            <button type="submit" class="btn btn-gold">Guardar configuración</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/admin.js"></script>
+</body>
+</html>

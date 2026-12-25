@@ -1,0 +1,15 @@
+# Archivos que Cloudflare Workers Assets NO debe publicar como estáticos
+.env
+.git
+.gitignore
+.wrangler
+README.md
+wrangler.toml
+admin.php
+index.php
+api/
+config/
+d1/
+includes/
+scripts/
+worker/
