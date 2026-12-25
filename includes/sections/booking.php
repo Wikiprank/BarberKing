@@ -1,42 +1,26 @@
 <?php
 /**
- * Sección Booking Studio: contenedor de los 4 pasos + resumen en vivo.
+ * Sección Reservas: flujo guiado de 4 pasos + resumen en vivo.
  */
-$brandName = $bkConfig['brandName'] ?? 'BarberKing';
 $steps = [
-    ['n' => 1, 'title' => 'Servicio', 'sub' => 'Colección'],
+    ['n' => 1, 'title' => 'Servicio', 'sub' => 'Elige tu corte'],
     ['n' => 2, 'title' => 'Maestro', 'sub' => 'Especialista'],
-    ['n' => 3, 'title' => 'Fecha & Hora', 'sub' => 'Cupo real'],
-    ['n' => 4, 'title' => 'Confirmar', 'sub' => 'WhatsApp + Email'],
+    ['n' => 3, 'title' => 'Fecha & Hora', 'sub' => 'Horario libre'],
+    ['n' => 4, 'title' => 'Confirmar', 'sub' => 'Tus datos'],
 ];
 ?>
-  <!-- ═══ STUDIO DE RESERVAS ═══ -->
+  <!-- ═══ RESERVAS ═══ -->
   <section class="section" id="agendar">
     <div class="container">
       <div class="section-head center reveal">
-        <div class="kicker">Sistema de Reservas</div>
-        <h2 class="display-h2">Asegura tu turno en <em>segundos</em></h2>
+        <div class="kicker">Agenda Online</div>
+        <h2 class="display-h2">Reserva tu cita en <em>segundos</em></h2>
         <p class="section-copy section-copy-center">
-          Elige tu servicio, especialista y horario en tiempo real. Al confirmar generamos tu pase VIP
-          y activamos las notificaciones para ti y para el dueño de <?= h($brandName) ?>.
+          Selecciona servicio, barbero, fecha y hora. Recibirás tu pase digital al instante.
         </p>
       </div>
 
       <div class="booking-shell reveal" id="bookingApp">
-        <div class="booking-topbar">
-          <div class="booking-brand-meta">
-            <span class="booking-avatar" aria-hidden="true"><?= bk_icon('crown', 18) ?></span>
-            <div>
-              <strong><?= h($brandName) ?> · Booking Studio</strong>
-              <span id="headerHoursLabel"><?= h($bkConfig['hoursLabel'] ?? 'Mar – Dom · 10:00 AM – 9:00 PM') ?></span>
-            </div>
-          </div>
-          <div class="mode-pill" id="connectionModeBadge">
-            <span class="live-dot"></span>
-            Iniciando sistema…
-          </div>
-        </div>
-
         <div id="bookingFlowContainer">
           <div class="step-track" role="tablist" aria-label="Pasos de reserva">
             <?php foreach ($steps as $step): ?>

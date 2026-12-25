@@ -154,7 +154,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 
 .section {
-  padding: 7.5rem 0;
+  padding: 5.25rem 0;
   position: relative;
 }
 
@@ -611,6 +611,15 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
+.hero-dock.hero-dock-clean {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hero-dock.hero-dock-clean .dock-item:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
 .dock-item {
   display: flex;
   align-items: center;
@@ -797,7 +806,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 .svc-card {
   position: relative;
-  height: 500px;
+  height: 410px;
   border-radius: var(--r-lg);
   overflow: hidden;
   border: 1px solid var(--line);
@@ -1344,6 +1353,22 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   display: flex;
   align-items: center;
   gap: 0.55rem;
+}
+
+.aside-reassure {
+  font-size: 0.79rem;
+  color: var(--text-2);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.footer-bottom-cta {
+  color: var(--gold-bright);
+  font-weight: 500;
+  transition: opacity 0.25s ease;
+}
+.footer-bottom-cta:hover {
+  opacity: 0.8;
 }
 
 .dot-mini {
@@ -2047,7 +2072,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 
 .team-card {
   position: relative;
-  height: 470px;
+  height: 415px;
   border-radius: var(--r-xl);
   overflow: hidden;
   border: 1px solid var(--line);

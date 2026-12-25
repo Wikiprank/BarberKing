@@ -124,7 +124,7 @@
   }
 
   function getAdminHref() {
-    return window.location.pathname.endsWith(".php") ? "admin.php" : "admin.html";
+    return "admin.php";
   }
 
   function parseJsonList(value) {
@@ -287,20 +287,25 @@
       ? `BARBER<span class="king-accent">KING</span>`
       : escapeHtml(CFG.brandName.toUpperCase());
 
-    $("#brandLogoText").innerHTML = styled;
-    $("#footerBrand").innerHTML = styled;
+    const setHtml = (sel, val) => { const el = $(sel); if (el) el.innerHTML = val; };
+    const setText = (sel, val) => { const el = $(sel); if (el) el.textContent = val; };
+
+    setHtml("#brandLogoText", styled);
+    setHtml("#footerBrand", styled);
     const brandSub = String(CFG.brandSubtitle || "ESCOBAR").toUpperCase();
     $$(".brand-sub").forEach((el) => { el.textContent = brandSub; });
-    $("#footerWordmark").textContent = CFG.brandName.toUpperCase();
-    $("#footerTagline").textContent = `${CFG.tagline}.`;
-    $("#footerAddress").textContent = `${CFG.address} · ${CFG.city}`;
-    $("#footerHours").textContent = CFG.hoursLabel;
-    $("#dockHours").textContent = CFG.hoursLabel.replace("AM – ", "").replace("PM", "PM");
-    $("#dockLocation").textContent = CFG.city === "Tu Ciudad" ? "Distrito Diseño" : CFG.city;
-    $("#headerHoursLabel").textContent = CFG.hoursLabel;
-    $("#footerPhone").textContent = `WhatsApp: ${CFG.owner.displayPhone || "+" + CFG.owner.whatsapp}`;
-    $("#footerEmail").textContent = CFG.owner.email;
-    $("#yearNow").textContent = new Date().getFullYear();
+    setText("#footerWordmark", CFG.brandName.toUpperCase());
+    setText("#footerTagline", `${CFG.tagline}.`);
+    setText("#footerAddress", `${CFG.address} · ${CFG.city}`);
+    setText("#footerHours", CFG.hoursLabel);
+    setText("#dockHours", CFG.hoursLabel.replace("AM – ", "").replace("PM", "PM"));
+    setText("#dockLocation", CFG.city === "Tu Ciudad" ? "Distrito Diseño" : CFG.city);
+    setText("#headerHoursLabel", CFG.hoursLabel);
+    setText("#footerPhone", `WhatsApp: ${CFG.owner.displayPhone || "+" + CFG.owner.whatsapp}`);
+    setText("#footerEmail", CFG.owner.email);
+    setText("#footerCity", CFG.city);
+    setText("#footerBrandName", CFG.brandName);
+    setText("#yearNow", new Date().getFullYear());
   }
 
   // ── Services Editorial Cards ─────────────────────────────

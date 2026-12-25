@@ -1,6 +1,6 @@
 <?php
 /**
- * Pie de página editorial + wordmark gigante.
+ * Pie de página limpio y compacto.
  * Los scripts se cargan después con includes/foot.php.
  */
 $brandName = $bkConfig['brandName'] ?? 'BarberKing';
@@ -9,7 +9,6 @@ $brandHtml = $isBarberKing
     ? 'BARBER<span class="king-accent">KING</span>'
     : h(strtoupper($brandName));
 $adminHref = 'admin.php';
-$homeHref = 'index.php';
 ?>
   <!-- ═══ FOOTER ═══ -->
   <footer class="footer">
@@ -25,19 +24,15 @@ $homeHref = 'index.php';
           </a>
           <p id="footerTagline"><?= h($bkConfig['tagline'] ?? 'Alta Barbería Futurista & Precisión Real') ?>.</p>
           <p id="footerAddress" class="footer-muted"><?= h($bkConfig['address'] ?? 'Av. Principal 402, Distrito Diseño, Nivel 2') ?></p>
-          <a href="#agendar" class="btn btn-gold btn-sm footer-cta">
-            <?= bk_icon('calendar', 15) ?> Reservar mi cita
-          </a>
         </div>
 
         <div>
-          <h4>Explorar</h4>
+          <h4>Navegación</h4>
           <ul>
             <li><a href="#servicios">Servicios y precios</a></li>
-            <li><a href="#experiencia">La experiencia</a></li>
+            <li><a href="#agendar">Agendar cita</a></li>
             <li><a href="#barberos">Nuestros maestros</a></li>
-            <li><a href="#faq">Preguntas frecuentes</a></li>
-            <li><a href="<?= h($adminHref) ?>">Panel del dueño</a></li>
+            <li><a href="<?= h($adminHref) ?>">Acceso dueño</a></li>
           </ul>
         </div>
 
@@ -52,11 +47,9 @@ $homeHref = 'index.php';
         </div>
       </div>
 
-      <div class="footer-wordmark" id="footerWordmark" aria-hidden="true"><?= h(strtoupper($brandName)) ?></div>
-
       <div class="footer-bottom">
         <span>© <span id="yearNow"><?= date('Y') ?></span> <span id="footerBrandName"><?= h($brandName) ?></span>. Todos los derechos reservados.</span>
-        <span>Reservas con alerta dual · WhatsApp &amp; Correo<?= !empty($bkConfig['d1Configured']) ? ' · Cloudflare D1' : '' ?></span>
+        <a href="#agendar" class="footer-bottom-cta">Agendar cita →</a>
       </div>
     </div>
   </footer>

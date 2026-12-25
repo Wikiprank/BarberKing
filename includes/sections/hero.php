@@ -1,6 +1,6 @@
 <?php
 /**
- * Sección Hero + HUD flotante de lujo.
+ * Sección Hero minimalista + barra de información rápida.
  */
 $brandName = $bkConfig['brandName'] ?? 'BarberKing';
 ?>
@@ -15,7 +15,7 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
         <div class="hero-main">
           <div class="hero-eyebrow">
             <span class="live-dot"></span>
-            Agenda digital abierta · Confirmación 4×
+            Alta Barbería · Reserva en línea
           </div>
           <h1 class="hero-title">
             El arte del corte,<br />
@@ -25,29 +25,20 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
 
         <div class="hero-side">
           <p>
-            Arquitectura de precisión, rituales de autor y una reserva instantánea que notifica por
-            <strong>WhatsApp y correo electrónico</strong> tanto al dueño de <?= h($brandName) ?> como a ti.
+            Cortes de precisión, rituales de barba y reserva instantánea en menos de un minuto, sin esperas.
           </p>
           <div class="hero-buttons">
             <a href="#agendar" class="btn btn-gold">
               <?= bk_icon('calendar', 17) ?>
-              Agendar mi cita
+              Agendar cita
             </a>
-            <a href="#servicios" class="btn btn-glass">Ver colección</a>
-          </div>
-          <div class="hero-trust">
-            <div class="hero-avatars" aria-hidden="true">
-              <img src="images/barber-1.webp" alt="" width="36" height="36" loading="lazy" />
-              <img src="images/barber-2.webp" alt="" width="36" height="36" loading="lazy" />
-              <span class="hero-avatars-more">+2K</span>
-            </div>
-            <span><strong>+2.400 clientes</strong> confían su imagen en BarberKing.</span>
+            <a href="#servicios" class="btn btn-glass">Ver servicios</a>
           </div>
         </div>
       </div>
 
-      <!-- HUD flotante de lujo -->
-      <div class="hero-dock">
+      <!-- Barra de información rápida -->
+      <div class="hero-dock hero-dock-clean">
         <div class="dock-item">
           <div class="dock-icon"><?= bk_icon('clock', 18) ?></div>
           <div>
@@ -65,25 +56,12 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
         </div>
 
         <div class="dock-item">
-          <div class="dock-icon"><?= bk_icon('whatsapp', 18) ?></div>
-          <div>
-            <small>WhatsApp + Correo</small>
-            <strong>Dueño &amp; Cliente</strong>
-          </div>
-        </div>
-
-        <div class="dock-item">
           <div class="dock-icon"><?= bk_icon('pin', 18) ?></div>
           <div>
             <small>Ubicación</small>
             <strong id="dockLocation"><?= h($bkConfig['city'] ?? 'Distrito Diseño') ?></strong>
           </div>
         </div>
-
-        <a href="#agendar" class="btn btn-outline-gold btn-sm dock-cta">
-          Próximo cupo
-          <?= bk_icon('arrow-right', 16) ?>
-        </a>
       </div>
     </div>
   </section>

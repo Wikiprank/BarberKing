@@ -13,10 +13,8 @@ $adminHref = 'admin.php';
 $homeHref = 'index.php';
 $navItems = [
     '#servicios'   => 'Servicios',
-    '#experiencia' => 'La Experiencia',
     '#agendar'     => 'Agendar',
     '#barberos'    => 'Maestros',
-    '#faq'         => 'FAQ',
 ];
 ?>
   <!-- ═══ NAVBAR ═══ -->
@@ -38,10 +36,6 @@ $navItems = [
         </nav>
 
         <div class="nav-actions">
-          <a href="<?= h($adminHref) ?>" class="btn btn-glass btn-sm nav-admin-link">
-            <?= bk_icon('lock', 15) ?>
-            Panel Dueño
-          </a>
           <a href="#agendar" class="btn btn-gold btn-sm">Reservar cita</a>
           <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú" aria-controls="mobileDrawer" aria-expanded="false">
             <?= bk_icon('menu', 20) ?>

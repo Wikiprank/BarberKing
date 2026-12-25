@@ -6,7 +6,7 @@
             <!-- Resumen en vivo -->
             <aside class="booking-aside" aria-label="Resumen de la cita">
               <div>
-                <div class="aside-label">Resumen de tu reserva</div>
+                <div class="aside-label">Tu reserva</div>
                 <div class="aside-summary-list">
                   <div class="sum-row"><span>Servicio</span><strong id="sumService">—</strong></div>
                   <div class="sum-row"><span>Duración</span><strong class="mono" id="sumDuration">—</strong></div>
@@ -22,12 +22,7 @@
               </div>
 
               <div class="aside-channels">
-                <h4><?= bk_icon('bell', 15) ?> Alertas activadas al confirmar</h4>
-                <ul>
-                  <li><span class="dot-mini wa"></span> WhatsApp → Dueño <?= h($bkConfig['brandName'] ?? 'BarberKing') ?></li>
-                  <li><span class="dot-mini wa"></span> WhatsApp → Cliente</li>
-                  <li><span class="dot-mini gold"></span> Correo → Dueño <?= h($bkConfig['brandName'] ?? 'BarberKing') ?></li>
-                  <li><span class="dot-mini gold"></span> Correo → Cliente</li>
-                </ul>
+                <h4><?= bk_icon('check', 15) ?> Confirmación inmediata</h4>
+                <p class="aside-reassure">Al finalizar recibirás tu pase VIP con código QR por WhatsApp y correo.</p>
               </div>
             </aside>

@@ -40,12 +40,9 @@ require __DIR__ . '/includes/navbar.php';
   <main id="contenido">
 <?php
 require __DIR__ . '/includes/sections/hero.php';
-require __DIR__ . '/includes/sections/marquee.php';
 require __DIR__ . '/includes/sections/services.php';
-require __DIR__ . '/includes/sections/experience.php';
 require __DIR__ . '/includes/sections/booking.php';
 require __DIR__ . '/includes/sections/barbers.php';
-require __DIR__ . '/includes/sections/faq.php';
 ?>
   </main>
 <?php
