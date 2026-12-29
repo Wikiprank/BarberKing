@@ -125,6 +125,15 @@ const PUBLIC_SETTING_KEYS = new Set([
   "slot_interval_minutes", "closed_days_json"
 ]);
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function emailJsBaseReady(settings) {
   return Boolean(
     parseSettingBool(settings, "emailjs_enabled") &&
@@ -150,6 +159,146 @@ async function sendEmailJs(settings, templateId, templateParams) {
     try { detail = await res.text(); } catch (_) {}
     throw new Error(`HTTP ${res.status}${detail ? " " + detail.slice(0, 160) : ""}`);
   }
+}
+
+function buildBookingEmailHtml({ brand, title, subtitle, booking, recipientRole, currency, address, ownerWa, customBody }) {
+  const isOwner = recipientRole === "owner";
+  const greeting = customBody
+    ? `<p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#e5e0d6;">${escapeHtml(customBody).replace(/\n/g, "<br/>")}</p>`
+    : isOwner
+      ? `<p style="margin:0 0 18px;font-size:15px;color:#e5e0d6;">Nueva reserva recibida de <strong>${escapeHtml(booking.clientName)}</strong>.</p>`
+      : `<p style="margin:0 0 18px;font-size:15px;color:#e5e0d6;">Hola <strong>${escapeHtml(booking.clientName)}</strong>, tu espacio en ${escapeHtml(brand)} está asegurado.</p>`;
+
+  const waUrl = isOwner
+    ? `https://wa.me/${cleanDigits(booking.clientPhone)}`
+    : `https://wa.me/${cleanDigits(ownerWa)}`;
+  const waLabel = isOwner ? "Contactar al cliente por WhatsApp" : "Escribir a la barbería por WhatsApp";
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<body style="margin:0;padding:24px;background:#060607;font-family:Arial,Helvetica,sans-serif;color:#f7f5f0;">
+  <table width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#0e0e12;border:1px solid #e2be6c55;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="padding:26px 28px;background:linear-gradient(135deg,#17140d,#0e0e12);border-bottom:1px solid #26221a;">
+        <div style="font-size:11px;letter-spacing:3px;color:#e2be6c;text-transform:uppercase;font-weight:bold;">${escapeHtml(brand)}</div>
+        <h1 style="margin:8px 0 4px;font-size:22px;color:#f7f5f0;">${escapeHtml(title)}</h1>
+        <p style="margin:0;font-size:13px;color:#a8a39a;">${escapeHtml(subtitle)}</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px 28px;">
+        ${greeting}
+        <div style="background:#070709;border:1px solid #e2be6c66;border-radius:14px;padding:16px;margin-bottom:20px;">
+          <div style="font-size:10px;color:#e2be6c;letter-spacing:2.5px;">CÓDIGO DE PASE VIP</div>
+          <div style="font-size:24px;font-weight:bold;letter-spacing:2px;margin-top:4px;color:#f4dca0;">${escapeHtml(booking.code)}</div>
+        </div>
+        <table width="100%" cellspacing="0" cellpadding="9" style="font-size:14px;border-collapse:collapse;">
+          <tr style="border-bottom:1px solid #1f1e24;"><td style="color:#8f8a80;">Servicio</td><td align="right" style="color:#f7f5f0;"><strong>${escapeHtml(booking.serviceName)}</strong> (${Number(booking.duration)} min)</td></tr>
+          <tr style="border-bottom:1px solid #1f1e24;"><td style="color:#8f8a80;">Maestro</td><td align="right" style="color:#f7f5f0;"><strong>${escapeHtml(booking.barberName)}</strong></td></tr>
+          <tr style="border-bottom:1px solid #1f1e24;"><td style="color:#8f8a80;">Fecha</td><td align="right" style="color:#f7f5f0;"><strong>${escapeHtml(formatDateEsLong(booking.date))}</strong></td></tr>
+          <tr style="border-bottom:1px solid #1f1e24;"><td style="color:#8f8a80;">Hora</td><td align="right" style="color:#f7f5f0;"><strong>${escapeHtml(formatTime12(booking.time))}</strong></td></tr>
+          <tr style="border-bottom:1px solid #1f1e24;"><td style="color:#8f8a80;">Total estimado</td><td align="right"><strong style="color:#e2be6c;">${escapeHtml(currency)}${escapeHtml(String(booking.price))}</strong></td></tr>
+          ${isOwner
+            ? `<tr style="border-bottom:1px solid #1f1e24;"><td style="color:#8f8a80;">WhatsApp cliente</td><td align="right" style="color:#f7f5f0;">+${escapeHtml(booking.clientPhone)}</td></tr>
+               <tr style="border-bottom:1px solid #1f1e24;"><td style="color:#8f8a80;">Correo cliente</td><td align="right" style="color:#f7f5f0;">${escapeHtml(booking.clientEmail)}</td></tr>`
+            : `<tr style="border-bottom:1px solid #1f1e24;"><td style="color:#8f8a80;">Dirección</td><td align="right" style="color:#f7f5f0;">${escapeHtml(address)}</td></tr>`}
+          ${booking.notes ? `<tr><td style="color:#8f8a80;">Notas</td><td align="right" style="color:#f7f5f0;">${escapeHtml(booking.notes)}</td></tr>` : ""}
+        </table>
+        <div style="margin-top:24px;text-align:center;">
+          <a href="${waUrl}" style="display:inline-block;padding:12px 24px;background:#e2be6c;color:#0d0a04;font-weight:bold;text-decoration:none;border-radius:999px;font-size:13px;">${waLabel}</a>
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 28px;text-align:center;font-size:11px;color:#6e6a62;border-top:1px solid #1f1e24;">
+        Mensaje automático enviado por ${escapeHtml(brand)}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function getAutoEmailProvider(env, settings = {}) {
+  if (env.RESEND_API_KEY) return "resend";
+  if (env.BREVO_API_KEY) return "brevo";
+  if (env.EMAIL_WEBHOOK_URL || settings.email_webhook_url) return "webhook";
+  if (emailJsBaseReady(settings)) return "emailjs";
+  return null;
+}
+
+async function sendAutoEmail({ env, settings = {}, to, toName, subject, html, text, emailJsTemplateId, emailJsParams }) {
+  const brand = settings.brand_name || env.BRAND_NAME || "BarberKing";
+  const fromEmail = env.EMAIL_FROM || settings.owner_email || env.OWNER_EMAIL || "onboarding@resend.dev";
+  const provider = getAutoEmailProvider(env, settings);
+
+  if (!provider) {
+    throw new Error("Falta configurar RESEND_API_KEY, BREVO_API_KEY o EMAIL_WEBHOOK_URL");
+  }
+
+  if (provider === "resend") {
+    const resendFrom = env.EMAIL_FROM || "onboarding@resend.dev";
+    const fromHeader = resendFrom.includes("<") ? resendFrom : `${brand} <${resendFrom}>`;
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: fromHeader,
+        to: [to],
+        subject,
+        html,
+        text
+      })
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`Resend HTTP ${res.status}${errText ? ": " + errText.slice(0, 140) : ""}`);
+    }
+    return { provider: "Resend", detail: `Enviado automáticamente a ${to}` };
+  }
+
+  if (provider === "brevo") {
+    const senderEmail = fromEmail.includes("<") ? (fromEmail.match(/<([^>]+)>/)?.[1] || fromEmail) : fromEmail;
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": env.BREVO_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        sender: { name: brand, email: senderEmail },
+        to: [{ email: to, name: toName || to }],
+        subject,
+        htmlContent: html,
+        textContent: text
+      })
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`Brevo HTTP ${res.status}${errText ? ": " + errText.slice(0, 140) : ""}`);
+    }
+    return { provider: "Brevo", detail: `Enviado automáticamente a ${to}` };
+  }
+
+  if (provider === "webhook") {
+    const hookUrl = env.EMAIL_WEBHOOK_URL || settings.email_webhook_url;
+    const res = await fetch(hookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ to, toName, subject, html, text, brand })
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`Email Webhook HTTP ${res.status}${errText ? ": " + errText.slice(0, 140) : ""}`);
+    }
+    return { provider: "Gmail/Webhook", detail: `Enviado automáticamente a ${to}` };
+  }
+
+  await sendEmailJs(settings, emailJsTemplateId, emailJsParams);
+  return { provider: "EmailJS", detail: `Enviado automáticamente a ${to}` };
 }
 
 /* ============================================================
@@ -608,19 +757,12 @@ export default {
           console.error("No se pudieron cargar los ajustes:", settingsErr);
           bookingSettings = { ...REMINDER_DEFAULT_SETTINGS };
         }
-        const emailBaseReady = emailJsBaseReady(bookingSettings);
-        const emailOwnerReady = emailBaseReady && Boolean(bookingSettings.emailjs_owner_template);
-        const emailClientReady = emailBaseReady && Boolean(bookingSettings.emailjs_client_template);
-        const emailOwnerDetail = emailOwnerReady
-          ? "Pendiente de envío con EmailJS (gratis)"
-          : !emailBaseReady
-            ? "Sin EmailJS: actívalo gratis en Ajustes"
-            : "Falta Template ID (Dueño) en Ajustes";
-        const emailClientDetail = emailClientReady
-          ? "Pendiente de envío con EmailJS (gratis)"
-          : !emailBaseReady
-            ? "Sin EmailJS: actívalo gratis en Ajustes"
-            : "Falta Template ID (Cliente) en Ajustes";
+        const autoEmailProvider = getAutoEmailProvider(env, bookingSettings);
+        const emailOwnerReady = Boolean(autoEmailProvider && (autoEmailProvider !== "emailjs" || bookingSettings.emailjs_owner_template));
+        const emailClientReady = Boolean(autoEmailProvider && (autoEmailProvider !== "emailjs" || bookingSettings.emailjs_client_template));
+        const notConfiguredHint = "Activa RESEND_API_KEY, BREVO_API_KEY o EMAIL_WEBHOOK_URL";
+        const emailOwnerDetail = emailOwnerReady ? "Enviando correo automático…" : notConfiguredHint;
+        const emailClientDetail = emailClientReady ? "Enviando correo automático…" : notConfiguredHint;
 
         const notifications = {
           whatsappOwner: { status: "ready", detail: "Listo para enviar por WhatsApp (gratis)" },
@@ -664,8 +806,9 @@ export default {
           console.error("No se pudieron programar los recordatorios:", reminderErr);
         }
 
-        // Correos automáticos gratis con EmailJS (dueño y cliente), si está configurado.
+        // Correos automáticos (Resend / Brevo / Gmail Webhook / EmailJS) al dueño y al cliente
         const texts = buildBookingMessageTexts(booking, env, bookingSettings);
+        const ownerWa = bookingSettings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199";
         const baseEmailParams = {
           brand_name: texts.brand,
           booking_code: booking.code,
@@ -685,36 +828,78 @@ export default {
         const emailTasks = [];
         if (emailOwnerReady) {
           const ownerTo = bookingSettings.owner_email || env.OWNER_EMAIL || "dueno@barberking.com";
+          const ownerSubject = `Nueva cita ${booking.code} — ${booking.clientName} (${formatTime12(booking.time)})`;
+          const ownerHtml = buildBookingEmailHtml({
+            brand: texts.brand,
+            title: "Nueva cita agendada",
+            subtitle: "Notificación automática de reserva",
+            booking,
+            recipientRole: "owner",
+            currency: texts.currency,
+            address: texts.address,
+            ownerWa
+          });
           emailTasks.push(
-            sendEmailJs(bookingSettings, bookingSettings.emailjs_owner_template, {
-              ...baseEmailParams,
-              to_email: ownerTo,
-              to_name: bookingSettings.owner_name || "Dueño",
-              subject: `Nueva cita ${booking.code} — ${booking.clientName}`,
-              message: texts.ownerMsg.replace(/\*/g, "")
+            sendAutoEmail({
+              env,
+              settings: bookingSettings,
+              to: ownerTo,
+              toName: bookingSettings.owner_name || "Dueño",
+              subject: ownerSubject,
+              html: ownerHtml,
+              text: texts.ownerMsg.replace(/\*/g, ""),
+              emailJsTemplateId: bookingSettings.emailjs_owner_template,
+              emailJsParams: {
+                ...baseEmailParams,
+                to_email: ownerTo,
+                to_name: bookingSettings.owner_name || "Dueño",
+                subject: ownerSubject,
+                message: texts.ownerMsg.replace(/\*/g, "")
+              }
             })
-              .then(() => {
-                notifications.emailOwner = { status: "sent", detail: "Enviado automáticamente con EmailJS (gratis)" };
+              .then((res) => {
+                notifications.emailOwner = { status: "sent", detail: `${res.detail} (${res.provider})` };
               })
               .catch((err) => {
-                notifications.emailOwner = { status: "error", detail: "Error EmailJS: " + (err && err.message ? err.message : String(err)) };
+                notifications.emailOwner = { status: "error", detail: err && err.message ? err.message : String(err) };
               })
           );
         }
         if (emailClientReady) {
+          const clientSubject = `Tu cita en ${texts.brand} está confirmada — ${booking.code}`;
+          const clientHtml = buildBookingEmailHtml({
+            brand: texts.brand,
+            title: "¡Tu cita está confirmada!",
+            subtitle: "Presenta tu código VIP al llegar",
+            booking,
+            recipientRole: "client",
+            currency: texts.currency,
+            address: texts.address,
+            ownerWa
+          });
           emailTasks.push(
-            sendEmailJs(bookingSettings, bookingSettings.emailjs_client_template, {
-              ...baseEmailParams,
-              to_email: booking.clientEmail,
-              to_name: booking.clientName,
-              subject: `Tu cita en ${texts.brand} está confirmada — ${booking.code}`,
-              message: texts.clientMsg.replace(/\*/g, "")
+            sendAutoEmail({
+              env,
+              settings: bookingSettings,
+              to: booking.clientEmail,
+              toName: booking.clientName,
+              subject: clientSubject,
+              html: clientHtml,
+              text: texts.clientMsg.replace(/\*/g, ""),
+              emailJsTemplateId: bookingSettings.emailjs_client_template,
+              emailJsParams: {
+                ...baseEmailParams,
+                to_email: booking.clientEmail,
+                to_name: booking.clientName,
+                subject: clientSubject,
+                message: texts.clientMsg.replace(/\*/g, "")
+              }
             })
-              .then(() => {
-                notifications.emailClient = { status: "sent", detail: "Enviado automáticamente con EmailJS (gratis)" };
+              .then((res) => {
+                notifications.emailClient = { status: "sent", detail: `${res.detail} (${res.provider})` };
               })
               .catch((err) => {
-                notifications.emailClient = { status: "error", detail: "Error EmailJS: " + (err && err.message ? err.message : String(err)) };
+                notifications.emailClient = { status: "error", detail: err && err.message ? err.message : String(err) };
               })
           );
         }
@@ -929,39 +1114,69 @@ export default {
         const failures = [];
         const today = new Date().toISOString().slice(0, 10);
 
-        const emailBase = emailJsBaseReady(settings);
-        const emailTemplate = settings.emailjs_owner_template || settings.emailjs_client_template;
-        if (emailBase && emailTemplate) {
+        const autoProvider = getAutoEmailProvider(env, settings);
+        const canSendEmail = Boolean(autoProvider && (autoProvider !== "emailjs" || settings.emailjs_owner_template || settings.emailjs_client_template));
+        if (canSendEmail) {
           const to = settings.owner_email || env.OWNER_EMAIL || "dueno@barberking.com";
+          const ownerWa = settings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199";
+          const sampleBooking = {
+            code: "BK-TEST",
+            clientName: "Cliente de prueba",
+            clientPhone: ownerWa,
+            clientEmail: to,
+            serviceName: "Crown Fade Signature",
+            barberName: "Mateo Vega",
+            date: today,
+            time: "10:00",
+            duration: 45,
+            price: 25,
+            notes: "Correo de prueba automática"
+          };
+          const emailTemplate = settings.emailjs_owner_template || settings.emailjs_client_template;
           try {
-            await sendEmailJs(settings, emailTemplate, {
-              to_email: to,
-              to_name: settings.owner_name || "Dueño",
-              subject: `Prueba de alertas de ${brand}`,
-              message: `Hola, este es un correo de prueba de ${brand}. Si lo recibes, el envío automático gratis con EmailJS ya funciona.`,
-              brand_name: brand,
-              reminder_type: "test",
-              reminder_subject: `Prueba de alertas de ${brand}`,
-              reminder_message: "Correo de prueba de BarberKing",
-              booking_code: "PRUEBA",
-              client_name: "Cliente de prueba",
-              client_phone: "",
-              client_email: to,
-              service_name: "Servicio de prueba",
-              barber_name: "Equipo",
-              booking_date: formatDateEsLong(today),
-              booking_time: formatTime12("10:00"),
-              duration: "30 min",
-              price: `${settings.currency || env.CURRENCY || "$"}0`,
-              notes: "Prueba",
-              address: settings.address || env.SHOP_ADDRESS || ""
+            const res = await sendAutoEmail({
+              env,
+              settings,
+              to,
+              toName: settings.owner_name || "Dueño",
+              subject: `Prueba automática de ${brand}`,
+              html: buildBookingEmailHtml({
+                brand,
+                title: "Correo automático activo",
+                subtitle: "Tu integración de correo en BarberKing funciona",
+                booking: sampleBooking,
+                recipientRole: "owner",
+                currency: settings.currency || env.CURRENCY || "$",
+                address: settings.address || env.SHOP_ADDRESS || "",
+                ownerWa,
+                customBody: `Hola, este es un correo de prueba de ${brand}. Los correos a clientes y al dueño ya se envían automáticamente al confirmar cada cita.`
+              }),
+              text: `Hola, este es un correo de prueba de ${brand}. El envío automático ya funciona.`,
+              emailJsTemplateId: emailTemplate,
+              emailJsParams: {
+                to_email: to,
+                to_name: settings.owner_name || "Dueño",
+                subject: `Prueba de alertas de ${brand}`,
+                message: `Hola, este es un correo de prueba de ${brand}.`,
+                brand_name: brand,
+                booking_code: "PRUEBA",
+                client_name: "Cliente de prueba",
+                client_phone: "",
+                client_email: to,
+                service_name: "Servicio de prueba",
+                barber_name: "Equipo",
+                booking_date: formatDateEsLong(today),
+                booking_time: formatTime12("10:00"),
+                duration: "30 min",
+                price: `${settings.currency || env.CURRENCY || "$"}0`,
+                notes: "Prueba",
+                address: settings.address || env.SHOP_ADDRESS || ""
+              }
             });
-            tested.push(`correo de prueba enviado a ${to}`);
+            tested.push(`${res.detail} (${res.provider})`);
           } catch (err) {
-            failures.push("EmailJS: " + (err && err.message ? err.message : String(err)));
+            failures.push("Correo: " + (err && err.message ? err.message : String(err)));
           }
-        } else if (parseSettingBool(settings, "emailjs_enabled")) {
-          failures.push("EmailJS está activo pero faltan Public Key, Service ID o Template ID");
         }
 
         if (parseSettingBool(settings, "whatsapp_webhook_enabled") && settings.whatsapp_webhook_url) {

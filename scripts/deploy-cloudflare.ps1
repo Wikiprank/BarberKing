@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Sube la base de datos de BarberKing a Cloudflare D1 y deja wrangler.toml listo.
 
@@ -267,6 +267,15 @@ try {
       Write-Host "Secreto ADMIN_PIN cargado en el Worker." -ForegroundColor Green
     } else {
       Write-Host "No se encontró ADMIN_PIN (-AdminPin o .env). Defínelo con: npx wrangler secret put ADMIN_PIN" -ForegroundColor DarkYellow
+    }
+
+    foreach ($emailKey in @("RESEND_API_KEY", "EMAIL_FROM", "BREVO_API_KEY", "EMAIL_WEBHOOK_URL")) {
+      $emailVal = Get-DotEnvValue -Path (Join-Path $ProjectRoot ".env") -Key $emailKey
+      if (-not [string]::IsNullOrWhiteSpace($emailVal)) {
+        Write-Step "Configurando secreto $emailKey en el Worker"
+        Invoke-Npx -Arguments @("wrangler", "secret", "put", $emailKey, "--config", $ConfigPath) -WorkDir $WranglerTmp -InputText $emailVal | Out-Null
+        Write-Host "Secreto $emailKey cargado en el Worker." -ForegroundColor Green
+      }
     }
   }
 

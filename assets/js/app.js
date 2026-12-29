@@ -876,14 +876,17 @@
         <h3 class="display-h2" style="font-size:2.3rem; margin-bottom:0.5rem;">Reserva <em>confirmada</em></h3>
         <p style="color:var(--text-2); font-weight:300;">
           Tu pase digital <strong class="mono" style="color:var(--gold-bright);">${escapeHtml(booking.code)}</strong> ha sido generado.
-          Gestiona los avisos gratis para el dueño de BarberKing y para ti aquí abajo.
+          ${n.emailClient.status === "sent" ? "Te enviamos una copia automática a tu correo electrónico." : ""}
         </p>
       </div>
 
       <div class="vip-pass">
         <div class="vip-pass-main">
           <div class="vip-kicker">${escapeHtml(CFG.brandName.toUpperCase())} · PASE VIP</div>
-          <div class="vip-code">${escapeHtml(booking.code)}</div>
+          <div class="vip-code-row">
+            <div class="vip-code">${escapeHtml(booking.code)}</div>
+            <button type="button" class="btn btn-glass btn-sm" id="copyCodeBtn">Copiar código</button>
+          </div>
           <div class="vip-grid">
             <div><small>Cliente</small><strong>${escapeHtml(booking.clientName)}</strong></div>
             <div><small>Maestro</small><strong>${escapeHtml(booking.barberName)}</strong></div>
@@ -902,20 +905,11 @@
       <div class="dispatch-grid">
         <div class="dispatch-card">
           <div class="dispatch-top">
-            <strong>${ICONS.wa} WhatsApp Dueño</strong>
-            <span class="badge-status ${mWO.cls}">${mWO.label}</span>
+            <strong>${ICONS.mail} Correo Cliente</strong>
+            <span class="badge-status ${mEC.cls}">${mEC.label}</span>
           </div>
-          <p>${escapeHtml(n.whatsappOwner.detail)} (+${escapeHtml(CFG.owner.whatsapp)})</p>
-          <a href="${waLinks.ownerUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Enviar aviso al Dueño por WhatsApp</a>
-        </div>
-
-        <div class="dispatch-card">
-          <div class="dispatch-top">
-            <strong>${ICONS.wa} WhatsApp Cliente</strong>
-            <span class="badge-status ${mWC.cls}">${mWC.label}</span>
-          </div>
-          <p>${escapeHtml(n.whatsappClient.detail)} (+${escapeHtml(booking.clientPhone)})</p>
-          <a href="${waLinks.clientUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Guardar pase en mi WhatsApp</a>
+          <p>${escapeHtml(n.emailClient.detail)} (${escapeHtml(booking.clientEmail)})</p>
+          ${n.emailClient.status !== "sent" ? `<a href="${clientMailto}" class="btn btn-glass btn-sm">Abrir en mi correo</a>` : ""}
         </div>
 
         <div class="dispatch-card">
@@ -923,32 +917,43 @@
             <strong>${ICONS.mail} Correo Dueño</strong>
             <span class="badge-status ${mEO.cls}">${mEO.label}</span>
           </div>
-          <p>${escapeHtml(n.emailOwner.detail)} (${escapeHtml(CFG.owner.email)})</p>
-          ${n.emailOwner.status !== "sent" ? `<a href="${ownerMailto}" class="btn btn-glass btn-sm">Abrir correo del Dueño</a>` : ""}
+          <p>${escapeHtml(n.emailOwner.detail)}</p>
+          ${n.emailOwner.status !== "sent" ? `<a href="${ownerMailto}" class="btn btn-glass btn-sm">Notificar por correo</a>` : ""}
         </div>
 
         <div class="dispatch-card">
           <div class="dispatch-top">
-            <strong>${ICONS.mail} Correo Cliente</strong>
-            <span class="badge-status ${mEC.cls}">${mEC.label}</span>
+            <strong>${ICONS.wa} WhatsApp Barbería</strong>
+            <span class="badge-status ${mWO.cls}">${mWO.label}</span>
           </div>
-          <p>${escapeHtml(n.emailClient.detail)} (${escapeHtml(booking.clientEmail)})</p>
-          ${n.emailClient.status !== "sent" ? `<a href="${clientMailto}" class="btn btn-glass btn-sm">Abrir correo del Cliente</a>` : ""}
+          <p>Envía tu confirmación directo al WhatsApp del salón.</p>
+          <a href="${waLinks.ownerUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Confirmar por WhatsApp</a>
+        </div>
+
+        <div class="dispatch-card">
+          <div class="dispatch-top">
+            <strong>${ICONS.wa} Tu Pase en WhatsApp</strong>
+            <span class="badge-status ${mWC.cls}">${mWC.label}</span>
+          </div>
+          <p>Guarda los datos de tu cita en tu propio chat.</p>
+          <a href="${waLinks.clientUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Guardar en mi WhatsApp</a>
         </div>
       </div>
-
-      <p class="settings-note" style="margin-top:1rem; text-align:center;">
-        WhatsApp gratis: se abre con el mensaje ya escrito; solo pulsa <strong>Enviar</strong>.
-        Para avisos automáticos sin tocar nada, activa el correo gratis con EmailJS en Ajustes.
-      </p>
 
       <div class="ticket-actions">
         <button type="button" class="btn btn-gold" id="downloadIcsBtn">${ICONS.cal} Guardar en calendario</button>
         <button type="button" class="btn btn-glass" id="newBookingBtn">Hacer otra reserva</button>
-        <a href="${getAdminHref()}" class="btn btn-outline-gold">Panel del Dueño</a>
       </div>
     `;
 
+    $("#copyCodeBtn")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(booking.code);
+        showToast(`Código ${booking.code} copiado.`);
+      } catch (_) {
+        showToast(`Tu código es ${booking.code}`);
+      }
+    });
     $("#downloadIcsBtn").addEventListener("click", () => downloadICS(booking));
     $("#newBookingBtn").addEventListener("click", () => {
       $("#bookingForm").reset();
