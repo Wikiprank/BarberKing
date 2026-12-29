@@ -75,37 +75,49 @@ function mapBookingRow(row) {
 
 function buildBookingMessageTexts(booking, env, settings = {}) {
   const brand = settings.brand_name || env.BRAND_NAME || "BarberKing";
+  const subtitle = settings.brand_subtitle || "Escobar";
   const currency = settings.currency || env.CURRENCY || "$";
   const address = settings.address || env.SHOP_ADDRESS || "";
+  const city = settings.city || env.SHOP_CITY || "";
   const ownerWa = cleanDigits(settings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199");
+  const brandLine = subtitle ? `*${brand.toUpperCase()} · ${String(subtitle).toUpperCase()}*` : `*${brand.toUpperCase()}*`;
+  const fullDate = formatDateEsFull(booking.date);
+  const time12 = formatTime12(booking.time);
+  const fullAddress = [address, city].filter(Boolean).join(", ");
 
   const ownerMsg = [
-    `*NUEVA CITA — ${brand.toUpperCase()}*`,
+    `💈 ${brandLine}`,
+    `🔔 *NUEVA CITA AGENDADA*`,
     ``,
-    `Código: *${booking.code}*`,
-    `Cliente: *${booking.clientName}*`,
-    `WhatsApp: +${booking.clientPhone}`,
-    `Correo: ${booking.clientEmail}`,
+    `🎟️ Código: *${booking.code}*`,
+    `👤 Cliente: *${booking.clientName}*`,
+    `📱 WhatsApp: +${booking.clientPhone}`,
+    `✉️ Correo: ${booking.clientEmail}`,
     ``,
-    `Servicio: *${booking.serviceName}* (${booking.duration} min)`,
-    `Maestro: ${booking.barberName}`,
-    `Fecha: *${booking.date}*`,
-    `Hora: *${booking.time}*`,
-    `Total: *${currency}${booking.price}*`,
-    booking.notes ? `Notas: ${booking.notes}` : null
+    `✂️ Servicio: *${booking.serviceName}* (${booking.duration} min)`,
+    `💈 Maestro: ${booking.barberName}`,
+    `📅 Fecha: *${fullDate}*`,
+    `⏰ Hora: *${time12}*`,
+    `💰 Total: *${currency}${booking.price}*`,
+    booking.notes ? `📝 Notas: ${booking.notes}` : null
   ].filter((line) => line !== null).join("\n");
 
   const clientMsg = [
-    `*Tu cita está confirmada en ${brand}*`,
+    `💈 ${brandLine}`,
+    `✅ *¡Tu cita está confirmada!*`,
     ``,
-    `Hola *${booking.clientName}*, tu pase VIP:`,
+    `Hola *${booking.clientName}*, este es tu pase VIP:`,
     ``,
-    `Código: *${booking.code}*`,
-    `Servicio: *${booking.serviceName}* (${booking.duration} min)`,
-    `Maestro: ${booking.barberName}`,
-    `Fecha: *${booking.date}* · Hora: *${booking.time}*`,
-    `Total: *${currency}${booking.price}*`,
-    address ? `Dirección: ${address}` : null
+    `🎟️ Código: *${booking.code}*`,
+    `✂️ Servicio: *${booking.serviceName}* (${booking.duration} min)`,
+    `💈 Maestro: ${booking.barberName}`,
+    `📅 Fecha: *${fullDate}*`,
+    `⏰ Hora: *${time12}*`,
+    `💰 Total: *${currency}${booking.price}*`,
+    fullAddress ? `📍 Dirección: ${fullAddress}` : null,
+    booking.notes ? `📝 Notas: ${booking.notes}` : null,
+    ``,
+    `Muestra tu código al llegar. ¡Te esperamos!`
   ].filter((line) => line !== null).join("\n");
 
   return { brand, currency, address, ownerWa, ownerMsg, clientMsg };
@@ -434,6 +446,12 @@ function formatDateEsLong(dateStr) {
   if (!y || !m || !d) return String(dateStr || "");
   const dt = new Date(Date.UTC(y, m - 1, d, 12));
   return `${ES_WEEKDAYS[dt.getUTCDay()]} ${d} de ${ES_MONTHS[m - 1]}`;
+}
+
+function formatDateEsFull(dateStr) {
+  const [y] = String(dateStr || "").split("-").map(Number);
+  const long = formatDateEsLong(dateStr);
+  return y ? `${long} de ${y}` : long;
 }
 
 function formatTime12(hhmm) {

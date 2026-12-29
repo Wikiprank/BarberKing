@@ -81,20 +81,29 @@ if (!function_exists('bk_route_create_booking')) {
         $brand   = bk_env('BRAND_NAME', 'BarberKing');
         $curr    = bk_env('CURRENCY', '$');
 
-        $ownerMsg = "*NUEVA CITA - " . strtoupper($brand) . "*\n"
-            . "Código: *{$code}*\n"
-            . "Cliente: *{$booking['clientName']}*\n"
-            . "WhatsApp: +{$clientPhone}\n"
-            . "Servicio: *{$booking['serviceName']}*\n"
-            . "Fecha: *{$date}* · Hora: *{$time}*\n"
-            . "Total: *{$curr}{$price}*";
+        $brandLine = '*' . strtoupper($brand) . ' · ESCOBAR*';
+        $ownerMsg = "💈 {$brandLine}\n"
+            . "🔔 *NUEVA CITA AGENDADA*\n\n"
+            . "🎟️ Código: *{$code}*\n"
+            . "👤 Cliente: *{$booking['clientName']}*\n"
+            . "📱 WhatsApp: +{$clientPhone}\n"
+            . "✉️ Correo: {$booking['clientEmail']}\n\n"
+            . "✂️ Servicio: *{$booking['serviceName']}* ({$booking['duration']} min)\n"
+            . "💈 Maestro: {$booking['barberName']}\n"
+            . "📅 Fecha: *{$date}*\n"
+            . "⏰ Hora: *{$time}*\n"
+            . "💰 Total: *{$curr}{$price}*";
 
-        $clientMsg = "*Tu cita está confirmada en {$brand}*\n"
-            . "Código: *{$code}*\n"
-            . "Servicio: *{$booking['serviceName']}*\n"
-            . "Maestro: {$booking['barberName']}\n"
-            . "Fecha: *{$date}* · Hora: *{$time}*\n"
-            . "Total: *{$curr}{$price}*";
+        $clientMsg = "💈 {$brandLine}\n"
+            . "✅ *¡Tu cita está confirmada!*\n\n"
+            . "Hola *{$booking['clientName']}*, este es tu pase VIP:\n\n"
+            . "🎟️ Código: *{$code}*\n"
+            . "✂️ Servicio: *{$booking['serviceName']}* ({$booking['duration']} min)\n"
+            . "💈 Maestro: {$booking['barberName']}\n"
+            . "📅 Fecha: *{$date}*\n"
+            . "⏰ Hora: *{$time}*\n"
+            . "💰 Total: *{$curr}{$price}*\n\n"
+            . "Muestra tu código al llegar. ¡Te esperamos!";
 
         bk_json([
             'booking' => $booking,

@@ -644,40 +644,47 @@
   function buildWhatsAppMessages(booking) {
     const niceDate = formatDateES(booking.date);
     const niceTime = formatTime12(booking.time);
+    const brandLine = `*${CFG.brandName.toUpperCase()}${CFG.brandSubtitle ? " · " + String(CFG.brandSubtitle).toUpperCase() : ""}*`;
+    const fullAddress = [CFG.address, CFG.city].filter(Boolean).join(", ");
 
     const ownerMsg = [
-      `*NUEVA CITA — ${CFG.brandName.toUpperCase()}*`,
+      `💈 ${brandLine}`,
+      `🔔 *NUEVA CITA AGENDADA*`,
       ``,
-      `Código: *${booking.code}*`,
-      `Cliente: *${booking.clientName}*`,
-      `WhatsApp: +${booking.clientPhone}`,
-      `Correo: ${booking.clientEmail}`,
+      `🎟️ Código: *${booking.code}*`,
+      `👤 Cliente: *${booking.clientName}*`,
+      `📱 WhatsApp: +${booking.clientPhone}`,
+      `✉️ Correo: ${booking.clientEmail}`,
       ``,
-      `Servicio: *${booking.serviceName}* (${booking.duration} min)`,
-      `Maestro: ${booking.barberName}`,
-      `Fecha: *${niceDate}*`,
-      `Hora: *${niceTime}*`,
-      `Total: *${formatMoney(booking.price)}*`,
-      booking.notes ? `Notas: ${booking.notes}` : null
+      `✂️ Servicio: *${booking.serviceName}* (${booking.duration} min)`,
+      `💈 Maestro: ${booking.barberName}`,
+      `📅 Fecha: *${niceDate}*`,
+      `⏰ Hora: *${niceTime}*`,
+      `💰 Total: *${formatMoney(booking.price)}*`,
+      booking.notes ? `📝 Notas: ${booking.notes}` : null
     ]
       .filter((x) => x !== null)
       .join("\n");
 
     const clientMsg = [
-      `*Tu cita está confirmada en ${CFG.brandName}*`,
+      `💈 ${brandLine}`,
+      `✅ *¡Tu cita está confirmada!*`,
       ``,
       `Hola *${booking.clientName}*, este es tu pase VIP:`,
       ``,
-      `Código: *${booking.code}*`,
-      `Servicio: *${booking.serviceName}* (${booking.duration} min)`,
-      `Maestro: ${booking.barberName}`,
-      `Fecha: *${niceDate}*`,
-      `Hora: *${niceTime}*`,
-      `Total estimado: *${formatMoney(booking.price)}*`,
-      `Dirección: ${CFG.address}, ${CFG.city}`,
+      `🎟️ Código: *${booking.code}*`,
+      `✂️ Servicio: *${booking.serviceName}* (${booking.duration} min)`,
+      `💈 Maestro: ${booking.barberName}`,
+      `📅 Fecha: *${niceDate}*`,
+      `⏰ Hora: *${niceTime}*`,
+      `💰 Total: *${formatMoney(booking.price)}*`,
+      fullAddress ? `📍 Dirección: ${fullAddress}` : null,
+      booking.notes ? `📝 Notas: ${booking.notes}` : null,
       ``,
-      `Si deseas reprogramar, responde a este mensaje. ¡Te esperamos!`
-    ].join("\n");
+      `Muestra tu código al llegar. ¡Te esperamos!`
+    ]
+      .filter((x) => x !== null)
+      .join("\n");
 
     return {
       ownerMsg,
