@@ -152,6 +152,16 @@
     if (settings.tagline) CFG.tagline = settings.tagline;
     if (settings.address) CFG.address = settings.address;
     if (settings.city) CFG.city = settings.city;
+    if (settings.map_lat !== undefined || settings.map_lng !== undefined) {
+      const lat = Number(settings.map_lat);
+      const lng = Number(settings.map_lng);
+      const hasCoords =
+        String(settings.map_lat ?? "").trim() !== "" &&
+        String(settings.map_lng ?? "").trim() !== "" &&
+        Number.isFinite(lat) && Number.isFinite(lng) &&
+        lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+      if (hasCoords) CFG.location = { lat, lng };
+    }
     if (settings.hours_label) CFG.hoursLabel = settings.hours_label;
     if (settings.currency) CFG.currency = settings.currency;
     if (settings.currency_code) CFG.currencyCode = settings.currency_code;
@@ -307,7 +317,7 @@
     setText("#footerAddress", `${CFG.address} · ${CFG.city}`);
     setText("#footerHours", CFG.hoursLabel);
     setText("#dockHours", CFG.hoursLabel.replace("AM – ", "").replace("PM", "PM"));
-    setText("#dockLocation", CFG.city === "Tu Ciudad" ? "Distrito Diseño" : CFG.city);
+    setText("#dockLocation", CFG.city === "Tu Ciudad" ? "Barquisimeto" : CFG.city);
     setText("#headerHoursLabel", CFG.hoursLabel);
     setText("#footerPhone", `WhatsApp: ${CFG.owner.displayPhone || "+" + CFG.owner.whatsapp}`);
     setText("#footerEmail", CFG.owner.email);
@@ -325,6 +335,23 @@
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   }
 
+  // Coordenadas reales del local (D1: map_lat / map_lng; respaldo: config.js)
+  function getLocationCoords() {
+    const loc = CFG.location || {};
+    if (loc.lat === null || loc.lat === undefined || loc.lng === null || loc.lng === undefined) return null;
+    if (String(loc.lat).trim() === "" || String(loc.lng).trim() === "") return null;
+    const lat = Number(loc.lat);
+    const lng = Number(loc.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { lat, lng };
+  }
+
+  function buildMapsUrl(query) {
+    if (!query) return "";
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  }
+
   function hydrateLocation() {
     const setText = (sel, val) => { const el = $(sel); if (el) el.textContent = val; };
     const address = String(CFG.address || "").trim();
@@ -332,22 +359,24 @@
     const fullAddress = city && !address.toLowerCase().includes(city.toLowerCase())
       ? [address, city].filter(Boolean).join(", ")
       : address;
+    const coords = getLocationCoords();
+    const mapQuery = coords ? `${coords.lat},${coords.lng}` : fullAddress;
     const waMessage = `Hola ${CFG.brandName} 👋 Quiero información sobre sus servicios y disponibilidad.`;
     const waLink = buildWhatsAppLink(waMessage);
 
-    setText("#locationAddress", address || "—");
-    setText("#locationCity", city || "—");
-    setText("#locationMapCity", city || "—");
-    setText("#locationHoursLabel", CFG.hoursLabel || "—");
-    setText("#locationPhone", CFG.owner.displayPhone || (CFG.owner.whatsapp ? `+${CFG.owner.whatsapp}` : "—"));
+    setText("#locationAddress", address || "-");
+    setText("#locationCity", city || "-");
+    setText("#locationMapCity", city || "-");
+    setText("#locationHoursLabel", CFG.hoursLabel || "-");
+    setText("#locationPhone", CFG.owner.displayPhone || (CFG.owner.whatsapp ? `+${CFG.owner.whatsapp}` : "-"));
 
     $$("#locationWaBtn, #ctaWaBtn, #floatingWaBtn").forEach((link) => {
       if (waLink) link.href = waLink;
     });
 
     const mapsBtn = $("#locationMapsBtn");
-    if (mapsBtn && fullAddress) {
-      mapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
+    if (mapsBtn && mapQuery) {
+      mapsBtn.href = buildMapsUrl(mapQuery);
     }
 
     renderLocationHours();
@@ -740,6 +769,8 @@
     const niceTime = formatTime12(booking.time);
     const brandLine = `*${CFG.brandName.toUpperCase()}${CFG.brandSubtitle ? " · " + String(CFG.brandSubtitle).toUpperCase() : ""}*`;
     const fullAddress = [CFG.address, CFG.city].filter(Boolean).join(", ");
+    const coords = getLocationCoords();
+    const mapUrl = buildMapsUrl(coords ? `${coords.lat},${coords.lng}` : fullAddress);
 
     const ownerMsg = [
       `💈 ${brandLine}`,
@@ -773,6 +804,7 @@
       `⏰ Hora: *${niceTime}*`,
       `💰 Total: *${formatMoney(booking.price)}*`,
       fullAddress ? `📍 Dirección: ${fullAddress}` : null,
+      mapUrl ? `🗺️ Cómo llegar: ${mapUrl}` : null,
       booking.notes ? `📝 Notas: ${booking.notes}` : null,
       ``,
       `Muestra tu código al llegar. ¡Te esperamos!`

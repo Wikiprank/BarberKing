@@ -23,7 +23,7 @@ $adminHref = 'admin.php';
             </span>
           </a>
           <p id="footerTagline"><?= h($bkConfig['tagline'] ?? 'Alta Barbería Futurista & Precisión Real') ?>.</p>
-          <p id="footerAddress" class="footer-muted"><?= h($bkConfig['address'] ?? 'Av. Principal 402, Distrito Diseño, Nivel 2') ?></p>
+          <p id="footerAddress" class="footer-muted"><?= h($bkConfig['address'] ?? 'Urbanización La Carucieña, Av. 2, Sector 2, esquina Calle 7') ?></p>
         </div>
 
         <div>
@@ -48,7 +48,7 @@ $adminHref = 'admin.php';
             <li><?= bk_icon('clock', 15) ?> <span id="footerHours"><?= h($bkConfig['hoursLabel'] ?? 'Mar – Dom · 10:00 AM – 9:00 PM') ?></span></li>
             <li><?= bk_icon('whatsapp', 15) ?> <span id="footerPhone">WhatsApp: <?= h($bkConfig['ownerPhone'] ?? '+1 (809) 555-0199') ?></span></li>
             <li><?= bk_icon('mail', 15) ?> <span id="footerEmail"><?= h($bkConfig['ownerEmail'] ?? 'dueno@barberking.com') ?></span></li>
-            <li><?= bk_icon('pin', 15) ?> <span id="footerCity"><?= h($bkConfig['city'] ?? 'Distrito Diseño') ?></span></li>
+            <li><?= bk_icon('pin', 15) ?> <span id="footerCity"><?= h($bkConfig['city'] ?? 'Barquisimeto') ?></span></li>
           </ul>
         </div>
       </div>

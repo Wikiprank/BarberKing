@@ -8,8 +8,10 @@
 INSERT OR IGNORE INTO settings (key, value) VALUES
   ('brand_name', 'BarberKing'),
   ('tagline', 'Alta Barbería Futurista & Precisión Real'),
-  ('address', 'Av. Principal 402, Distrito Diseño, Nivel 2'),
-  ('city', 'Distrito Diseño'),
+  ('address', 'Urbanización La Carucieña, Av. 2, Sector 2, esquina Calle 7'),
+  ('city', 'Barquisimeto'),
+  ('map_lat', '10.033776'),
+  ('map_lng', '-69.360216'),
   ('hours_label', 'Mar – Dom · 10:00 AM – 9:00 PM'),
   ('currency', '$'),
   ('currency_code', 'USD'),

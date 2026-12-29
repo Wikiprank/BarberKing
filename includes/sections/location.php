@@ -5,13 +5,16 @@
  */
 $brandName    = $bkConfig['brandName'] ?? 'BarberKing';
 $brandSub     = $bkConfig['brandSubtitle'] ?? 'Escobar';
-$bkAddress    = $bkConfig['address'] ?? 'Av. Principal 402, Distrito Diseño, Nivel 2';
-$bkCity       = $bkConfig['city'] ?? 'Distrito Diseño';
+$bkAddress    = $bkConfig['address'] ?? 'Urbanización La Carucieña, Av. 2, Sector 2, esquina Calle 7';
+$bkCity       = $bkConfig['city'] ?? 'Barquisimeto';
 $bkHours      = $bkConfig['hoursLabel'] ?? 'Mar – Dom · 10:00 AM – 9:00 PM';
 $bkPhone      = $bkConfig['ownerPhone'] ?? '+1 (809) 555-0199';
 $bkWaDigits   = bk_digits($bkConfig['ownerWhatsapp'] ?? '18095550199');
 $bkFullAddress = $bkCity !== '' && stripos($bkAddress, $bkCity) === false ? $bkAddress . ', ' . $bkCity : $bkAddress;
-$bkMapsUrl    = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($bkFullAddress);
+$bkMapLat     = (float) ($bkConfig['mapLat'] ?? 10.033776);
+$bkMapLng     = (float) ($bkConfig['mapLng'] ?? -69.360216);
+$bkMapsQuery  = ($bkMapLat !== 0.0 || $bkMapLng !== 0.0) ? $bkMapLat . ',' . $bkMapLng : $bkFullAddress;
+$bkMapsUrl    = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode((string) $bkMapsQuery);
 $bkWaUrl      = 'https://wa.me/' . $bkWaDigits . '?text=' . rawurlencode('Hola ' . $brandName . ' 👋 Quiero información sobre sus servicios y disponibilidad.');
 $bkWeekRows   = [
     ['day' => 1, 'label' => 'Lunes',     'closed' => true],

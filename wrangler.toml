@@ -20,7 +20,10 @@ database_id = "888f0823-d1e5-40e2-bd72-009f33c6f438"
 
 [vars]
 BRAND_NAME = "BarberKing"
-SHOP_ADDRESS = "Av. Principal 402, Distrito Diseño, Nivel 2"
+SHOP_ADDRESS = "Urbanización La Carucieña, Av. 2, Sector 2, esquina Calle 7"
+SHOP_CITY = "Barquisimeto"
+MAP_LAT = "10.033776"
+MAP_LNG = "-69.360216"
 CURRENCY = "$"
 OWNER_WHATSAPP = "18095550199"
 OWNER_EMAIL = "dueno@barberking.com"

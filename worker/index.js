@@ -84,6 +84,15 @@ function buildBookingMessageTexts(booking, env, settings = {}) {
   const fullDate = formatDateEsFull(booking.date);
   const time12 = formatTime12(booking.time);
   const fullAddress = [address, city].filter(Boolean).join(", ");
+  const rawLat = settings.map_lat ?? env.MAP_LAT ?? "";
+  const rawLng = settings.map_lng ?? env.MAP_LNG ?? "";
+  const hasCoords = String(rawLat).trim() !== "" && String(rawLng).trim() !== "" &&
+    Number.isFinite(Number(rawLat)) && Number.isFinite(Number(rawLng));
+  const mapUrl = hasCoords
+    ? `https://www.google.com/maps/search/?api=1&query=${Number(rawLat)},${Number(rawLng)}`
+    : fullAddress
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`
+      : "";
 
   const ownerMsg = [
     `💈 ${brandLine}`,
@@ -115,6 +124,7 @@ function buildBookingMessageTexts(booking, env, settings = {}) {
     `⏰ Hora: *${time12}*`,
     `💰 Total: *${currency}${booking.price}*`,
     fullAddress ? `📍 Dirección: ${fullAddress}` : null,
+    mapUrl ? `🗺️ Cómo llegar: ${mapUrl}` : null,
     booking.notes ? `📝 Notas: ${booking.notes}` : null,
     ``,
     `Muestra tu código al llegar. ¡Te esperamos!`
@@ -132,7 +142,7 @@ function buildWhatsAppLinks(booking, env, settings = {}) {
 }
 
 const PUBLIC_SETTING_KEYS = new Set([
-  "brand_name", "tagline", "address", "city", "hours_label", "currency", "currency_code",
+  "brand_name", "tagline", "address", "city", "map_lat", "map_lng", "hours_label", "currency", "currency_code",
   "owner_name", "owner_whatsapp", "owner_email", "open_hour", "close_hour",
   "slot_interval_minutes", "closed_days_json"
 ]);

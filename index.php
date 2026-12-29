@@ -37,6 +37,13 @@ $schema = [
         'ratingValue' => '4.9',
         'reviewCount' => '2400',
     ],
+    'geo' => [
+        '@type'     => 'GeoCoordinates',
+        'latitude'  => (float) ($bkConfig['mapLat'] ?? 10.033776),
+        'longitude' => (float) ($bkConfig['mapLng'] ?? -69.360216),
+    ],
+    'hasMap' => 'https://www.google.com/maps/search/?api=1&query='
+        . rawurlencode(($bkConfig['mapLat'] ?? '10.033776') . ',' . ($bkConfig['mapLng'] ?? '-69.360216')),
 ];
 $faqSchema = [
     '@context'   => 'https://schema.org',

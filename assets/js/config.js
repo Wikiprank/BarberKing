@@ -14,8 +14,10 @@ window.BARBER_CONFIG = {
   brandAccent: "KING",
   brandSubtitle: "ESCOBAR",
   tagline: "Alta Barbería Futurista & Precisión Real",
-  address: "Av. Principal 402, Distrito Diseño, Nivel 2",
-  city: "Tu Ciudad",
+  address: "Urbanización La Carucieña, Av. 2, Sector 2, esquina Calle 7",
+  city: "Barquisimeto",
+  // Coordenadas exactas del local (se usan para Google Maps y datos SEO)
+  location: { lat: 10.033776, lng: -69.360216 },
   hoursLabel: "Mar – Dom · 10:00 AM – 9:00 PM",
   currency: "$",
   currencyCode: "USD",

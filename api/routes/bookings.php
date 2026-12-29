@@ -80,6 +80,15 @@ if (!function_exists('bk_route_create_booking')) {
         $ownerWa = bk_digits(bk_env('OWNER_WHATSAPP', '18095550199'));
         $brand   = bk_env('BRAND_NAME', 'BarberKing');
         $curr    = bk_env('CURRENCY', '$');
+        $address = trim((string) bk_env('SHOP_ADDRESS', 'Urbanización La Carucieña, Av. 2, Sector 2, esquina Calle 7'));
+        $city    = trim((string) bk_env('SHOP_CITY', 'Barquisimeto'));
+        $fullAddress = implode(', ', array_filter([$address, $city]));
+        $mapLat  = trim((string) bk_env('MAP_LAT', '10.033776'));
+        $mapLng  = trim((string) bk_env('MAP_LNG', '-69.360216'));
+        $mapUrl  = (is_numeric($mapLat) && is_numeric($mapLng))
+            ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($mapLat . ',' . $mapLng)
+            : ($fullAddress !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($fullAddress) : '');
+        $notes   = trim((string) ($booking['notes'] ?? ''));
 
         $brandLine = '*' . strtoupper($brand) . ' · ESCOBAR*';
         $ownerMsg = "💈 {$brandLine}\n"
@@ -102,8 +111,11 @@ if (!function_exists('bk_route_create_booking')) {
             . "💈 Maestro: {$booking['barberName']}\n"
             . "📅 Fecha: *{$date}*\n"
             . "⏰ Hora: *{$time}*\n"
-            . "💰 Total: *{$curr}{$price}*\n\n"
-            . "Muestra tu código al llegar. ¡Te esperamos!";
+            . "💰 Total: *{$curr}{$price}*\n"
+            . ($fullAddress !== '' ? "📍 Dirección: {$fullAddress}\n" : '')
+            . ($mapUrl !== '' ? "🗺️ Cómo llegar: {$mapUrl}\n" : '')
+            . ($notes !== '' ? "📝 Notas: {$notes}\n" : '')
+            . "\nMuestra tu código al llegar. ¡Te esperamos!";
 
         bk_json([
             'booking' => $booking,

@@ -46,6 +46,8 @@
       if (saved) {
         if (saved.brandName) base.brandName = saved.brandName;
         if (saved.address) base.address = saved.address;
+        if (saved.city) base.city = saved.city;
+        if (saved.location) base.location = { ...(base.location || {}), ...saved.location };
         if (saved.owner) base.owner = { ...base.owner, ...saved.owner };
         if (saved.emailjs) base.emailjs = { ...base.emailjs, ...saved.emailjs };
         if (saved.whatsappWebhook) base.whatsappWebhook = { ...base.whatsappWebhook, ...saved.whatsappWebhook };
@@ -576,6 +578,9 @@
   function hydrateSettingsForm() {
     $("#setBrandName").value = CFG.brandName || "";
     $("#setAddress").value = CFG.address || "";
+    if ($("#setCity")) $("#setCity").value = CFG.city || "";
+    if ($("#setMapLat")) $("#setMapLat").value = CFG.location?.lat ?? "";
+    if ($("#setMapLng")) $("#setMapLng").value = CFG.location?.lng ?? "";
     $("#setOwnerName").value = CFG.owner?.name || "";
     $("#setOwnerWA").value = CFG.owner?.whatsapp || "";
     $("#setOwnerEmail").value = CFG.owner?.email || "";
@@ -600,9 +605,19 @@
     const wa = cleanDigits($("#setOwnerWA").value) || window.BARBER_CONFIG.owner.whatsapp;
     const tzRaw = $("#setRemTzHours").value.trim();
     const tzMinutes = tzRaw === "" ? -240 : clampInt(Number(tzRaw) * 60, -720, 840, -240);
+    const latRaw = $("#setMapLat")?.value.trim() ?? "";
+    const lngRaw = $("#setMapLng")?.value.trim() ?? "";
+    const latNum = latRaw === "" ? NaN : Number(latRaw);
+    const lngNum = lngRaw === "" ? NaN : Number(lngRaw);
+    const fallbackLoc = window.BARBER_CONFIG.location || { lat: 10.033776, lng: -69.360216 };
     return {
       brandName: $("#setBrandName").value.trim() || window.BARBER_CONFIG.brandName,
       address: $("#setAddress").value.trim() || window.BARBER_CONFIG.address,
+      city: $("#setCity")?.value.trim() || window.BARBER_CONFIG.city,
+      location: {
+        lat: Number.isFinite(latNum) && latNum >= -90 && latNum <= 90 ? latNum : fallbackLoc.lat,
+        lng: Number.isFinite(lngNum) && lngNum >= -180 && lngNum <= 180 ? lngNum : fallbackLoc.lng
+      },
       owner: {
         name: $("#setOwnerName").value.trim() || window.BARBER_CONFIG.owner.name,
         whatsapp: wa,
@@ -636,6 +651,9 @@
     return {
       brand_name: s.brandName,
       address: s.address,
+      city: s.city,
+      map_lat: s.location?.lat != null ? String(s.location.lat) : "",
+      map_lng: s.location?.lng != null ? String(s.location.lng) : "",
       owner_name: s.owner.name,
       owner_whatsapp: s.owner.whatsapp,
       owner_email: s.owner.email,
@@ -661,6 +679,9 @@
     const on = (v) => v === "1" || v === "true" || v === true;
     if (remote.brand_name) $("#setBrandName").value = remote.brand_name;
     if (remote.address) $("#setAddress").value = remote.address;
+    if (remote.city !== undefined && $("#setCity")) $("#setCity").value = remote.city;
+    if (remote.map_lat !== undefined && $("#setMapLat")) $("#setMapLat").value = remote.map_lat;
+    if (remote.map_lng !== undefined && $("#setMapLng")) $("#setMapLng").value = remote.map_lng;
     if (remote.owner_name) $("#setOwnerName").value = remote.owner_name;
     if (remote.owner_whatsapp) $("#setOwnerWA").value = remote.owner_whatsapp;
     if (remote.owner_email) $("#setOwnerEmail").value = remote.owner_email;
