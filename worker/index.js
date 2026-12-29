@@ -219,11 +219,29 @@ function buildBookingEmailHtml({ brand, title, subtitle, booking, recipientRole,
 </html>`;
 }
 
+function resendSenderAddress(env) {
+  const raw = String(env.EMAIL_FROM || "").trim();
+  if (!raw) return "";
+  const match = raw.match(/<([^>]+)>/);
+  return (match ? match[1] : raw).trim();
+}
+
+// Resend solo puede enviar a cualquier destinatario si el remitente es de un dominio verificado.
+function resendHasVerifiedDomain(env) {
+  const sender = resendSenderAddress(env);
+  return Boolean(env.RESEND_API_KEY && sender && !/@resend\.dev$/i.test(sender));
+}
+
 function getAutoEmailProvider(env, settings = {}) {
-  if (env.RESEND_API_KEY) return "resend";
-  if (env.BREVO_API_KEY) return "brevo";
+  // 1) Resend con dominio verificado (EMAIL_FROM de un dominio propio).
+  if (resendHasVerifiedDomain(env)) return "resend";
+  // 2) Gmail gratis con Google Apps Script (EMAIL_WEBHOOK_URL) o Brevo.
   if (env.EMAIL_WEBHOOK_URL || settings.email_webhook_url) return "webhook";
+  if (env.BREVO_API_KEY) return "brevo";
+  // 3) EmailJS configurado en el panel.
   if (emailJsBaseReady(settings)) return "emailjs";
+  // 4) Último recurso: Resend en modo prueba (onboarding@resend.dev solo envía al correo dueño).
+  if (env.RESEND_API_KEY) return "resend";
   return null;
 }
 
@@ -233,7 +251,7 @@ async function sendAutoEmail({ env, settings = {}, to, toName, subject, html, te
   const provider = getAutoEmailProvider(env, settings);
 
   if (!provider) {
-    throw new Error("Falta configurar RESEND_API_KEY, BREVO_API_KEY o EMAIL_WEBHOOK_URL");
+    throw new Error("Falta configurar EMAIL_WEBHOOK_URL (Gmail gratis con Apps Script), EMAILJS o un dominio verificado en RESEND");
   }
 
   if (provider === "resend") {
@@ -255,7 +273,10 @@ async function sendAutoEmail({ env, settings = {}, to, toName, subject, html, te
     });
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
-      throw new Error(`Resend HTTP ${res.status}${errText ? ": " + errText.slice(0, 140) : ""}`);
+      const testingHint = resendHasVerifiedDomain(env)
+        ? ""
+        : " (Resend en modo prueba solo envía al correo dueño: usa Gmail/Apps Script o verifica un dominio y define EMAIL_FROM)";
+      throw new Error(`Resend HTTP ${res.status}${errText ? ": " + errText.slice(0, 140) : ""}${testingHint}`);
     }
     return { provider: "Resend", detail: `Enviado automáticamente a ${to}` };
   }
@@ -288,11 +309,19 @@ async function sendAutoEmail({ env, settings = {}, to, toName, subject, html, te
     const res = await fetch(hookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ to, toName, subject, html, text, brand })
+      body: JSON.stringify({ to, toName, subject, html, text, brand, token: env.EMAIL_WEBHOOK_TOKEN || "" })
     });
+    const raw = await res.text().catch(() => "");
+    let payload = null;
+    try { payload = JSON.parse(raw); } catch (_) {}
     if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      throw new Error(`Email Webhook HTTP ${res.status}${errText ? ": " + errText.slice(0, 140) : ""}`);
+      throw new Error(`Gmail/Webhook HTTP ${res.status}${raw ? ": " + raw.slice(0, 140) : ""}`);
+    }
+    if (payload && payload.ok === false) {
+      throw new Error(`Gmail/Webhook: ${String(payload.error || "Error desconocido").slice(0, 160)}`);
+    }
+    if (!payload && /<html/i.test(raw)) {
+      throw new Error("Gmail/Webhook: Google devolvió una página de inicio de sesión. Vuelve a implementar la app con acceso «Cualquier usuario».");
     }
     return { provider: "Gmail/Webhook", detail: `Enviado automáticamente a ${to}` };
   }
@@ -564,7 +593,7 @@ async function processReminders(env) {
     if (!autoEmailReady && !webhookReady) {
       if (rem.status !== "ready") {
         await env.DB.prepare("UPDATE reminders SET status = 'ready', detail = ? WHERE id = ?")
-          .bind("Sin canal automático configurado. Envíalo gratis por WhatsApp desde el panel o activa Resend/Brevo/EmailJS.", rem.id).run();
+          .bind("Sin canal automático configurado. Envíalo gratis por WhatsApp desde el panel o activa Gmail gratis (Apps Script) o EmailJS.", rem.id).run();
       }
       summary.ready++;
       continue;
@@ -784,7 +813,7 @@ export default {
         const autoEmailProvider = getAutoEmailProvider(env, bookingSettings);
         const emailOwnerReady = Boolean(autoEmailProvider && (autoEmailProvider !== "emailjs" || bookingSettings.emailjs_owner_template));
         const emailClientReady = Boolean(autoEmailProvider && (autoEmailProvider !== "emailjs" || bookingSettings.emailjs_client_template));
-        const notConfiguredHint = "Activa RESEND_API_KEY, BREVO_API_KEY o EMAIL_WEBHOOK_URL";
+        const notConfiguredHint = "Configura Gmail gratis (Apps Script), EmailJS o un dominio verificado en Resend";
         const emailOwnerDetail = emailOwnerReady ? "Enviando correo automático…" : notConfiguredHint;
         const emailClientDetail = emailClientReady ? "Enviando correo automático…" : notConfiguredHint;
 
@@ -1226,7 +1255,7 @@ export default {
           return json(
             {
               ok: true,
-              message: "No hay canal automático activo. Lo gratis: envía por WhatsApp desde Recordatorios con un clic y activa EmailJS (gratis) en Ajustes para correos automáticos."
+              message: "No hay canal automático activo. Lo gratis: envía por WhatsApp desde Recordatorios con un clic y activa Gmail gratis (Apps Script, ver README) o EmailJS en Ajustes para correos automáticos. Resend solo envía a cualquier correo con un dominio propio verificado."
             },
             200,
             env
