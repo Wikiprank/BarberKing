@@ -30,6 +30,15 @@
 
                 <div class="field-label-row">
                   <span class="field-label">Horarios libres</span>
+                  <span class="slots-free-count" id="slotsFreeCount"></span>
+                </div>
+                <div class="slots-toolbar">
+                  <div class="slot-period-pills" role="group" aria-label="Filtrar por jornada">
+                    <button type="button" class="slot-period-btn active" data-period="all">Todos</button>
+                    <button type="button" class="slot-period-btn" data-period="morning">Mañana</button>
+                    <button type="button" class="slot-period-btn" data-period="afternoon">Tarde</button>
+                    <button type="button" class="slot-period-btn" data-period="evening">Noche</button>
+                  </div>
                   <div class="slots-legend" aria-hidden="true">
                     <span><i class="free"></i>Libre</span>
                     <span><i class="sel"></i>Elegido</span>

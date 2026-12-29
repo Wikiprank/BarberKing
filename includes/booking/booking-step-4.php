@@ -27,6 +27,8 @@ $countries = [
                   <span class="stage-chip"><?= bk_icon('check', 14) ?> 04 / 04</span>
                 </div>
 
+                <button type="button" class="saved-profile-chip" id="savedProfileChip"></button>
+
                 <form id="bookingForm" novalidate>
                   <div class="form-grid">
                     <div class="field full">

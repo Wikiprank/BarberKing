@@ -122,11 +122,13 @@
           </div>
 
           <div class="dock-item">
-            <div class="dock-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
-            <div>
-              <small>Ubicación</small>
-              <strong id="dockLocation">Distrito Diseño</strong>
-            </div>
+            <a href="agendar.html" class="dock-next-link" id="dockNextSlotLink">
+              <div class="dock-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+              <div>
+                <small>Próximo cupo libre</small>
+                <strong class="mono" id="dockNextSlot">Disponible hoy</strong>
+              </div>
+            </a>
           </div>
         </div>
       </div>
@@ -167,7 +169,48 @@
         <div class="team-grid reveal" id="barbersShowcase"></div>
       </div>
     </section>
+
+    <!-- ═══ RESEÑAS ═══ -->
+    <section class="section section-tight-top" id="resenas">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="kicker">Clientes Reales</div>
+            <h2 class="display-h2">Lo que dicen de <em>nosotros</em></h2>
+          </div>
+          <p class="section-copy">Calificación promedio de 4.9 / 5.0 basada en más de 2.400 visitas.</p>
+        </div>
+
+        <div class="reviews-grid reveal">
+          <article class="review-card spot-card">
+            <div>
+              <div class="review-stars" aria-label="5 de 5 estrellas">★★★★★</div>
+              <p class="review-quote" style="margin-top:0.75rem;">“Puntualidad brutal. Reservé en 30 segundos, llegué y ya me estaban esperando con toalla caliente.”</p>
+            </div>
+            <div class="review-author"><strong>Andrés Salcedo</strong><span>Crown Fade</span></div>
+          </article>
+          <article class="review-card spot-card">
+            <div>
+              <div class="review-stars" aria-label="5 de 5 estrellas">★★★★★</div>
+              <p class="review-quote" style="margin-top:0.75rem;">“El nivel de detalle en el degradado y la barba es otro mundo. Te sientes en un estudio de lujo.”</p>
+            </div>
+            <div class="review-author"><strong>Diego Marcano</strong><span>Experiencia King</span></div>
+          </article>
+          <article class="review-card spot-card">
+            <div>
+              <div class="review-stars" aria-label="5 de 5 estrellas">★★★★★</div>
+              <p class="review-quote" style="margin-top:0.75rem;">“El pase VIP y los recordatorios hacen que nunca se me pase mi corte. La mejor barbería sin duda.”</p>
+            </div>
+            <div class="review-author"><strong>Luis F. Rivas</strong><span>Esculpido &amp; Vapor</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <a href="agendar.html" class="btn btn-gold btn-sm floating-book-btn" id="floatingBookBtn">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Reservar cita
+  </a>
 
   <!-- ═══ FOOTER ═══ -->
   <footer class="footer">

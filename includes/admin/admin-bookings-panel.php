@@ -4,6 +4,7 @@
  */
 $filters = [
     'todas'      => 'Todas',
+    'hoy'        => 'Hoy',
     'confirmada' => 'Confirmadas',
     'completada' => 'Completadas',
     'cancelada'  => 'Canceladas',

@@ -56,11 +56,13 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
         </div>
 
         <div class="dock-item">
-          <div class="dock-icon"><?= bk_icon('pin', 18) ?></div>
-          <div>
-            <small>Ubicación</small>
-            <strong id="dockLocation"><?= h($bkConfig['city'] ?? 'Distrito Diseño') ?></strong>
-          </div>
+          <a href="agendar.php" class="dock-next-link" id="dockNextSlotLink">
+            <div class="dock-icon"><?= bk_icon('calendar', 18) ?></div>
+            <div>
+              <small>Próximo cupo libre</small>
+              <strong class="mono" id="dockNextSlot">Disponible hoy</strong>
+            </div>
+          </a>
         </div>
       </div>
     </div>

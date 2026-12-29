@@ -26,8 +26,10 @@
     selectedBarberId: CFG.barbers[0]?.id || null,
     selectedDate: null,
     selectedTime: null,
+    slotPeriod: "all", // "all" | "morning" | "afternoon" | "evening"
     dateAutoAdvanced: false
   };
+  const CLIENT_PROFILE_KEY = "barberking_client_profile_v1";
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -563,15 +565,24 @@
   function renderTimeSlots() {
     const grid = $("#slotsGrid");
     const emptyBox = $("#slotsEmptyBanner");
+    const countEl = $("#slotsFreeCount");
     if (!grid) return;
     const service = getSelectedService();
     const { openHour, closeHour, slotIntervalMinutes } = CFG.schedule;
     const slots = [];
     for (let m = openHour * 60; m + service.duration <= closeHour * 60; m += slotIntervalMinutes) {
       const hhmm = minutesToTime(m);
-      slots.push({ hhmm, busy: isSlotBusy(state.selectedDate, m, service.duration, state.selectedBarberId) });
+      const period = m < 12 * 60 ? "morning" : m < 18 * 60 ? "afternoon" : "evening";
+      slots.push({ hhmm, period, busy: isSlotBusy(state.selectedDate, m, service.duration, state.selectedBarberId) });
     }
     const freeCount = slots.filter((s) => !s.busy).length;
+    if (countEl) {
+      countEl.textContent = freeCount === 1 ? "1 cupo libre" : `${freeCount} cupos libres`;
+    }
+
+    const visibleSlots = state.slotPeriod === "all"
+      ? slots
+      : slots.filter((s) => s.period === state.slotPeriod);
 
     if (emptyBox) {
       if (freeCount === 0) {
@@ -598,14 +609,16 @@
       }
     }
 
-    grid.innerHTML = slots
-      .map(
-        (s) => `
+    grid.innerHTML = visibleSlots.length
+      ? visibleSlots
+          .map(
+            (s) => `
       <button type="button" class="slot-btn ${state.selectedTime === s.hhmm ? "selected" : ""}" data-time="${s.hhmm}" ${s.busy ? "disabled" : ""}>
         ${formatTime12(s.hhmm)}
       </button>`
-      )
-      .join("");
+          )
+          .join("")
+      : `<div class="slots-period-empty">No hay bloques en este rango horario. Prueba con "Todos".</div>`;
 
     grid.querySelectorAll("[data-time]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -725,6 +738,23 @@
     return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
   }
 
+  function buildGoogleCalendarUrl(booking) {
+    const [y, m, d] = booking.date.split("-").map(Number);
+    const [hh, mm] = booking.time.split(":").map(Number);
+    const start = new Date(y, m - 1, d, hh, mm);
+    const end = new Date(start.getTime() + booking.duration * 60000);
+    const fmt = (dt) =>
+      `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, "0")}${String(dt.getDate()).padStart(2, "0")}T${String(dt.getHours()).padStart(2, "0")}${String(dt.getMinutes()).padStart(2, "0")}00`;
+    const params = new URLSearchParams({
+      action: "TEMPLATE",
+      text: `${booking.serviceName} — ${CFG.brandName}`,
+      dates: `${fmt(start)}/${fmt(end)}`,
+      details: `Código VIP: ${booking.code}\nMaestro: ${booking.barberName}\nTotal estimado: ${formatMoney(booking.price)}`,
+      location: `${CFG.address}, ${CFG.city}`
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  }
+
   function downloadICS(booking) {
     const [y, m, d] = booking.date.split("-").map(Number);
     const [hh, mm] = booking.time.split(":").map(Number);
@@ -841,6 +871,12 @@
         waLinks = { ...waLinks, ownerUrl: data.whatsappLinks.owner, clientUrl: data.whatsappLinks.client };
       }
       await refreshBookings();
+      try {
+        localStorage.setItem(
+          CLIENT_PROFILE_KEY,
+          JSON.stringify({ name: clientName, country, phone: rawPhone, email: clientEmail })
+        );
+      } catch (_) {}
       renderTicket(booking, waLinks);
       showToast("Reserva guardada en la base de datos. Tu pase VIP está listo.");
     } catch (err) {
@@ -921,8 +957,9 @@
       </div>
 
       <div class="ticket-actions">
-        <button type="button" class="btn btn-gold" id="downloadIcsBtn">${ICONS.cal} Guardar en calendario</button>
-        <a href="${waLinks.clientUrl}" target="_blank" rel="noopener" class="btn btn-wa">${ICONS.wa} Guardar en mi WhatsApp</a>
+        <a href="${buildGoogleCalendarUrl(booking)}" target="_blank" rel="noopener" class="btn btn-gold">${ICONS.cal} Google Calendar</a>
+        <button type="button" class="btn btn-outline-gold" id="downloadIcsBtn">${ICONS.cal} Descargar .ics</button>
+        <a href="${waLinks.clientUrl}" target="_blank" rel="noopener" class="btn btn-wa">${ICONS.wa} Guardar en WhatsApp</a>
         <button type="button" class="btn btn-glass" id="newBookingBtn">Hacer otra reserva</button>
       </div>
     `;
@@ -988,6 +1025,7 @@
     const onScroll = () => {
       const y = window.scrollY || document.documentElement.scrollTop || 0;
       navbar?.classList.toggle("scrolled", y > 28);
+      $("#floatingBookBtn")?.classList.toggle("visible", y > 420);
 
       if (progressBar) {
         const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -1064,6 +1102,32 @@
       });
     });
 
+    $$(".slot-period-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.slotPeriod = btn.dataset.period || "all";
+        $$(".slot-period-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderTimeSlots();
+      });
+    });
+
+    const savedChip = $("#savedProfileChip");
+    if (savedChip) {
+      try {
+        const profile = JSON.parse(localStorage.getItem(CLIENT_PROFILE_KEY) || "null");
+        if (profile && profile.name && profile.email) {
+          savedChip.style.display = "inline-flex";
+          savedChip.textContent = `Usar mis datos (${profile.name.split(" ")[0]})`;
+          savedChip.addEventListener("click", () => {
+            $("#clientName").value = profile.name || "";
+            if (profile.country) $("#phoneCountry").value = profile.country;
+            $("#clientPhone").value = profile.phone || "";
+            $("#clientEmail").value = profile.email || "";
+            showToast("Datos cargados en 1 clic.");
+          });
+        }
+      } catch (_) {}
+    }
+
     $("#nextToStep2")?.addEventListener("click", () => goToStep(2));
     $("#nextToStep3")?.addEventListener("click", () => goToStep(3));
     $("#nextToStep4")?.addEventListener("click", () => {
@@ -1082,6 +1146,8 @@
     const params = new URLSearchParams(window.location.search);
     const serviceParam = params.get("service");
     const barberParam = params.get("barber");
+    const dateParam = params.get("date");
+    const timeParam = params.get("time");
     if (serviceParam && CFG.services.some((s) => s.id === serviceParam)) {
       state.selectedServiceId = serviceParam;
       state.step = 2;
@@ -1089,6 +1155,38 @@
     if (barberParam && CFG.barbers.some((b) => b.id === barberParam)) {
       state.selectedBarberId = barberParam;
       state.step = 3;
+    }
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      state.selectedDate = dateParam;
+    }
+    if (timeParam && /^\d{2}:\d{2}$/.test(timeParam)) {
+      state.selectedTime = timeParam;
+    }
+  }
+
+  function updateNextSlotWidget() {
+    const slotEl = $("#dockNextSlot");
+    const linkEl = $("#dockNextSlotLink");
+    if (!slotEl) return;
+    const dates = buildAvailableDates();
+    const service = getSelectedService();
+    if (!dates.length || !service) return;
+    const { openHour, closeHour, slotIntervalMinutes } = CFG.schedule;
+    const todayIso = toISODate(new Date());
+
+    for (const dt of dates) {
+      const iso = toISODate(dt);
+      for (let m = openHour * 60; m + service.duration <= closeHour * 60; m += slotIntervalMinutes) {
+        if (!isSlotBusy(iso, m, service.duration, "cualquiera")) {
+          const hhmm = minutesToTime(m);
+          const dayLabel = iso === todayIso ? "Hoy" : dt.toLocaleDateString("es-ES", { weekday: "short", day: "numeric" });
+          slotEl.textContent = `${dayLabel} · ${formatTime12(hhmm)}`;
+          if (linkEl) {
+            linkEl.href = `${getBookingHref()}?date=${encodeURIComponent(iso)}&time=${encodeURIComponent(hhmm)}`;
+          }
+          return;
+        }
+      }
     }
   }
 
@@ -1103,6 +1201,7 @@
     renderDates();
     renderTimeSlots();
     updateSummary();
+    updateNextSlotWidget();
     if ($("#bookingApp") && state.step > 1) {
       goToStep(state.step);
     }

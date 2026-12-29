@@ -42,8 +42,12 @@ require __DIR__ . '/includes/navbar.php';
 require __DIR__ . '/includes/sections/hero.php';
 require __DIR__ . '/includes/sections/services.php';
 require __DIR__ . '/includes/sections/barbers.php';
+require __DIR__ . '/includes/sections/reviews.php';
 ?>
   </main>
+  <a href="agendar.php" class="btn btn-gold btn-sm floating-book-btn" id="floatingBookBtn">
+    <?= bk_icon('calendar', 16) ?> Reservar cita
+  </a>
 <?php
 require __DIR__ . '/includes/footer.php';
 require __DIR__ . '/includes/foot.php';

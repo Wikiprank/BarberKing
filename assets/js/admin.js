@@ -445,8 +445,14 @@
   function renderTable() {
     const body = $("#bookingsTableBody");
     const q = ($("#searchInput").value || "").trim().toLowerCase();
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const filtered = allBookings.filter((b) => {
-      if (currentFilter !== "todas" && b.status !== currentFilter) return false;
+      if (currentFilter === "hoy") {
+        if (b.date !== todayIso || b.status === "cancelada") return false;
+      } else if (currentFilter !== "todas" && b.status !== currentFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         (b.clientName || "").toLowerCase().includes(q) ||
