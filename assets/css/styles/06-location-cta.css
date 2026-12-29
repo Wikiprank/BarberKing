@@ -1,0 +1,391 @@
+/* ============================================================
+   MEJORAS DE CONVERSIÓN — EXPERIENCIA, UBICACIÓN, FAQ Y CTA
+   ============================================================ */
+
+.exp-bento .bento-tile,
+.bento-grid .bento-tile.spot-card { isolation: isolate; }
+
+.bento-grid + .alerts-bento { margin-top: 1.25rem; }
+
+/* ── VISÍTANOS / UBICACIÓN ────────────────────────────────── */
+.location-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.location-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.location-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.location-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.95rem;
+  padding: 1.05rem 1.15rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--bg-glass);
+  transition: border-color 0.3s ease, background 0.3s ease, transform 0.3s var(--ease);
+}
+
+.location-item:hover {
+  border-color: var(--line-gold);
+  background: rgba(255, 255, 255, 0.05);
+  transform: translateY(-2px);
+}
+
+.loc-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 1px solid rgba(226, 190, 108, 0.26);
+}
+
+.location-item small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 0.2rem;
+}
+
+.location-item strong {
+  display: block;
+  font-size: 0.97rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.location-sub {
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  font-weight: 300;
+  color: var(--text-2);
+}
+
+.location-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.35rem;
+}
+
+.location-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--r-xl);
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+  background: linear-gradient(160deg, rgba(18, 18, 22, 0.96) 0%, rgba(9, 9, 12, 0.98) 100%);
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.location-map {
+  position: relative;
+  min-height: 215px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(226, 190, 108, 0.2), transparent 55%),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgba(255, 255, 255, 0.05) 34px 35px),
+    repeating-linear-gradient(90deg, transparent 0 34px, rgba(255, 255, 255, 0.05) 34px 35px),
+    linear-gradient(160deg, #101015, #0a0a0d);
+}
+
+.location-map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 50%, rgba(6, 6, 7, 0.88) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.map-road {
+  position: absolute;
+  left: -30%;
+  width: 160%;
+  height: 14px;
+  background: rgba(226, 190, 108, 0.08);
+  border-top: 1px solid rgba(226, 190, 108, 0.18);
+  border-bottom: 1px solid rgba(226, 190, 108, 0.18);
+}
+.map-road-a { top: 36%; transform: rotate(-24deg); }
+.map-road-b { top: 64%; transform: rotate(17deg); }
+
+.map-pin {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+
+.map-pin .brand-mark {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  box-shadow: 0 0 0 8px rgba(226, 190, 108, 0.08), 0 20px 40px rgba(0, 0, 0, 0.55);
+}
+
+.map-pin-ring {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 190, 108, 0.34);
+  animation: mapPinPulse 2.8s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes mapPinPulse {
+  0% { transform: scale(0.66); opacity: 0.85; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+.map-label {
+  position: absolute;
+  z-index: 3;
+  left: 1.35rem;
+  bottom: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.map-label .kicker {
+  margin-bottom: 0;
+  font-size: 0.62rem;
+}
+.map-label .kicker::before { width: 16px; }
+.map-label strong {
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.location-hours {
+  padding: 1.4rem 1.55rem 1.55rem;
+}
+
+.location-hours h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 0.85rem;
+}
+
+.loc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-glass);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.loc-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.loc-status.open {
+  color: #6ee7a0;
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(52, 211, 153, 0.1);
+}
+.loc-status.open::before {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+}
+
+.hours-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.5rem;
+}
+
+.hours-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.58rem 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+  font-size: 0.87rem;
+}
+
+.hours-row span { color: var(--text-2); }
+.hours-row strong {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+.hours-row.closed strong { color: var(--err); }
+
+.hours-row.today span {
+  color: var(--gold-bright);
+  font-weight: 500;
+}
+.hours-row.today span::after {
+  content: 'Hoy';
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(226, 190, 108, 0.3);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  vertical-align: middle;
+}
+
+.location-note {
+  margin-top: 0.95rem;
+  font-size: 0.78rem;
+  font-weight: 300;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+/* ── CTA FINAL ────────────────────────────────────────────── */
+.cta-band {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+  padding: clamp(1.8rem, 4vw, 3.2rem);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--line-gold);
+  background:
+    radial-gradient(ellipse 60% 95% at 100% 0%, rgba(226, 190, 108, 0.2), transparent 60%),
+    radial-gradient(ellipse 50% 80% at 0% 100%, rgba(226, 190, 108, 0.08), transparent 65%),
+    linear-gradient(150deg, rgba(21, 19, 15, 0.97) 0%, rgba(10, 10, 13, 0.99) 100%);
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.cta-band > div:first-child { min-width: 0; flex: 1 1 420px; }
+
+.cta-band .kicker { margin-bottom: 0.85rem; }
+
+.cta-band h2 {
+  font-size: clamp(1.9rem, 3.4vw, 3rem);
+  max-width: 640px;
+  margin-bottom: 0.85rem;
+}
+
+.cta-band p {
+  color: var(--text-2);
+  font-size: 0.96rem;
+  font-weight: 300;
+  line-height: 1.65;
+  max-width: 520px;
+}
+
+.cta-band-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* ── BOTÓN FLOTANTE DE WHATSAPP ───────────────────────────── */
+.floating-wa-btn {
+  position: fixed;
+  right: 1.4rem;
+  bottom: 5.2rem;
+  z-index: 90;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #5ef08f;
+  background: rgba(9, 20, 14, 0.92);
+  border: 1px solid rgba(37, 211, 102, 0.45);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px);
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease), background 0.25s ease;
+}
+
+.floating-wa-btn.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.floating-wa-btn:hover {
+  background: rgba(37, 211, 102, 0.22);
+  transform: translateY(-2px);
+}
+
+.floating-wa-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* ── RESPONSIVE DE LAS NUEVAS SECCIONES ───────────────────── */
+@media (max-width: 1100px) {
+  .nav-pill-menu { display: none; }
+  .mobile-menu-btn { display: flex; }
+}
+
+@media (max-width: 920px) {
+  .location-grid { grid-template-columns: minmax(0, 1fr); }
+  .location-map { min-height: 190px; }
+}
+
+@media (max-width: 720px) {
+  .hours-grid { grid-template-columns: minmax(0, 1fr); }
+  .hours-row:last-child { border-bottom: none; }
+  .location-actions .btn { flex: 1 1 220px; }
+  .cta-band { gap: 1.4rem; }
+  .cta-band-actions { width: 100%; }
+  .cta-band-actions .btn { flex: 1 1 240px; }
+  .floating-wa-btn { right: 1rem; bottom: 4.35rem; width: 46px; height: 46px; }
+}
+

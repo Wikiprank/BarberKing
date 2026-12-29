@@ -1,0 +1,187 @@
+:root {
+  --bg: #060607;
+  --bg-elev: #0c0c10;
+  --bg-card: rgba(16, 16, 20, 0.72);
+  --bg-card-solid: #101014;
+  --bg-glass: rgba(255, 255, 255, 0.032);
+  --bg-glass-strong: rgba(255, 255, 255, 0.06);
+
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --line-gold: rgba(226, 190, 108, 0.42);
+
+  --gold: #e2be6c;
+  --gold-bright: #f4dca0;
+  --gold-deep: #b8913b;
+  --gold-soft: rgba(226, 190, 108, 0.11);
+  --gold-grad: linear-gradient(135deg, #f5e0a8 0%, #dfc073 45%, #b58d39 100%);
+
+  --wa: #25d366;
+  --wa-soft: rgba(37, 211, 102, 0.12);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.12);
+  --warn: #f5b942;
+  --warn-soft: rgba(245, 185, 66, 0.12);
+  --err: #fb7185;
+  --err-soft: rgba(251, 113, 133, 0.12);
+
+  --text: #f7f5f0;
+  --text-2: #a8a39a;
+  --text-3: #6e6a62;
+
+  --font-sans: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 30px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --max-w: 1320px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+  background: var(--bg);
+  scrollbar-color: rgba(226, 190, 108, 0.35) rgba(255, 255, 255, 0.03);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #08080a; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(226, 190, 108, 0.5), rgba(181, 141, 57, 0.35));
+  border-radius: 999px;
+  border: 2px solid #08080a;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(226, 190, 108, 0.7); }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+section[id],
+main[id] {
+  scroll-margin-top: 92px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 300;
+  padding: 0.7rem 1.1rem;
+  border-radius: 999px;
+  background: var(--gold-grad);
+  color: #0d0a04;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform 0.25s var(--ease);
+}
+.skip-link:focus { transform: translateY(0); }
+
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 250;
+  pointer-events: none;
+  background: linear-gradient(90deg, #b58d39, #f5e0a8 45%, #e2be6c);
+  transform: scaleX(var(--scroll, 0));
+  transform-origin: 0 50%;
+  opacity: 0.9;
+}
+
+/* Subtle organic ambient lighting (no cheap neon) */
+.ambient-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 65% 42% at 50% -10%, rgba(226, 190, 108, 0.085), transparent 65%),
+    radial-gradient(ellipse 45% 38% at 88% 45%, rgba(226, 190, 108, 0.045), transparent 65%),
+    radial-gradient(ellipse 50% 42% at 10% 85%, rgba(255, 255, 255, 0.025), transparent 65%),
+    #060607;
+}
+
+/* Ultra-subtle film grain texture for editorial depth */
+.ambient-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection {
+  background: rgba(226, 190, 108, 0.3);
+  color: #fff;
+}
+
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+button, input, select, textarea { font-family: inherit; color: inherit; }
+
+.container {
+  width: min(100% - 2rem, var(--max-w));
+  margin-inline: auto;
+}
+
+.section {
+  padding: 5.25rem 0;
+  position: relative;
+}
+
+/* Scroll reveal animation (solo cuando JS está activo) */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+}
+.js .reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+.no-js .reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* Subtle metallic spotlight hover on interactive cards */
+.spot-card {
+  position: relative;
+  overflow: hidden;
+}
+.spot-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(226, 190, 108, 0.11), transparent 55%);
+  z-index: 2;
+}
+.spot-card:hover::before {
+  opacity: 1;
+}
+

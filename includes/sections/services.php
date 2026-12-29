@@ -12,8 +12,8 @@
           <h2 class="display-h2">Precisión diseñada <em>para ti</em></h2>
         </div>
         <p class="section-copy">
-          Cada sesión combina técnicas contemporáneas de visagismo, herramientas de titanio y productos
-          botánicos seleccionados para un acabado impecable.
+          Degradados, corte clásico, platinados, colorimetría, diseños y barba trabajados con precisión
+          para un acabado impecable.
         </p>
       </div>
 

@@ -57,7 +57,7 @@ $countries = [
 
                     <div class="field full">
                       <label for="clientNotes">Preferencias o notas (opcional)</label>
-                      <textarea id="clientNotes" name="clientNotes" rows="3" placeholder="Ej. Degradado medio, barba perfilada, poca tijera arriba…"></textarea>
+                      <textarea id="clientNotes" name="clientNotes" rows="3" placeholder="Ej. Degradado medio, tribales en el lado, poca tijera arriba…"></textarea>
                     </div>
                   </div>
 

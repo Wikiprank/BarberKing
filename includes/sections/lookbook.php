@@ -4,16 +4,16 @@
  * Cada fila duplica su grupo (aria-hidden) para un bucle continuo sin cortes.
  */
 $lookbookRowA = [
-    ['image' => 'images/service-fade.webp',  'tag' => 'Corte',     'title' => 'Crown Fade Signature',      'alt' => 'Degradado de precisión Crown Fade Signature'],
-    ['image' => 'images/service-beard.webp', 'tag' => 'Barba',     'title' => 'Esculpido & Vapor Real',    'alt' => 'Ritual de barba con toalla caliente y vapor'],
-    ['image' => 'images/service-vip.webp',   'tag' => 'VIP',       'title' => 'Experiencia BarberKing',    'alt' => 'Experiencia VIP BarberKing con masaje y cuidado de barba'],
-    ['image' => 'images/service-color.webp', 'tag' => 'Editorial', 'title' => 'Platinado & Diseño',        'alt' => 'Diseño editorial con color platinado'],
+    ['image' => 'images/service-fade.webp',  'tag' => 'Degradado',     'title' => 'Degradados',        'alt' => 'Degradado clásico con máquina y navaja en BarberKing'],
+    ['image' => 'images/service-color.webp', 'tag' => 'Platinado',     'title' => 'Platinados',        'alt' => 'Cabello platinado en BarberKing'],
+    ['image' => 'images/barber-1.webp',      'tag' => 'Corte Clásico', 'title' => 'Corte Clásico',     'alt' => 'Maestro barbero con tijera para corte clásico'],
+    ['image' => 'images/barber-2.webp',      'tag' => 'Color',         'title' => 'Colorimetría',      'alt' => 'Especialista en colorimetría de BarberKing'],
 ];
 $lookbookRowB = [
-    ['image' => 'images/barber-1.webp',       'tag' => 'Maestro',   'title' => 'Mateo Vega · Director',           'alt' => 'Mateo Vega, Master Barber y director de BarberKing'],
-    ['image' => 'images/barber-2.webp',       'tag' => 'Maestra',   'title' => 'Valeria Kruz · Color & Styling',  'alt' => 'Valeria Kruz, especialista en color y styling'],
-    ['image' => 'images/hero-barbershop.webp','tag' => 'El estudio','title' => 'Obsidiana y oro',                'alt' => 'Interior del estudio BarberKing en negro obsidiana y oro'],
-    ['image' => 'images/service-beard.webp',  'tag' => 'Ritual',    'title' => 'Toalla caliente & visagismo',     'alt' => 'Detalle de ritual de barba con vapor'],
+    ['image' => 'images/service-vip.webp',   'tag' => 'Diseño',    'title' => 'Degradado con Diseño',         'alt' => 'Degradado con diseño geométrico y tribal en BarberKing'],
+    ['image' => 'images/service-beard.webp', 'tag' => 'Barba',     'title' => 'Barba',                        'alt' => 'Perfilado de barba a navaja en BarberKing'],
+    ['image' => 'images/barber-1.webp',      'tag' => 'Maestro',   'title' => 'Mateo Vega · Director',        'alt' => 'Mateo Vega, Master Barber y director de BarberKing'],
+    ['image' => 'images/barber-2.webp',      'tag' => 'Maestra',   'title' => 'Valeria Kruz · Color',         'alt' => 'Valeria Kruz, especialista en colorimetría y platinados'],
 ];
 $lookbookRows = [false => $lookbookRowA, true => $lookbookRowB];
 ?>
@@ -26,8 +26,8 @@ $lookbookRows = [false => $lookbookRowA, true => $lookbookRowB];
           <h2 class="display-h2">El estilo se <em>ve</em></h2>
         </div>
         <p class="section-copy">
-          Una muestra de lo que pasa en el sillón: degradados milimétricos, rituales de barba, color
-          editorial y el estudio donde todo sucede.
+          Una muestra de lo que pasa en el sillón: degradados, corte clásico, platinados,
+          colorimetría, diseños y barba.
         </p>
       </div>
     </div>

@@ -31,12 +31,14 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('timezone_offset_minutes', '-240');
 
 INSERT OR IGNORE INTO services (id, name, category, price, duration, image, badge, description, sort_order) VALUES
-  ('crown-fade', 'Crown Fade Signature', 'Corte', 25, 45, 'images/service-fade.webp', 'Favorito', 'Degradado milimétrico adaptado a tu fisonomía, perfilado con navaja de titanio, lavado refrescante y acabado mate.', 1),
-  ('ritual-barba', 'Esculpido & Vapor Real', 'Barba', 20, 30, 'images/service-beard.webp', 'Ritual', 'Diseño simétrico de barba con toalla caliente aromática, vapor purificante, aceites botánicos y sellado con bálsamo.', 2),
-  ('experiencia-king', 'Experiencia BarberKing', 'VIP Total', 48, 75, 'images/service-vip.webp', 'All-Inclusive', 'Corte Signature + Ritual de Barba + mascarilla negra, fototerapia calmante, masaje craneal y bebida de cortesía.', 3),
-  ('color-diseno', 'Platinado & Diseño', 'Editorial', 55, 90, 'images/service-color.webp', 'Exclusivo', 'Coloración controlada con protector capilar, matiz silver contemporáneo y líneas geométricas de alta precisión.', 4);
+  ('degradado-clasico', 'Degradado', 'Degradado', 7, 45, 'images/service-fade.webp', 'Favorito', 'Degradado limpio y progresivo a máquina y navaja, adaptado a tu rostro con un acabado definido que aguanta semanas.', 1),
+  ('degradado-diseno', 'Degradado con Diseño', 'Degradado & Arte', 10, 60, 'images/service-vip.webp', 'Diseño', 'Degradado a máquina y navaja combinado con líneas geométricas, tribales o diseños a mano alzada con contraste marcado.', 2),
+  ('corte-clasico', 'Corte Clásico', 'Corte', 7, 30, 'images/barber-1.webp', 'Clásico', 'Corte con tijera y máquina de proporciones clásicas, contornos limpios en cuello y patillas, y peinado prolijo.', 3),
+  ('platinados', 'Platinados', 'Platinado', 60, 90, 'images/service-color.webp', 'Exclusivo', 'Decoloración controlada con protector capilar y matiz silver o blanco platinado uniforme sin maltratar el cabello.', 4),
+  ('colorimetria', 'Colorimetría', 'Color', 55, 90, 'images/barber-2.webp', 'Color', 'Coloración profesional, neutralización de subtonos y tonos a medida con acabado brillante y duradero.', 5),
+  ('barba', 'Barba', 'Barba', 5, 30, 'images/service-beard.webp', 'Perfilado', 'Perfilado y rebaje de barba a máquina y navaja con simetría limpia en mejillas, bigote y contorno del cuello.', 6);
 
 INSERT OR IGNORE INTO barbers (id, name, role, experience, rating, reviews, image, specialties_json, sort_order) VALUES
-  ('mateo-vega', 'Mateo Vega', 'Master Barber & Director', '9 años de trayectoria', '4.9', 312, 'images/barber-1.webp', '["Skin Fade","Diseño Geométrico","Visagismo"]', 1),
-  ('valeria-kruz', 'Valeria Kruz', 'Color & Styling Specialist', '7 años de trayectoria', '5.0', 248, 'images/barber-2.webp', '["Platinado","Tijera Editorial","Ritual Barba"]', 2),
+  ('mateo-vega', 'Mateo Vega', 'Master Barber & Director', '9 años de trayectoria', '4.9', 312, 'images/barber-1.webp', '["Degradados","Diseños","Corte Clásico","Barba"]', 1),
+  ('valeria-kruz', 'Valeria Kruz', 'Color & Styling Specialist', '7 años de trayectoria', '5.0', 248, 'images/barber-2.webp', '["Platinados","Colorimetría","Diseños"]', 2),
   ('cualquiera', 'Primer Disponible', 'Asignación Inteligente', 'Sin tiempo de espera', '4.9', 560, 'images/hero-barbershop.webp', '["Cupo Inmediato","Todos los Servicios","Calidad King"]', 3);

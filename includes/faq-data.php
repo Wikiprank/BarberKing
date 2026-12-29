@@ -20,7 +20,7 @@ return [
     ],
     [
         'q' => '¿Cuánto dura cada servicio?',
-        'a' => 'Depende del servicio que elijas: desde rituales de barba de 30 minutos hasta diseños con color de 90 minutos. La duración exacta aparece en el resumen antes de confirmar y el sistema bloquea la agenda según ese tiempo.',
+        'a' => 'Depende del servicio que elijas: desde un corte clásico de 30 minutos hasta un matizado con colorimetría de 90 minutos. La duración exacta aparece en el resumen antes de confirmar y el sistema bloquea la agenda según ese tiempo.',
     ],
     [
         'q' => '¿Qué pasa si llego tarde a mi cita?',

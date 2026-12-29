@@ -1,0 +1,251 @@
+/* ── EDITORIAL SERVICES (Full-bleed vertical cards) ───────── */
+.services-editorial {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.svc-card {
+  position: relative;
+  height: 410px;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg-card-solid);
+  cursor: pointer;
+  transition: transform 0.5s var(--ease), border-color 0.4s ease, box-shadow 0.5s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.svc-card:hover {
+  transform: translateY(-8px);
+  border-color: var(--line-gold);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(226, 190, 108, 0.14);
+}
+
+.svc-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.9s var(--ease), filter 0.6s ease;
+  filter: brightness(0.8) contrast(1.05);
+}
+
+.svc-card:hover img {
+  transform: scale(1.09);
+  filter: brightness(0.9) contrast(1.08);
+}
+
+.svc-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 6, 7, 0.18) 0%, rgba(6, 6, 7, 0.1) 32%, rgba(6, 6, 7, 0.88) 74%, rgba(6, 6, 7, 0.98) 100%);
+  z-index: 1;
+}
+
+.svc-top {
+  position: absolute;
+  top: 1.15rem;
+  left: 1.15rem;
+  right: 1.15rem;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.svc-pill {
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: rgba(8, 8, 10, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+}
+
+.svc-price-tag {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  background: rgba(226, 190, 108, 0.16);
+  border: 1px solid rgba(226, 190, 108, 0.4);
+  color: var(--gold-bright);
+  backdrop-filter: blur(10px);
+}
+
+.svc-content {
+  position: relative;
+  z-index: 3;
+  padding: 1.55rem;
+}
+
+.svc-meta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.45rem;
+}
+
+.svc-content h3 {
+  font-size: 1.38rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  margin-bottom: 0.55rem;
+}
+
+.svc-content p {
+  font-size: 0.84rem;
+  font-weight: 300;
+  color: rgba(235, 231, 224, 0.72);
+  line-height: 1.52;
+  margin-bottom: 1.2rem;
+}
+
+.svc-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--gold-bright);
+  transition: gap 0.28s var(--ease);
+}
+
+.svc-card:hover .svc-cta {
+  gap: 0.78rem;
+}
+
+/* ── BENTO ATMOSPHERE SHOWCASE ────────────────────────────── */
+.bento-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 1.25rem;
+}
+
+.bento-tile {
+  position: relative;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  min-height: 390px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--bg-card-solid);
+}
+
+.bento-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1s var(--ease);
+  filter: brightness(0.76);
+}
+
+.bento-tile:hover img {
+  transform: scale(1.05);
+}
+
+.bento-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 6, 7, 0.08) 0%, rgba(6, 6, 7, 0.86) 100%);
+}
+
+.bento-text {
+  position: relative;
+  z-index: 2;
+  padding: 2.2rem;
+}
+
+.bento-text h3 {
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  margin-bottom: 0.4rem;
+}
+
+.bento-text h3 em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--gold-bright);
+}
+
+.bento-text p {
+  color: rgba(240, 236, 229, 0.76);
+  font-size: 0.92rem;
+  font-weight: 300;
+  max-width: 440px;
+}
+
+.alerts-bento {
+  margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.alert-tile {
+  padding: 1.5rem;
+  border-radius: var(--r-lg);
+  background: var(--bg-glass);
+  border: 1px solid var(--line);
+  transition: border-color 0.35s ease, transform 0.35s var(--ease);
+}
+
+.alert-tile:hover {
+  border-color: var(--line-gold);
+  transform: translateY(-3px);
+}
+
+.alert-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 1.05rem;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--gold);
+}
+
+.alert-icon.wa {
+  color: #4ade80;
+  background: var(--wa-soft);
+  border-color: rgba(37, 211, 102, 0.28);
+}
+
+.alert-tile strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.alert-tile span {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 300;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+

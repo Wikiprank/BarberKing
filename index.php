@@ -11,9 +11,16 @@ declare(strict_types=1);
 require __DIR__ . '/includes/bootstrap.php';
 
 $pageTitle = ($bkConfig['brandName'] ?? 'BarberKing') . ' — Alta Barbería Futurista & Reservas';
-$pageDescription = ($bkConfig['brandName'] ?? 'BarberKing') . ' ' . ($bkConfig['brandSubtitle'] ?? 'Escobar') . ': cortes de precisión, rituales de barba y reserva online instantánea con confirmación por WhatsApp y correo. Sin filas ni esperas.';
+$pageDescription = ($bkConfig['brandName'] ?? 'BarberKing') . ' ' . ($bkConfig['brandSubtitle'] ?? 'Escobar') . ': degradados clásicos y con tribales, cortes clásicos, matizados y colorimetría, con reserva online instantánea y confirmación por WhatsApp y correo. Sin filas ni esperas.';
 $isAdmin = false;
-$footerScripts = ['assets/js/config.js', 'assets/js/app.js'];
+$footerScripts = [
+    'assets/js/config.js',
+    'assets/js/app/core.js',
+    'assets/js/app/booking.js',
+    'assets/js/app/showcase.js',
+    'assets/js/app/experience.js',
+    'assets/js/app.js',
+];
 $faqItems = require __DIR__ . '/includes/faq-data.php';
 
 // Datos estructurados para buscadores (JSON-LD)
@@ -71,7 +78,7 @@ require __DIR__ . '/includes/navbar.php';
       <li><a href="#servicios" data-rail="servicios" data-label="Servicios"><span class="rail-label">Servicios</span></a></li>
       <li><a href="#estilo" data-rail="estilo" data-label="Asesor de estilo"><span class="rail-label">Asesor de estilo</span></a></li>
       <li><a href="#experiencia" data-rail="experiencia" data-label="Experiencia"><span class="rail-label">Experiencia</span></a></li>
-      <li><a href="#ritual" data-rail="ritual" data-label="El ritual"><span class="rail-label">El ritual</span></a></li>
+      <li><a href="#ritual" data-rail="ritual" data-label="Paso a paso"><span class="rail-label">Paso a paso</span></a></li>
       <li><a href="#barberos" data-rail="barberos" data-label="Maestros"><span class="rail-label">Maestros</span></a></li>
       <li><a href="#galeria" data-rail="galeria" data-label="Lookbook"><span class="rail-label">Lookbook</span></a></li>
       <li><a href="#resenas" data-rail="resenas" data-label="Reseñas"><span class="rail-label">Reseñas</span></a></li>

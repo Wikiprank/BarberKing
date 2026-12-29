@@ -1,0 +1,288 @@
+/**
+ * Recordatorios automáticos (cron del Worker + tabla reminders en D1).
+ */
+import {
+  addDaysToDateStr,
+  formatDateEsLong,
+  formatTime12,
+  isoUtc,
+  loadSettingsMap,
+  localToUtcIso,
+  mapBookingRow,
+  pad2,
+  parseSettingBool,
+  parseSettingNumber,
+  shopOffsetMinutes
+} from "./utils.js";
+import { buildBookingEmailHtml, buildReminderMessage } from "./messages.js";
+import { getAutoEmailProvider, getWahaConfig, sendAutoEmail, sendWahaText } from "./notifications.js";
+
+const REMINDER_DISABLED_DETAIL = "Recordatorio desactivado en ajustes";
+
+const REMINDER_CONFIGS = [
+  { type: "appointment", flag: "reminder_appointment_enabled", graceMs: 30 * 60000 },
+  { type: "haircut", flag: "reminder_haircut_enabled", graceMs: 48 * 3600000 }
+];
+
+export function reminderSettingsView(settings) {
+  return {
+    appointmentEnabled: parseSettingBool(settings, "reminder_appointment_enabled"),
+    leadMinutes: Math.max(0, Math.round(parseSettingNumber(settings, "reminder_lead_minutes", 0))),
+    haircutEnabled: parseSettingBool(settings, "reminder_haircut_enabled"),
+    haircutDays: Math.max(1, Math.round(parseSettingNumber(settings, "reminder_haircut_days", 21))),
+    haircutHour: Math.min(23, Math.max(0, Math.round(parseSettingNumber(settings, "reminder_haircut_hour", 10)))),
+    timezoneOffsetMinutes: shopOffsetMinutes(settings)
+  };
+}
+
+export function computeReminderDueAt(bookingRow, type, settings) {
+  const offset = shopOffsetMinutes(settings);
+  if (type === "appointment") {
+    const leadMin = Math.max(0, Math.round(parseSettingNumber(settings, "reminder_lead_minutes", 0)));
+    const baseMs = Date.parse(localToUtcIso(bookingRow.booking_date, bookingRow.booking_time, offset));
+    return isoUtc(new Date(baseMs - leadMin * 60000));
+  }
+  const days = Math.max(1, Math.round(parseSettingNumber(settings, "reminder_haircut_days", 21)));
+  const hour = Math.min(23, Math.max(0, Math.round(parseSettingNumber(settings, "reminder_haircut_hour", 10))));
+  const nextDate = addDaysToDateStr(bookingRow.booking_date, days);
+  return localToUtcIso(nextDate, `${pad2(hour)}:00`, offset);
+}
+
+export async function upsertRemindersForBooking(env, bookingRow, settings) {
+  if (!bookingRow || bookingRow.status === "cancelada") return;
+  const types = [];
+  if (parseSettingBool(settings, "reminder_appointment_enabled")) types.push("appointment");
+  if (parseSettingBool(settings, "reminder_haircut_enabled")) types.push("haircut");
+  const stmts = types.map((type) => {
+    const dueAt = computeReminderDueAt(bookingRow, type, settings);
+    const id = `${bookingRow.id}:${type}`;
+    return env.DB.prepare(
+      `INSERT INTO reminders (id, booking_id, type, due_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(booking_id, type) DO UPDATE SET
+         due_at = excluded.due_at,
+         status = CASE WHEN reminders.status = 'cancelled' THEN 'pending' ELSE reminders.status END`
+    ).bind(id, bookingRow.id, type, dueAt);
+  });
+  if (stmts.length) await env.DB.batch(stmts);
+}
+
+export async function reconcileReminders(env, settings, nowMs) {
+  const [bookingsRes, existingRes] = await Promise.all([
+    env.DB.prepare("SELECT * FROM bookings WHERE status != 'cancelada'").all(),
+    env.DB.prepare("SELECT * FROM reminders").all()
+  ]);
+  const existing = new Map();
+  for (const r of existingRes.results || []) existing.set(`${r.booking_id}:${r.type}`, r);
+
+  const stmts = [];
+  for (const cfg of REMINDER_CONFIGS) {
+    if (!parseSettingBool(settings, cfg.flag)) {
+      stmts.push(
+        env.DB.prepare(
+          "UPDATE reminders SET status = 'cancelled', detail = ? WHERE type = ? AND status IN ('pending', 'ready')"
+        ).bind(REMINDER_DISABLED_DETAIL, cfg.type)
+      );
+      continue;
+    }
+    for (const booking of bookingsRes.results || []) {
+      const key = `${booking.id}:${cfg.type}`;
+      const current = existing.get(key);
+      if (cfg.type === "appointment" && booking.status === "completada") {
+        if (current && (current.status === "pending" || current.status === "ready")) {
+          stmts.push(
+            env.DB.prepare(
+              "UPDATE reminders SET status = 'cancelled', detail = 'Reserva completada' WHERE id = ?"
+            ).bind(current.id)
+          );
+        }
+        continue;
+      }
+      const dueAt = computeReminderDueAt(booking, cfg.type, settings);
+      const dueMs = Date.parse(dueAt);
+      if (current) {
+        if (current.status === "pending" && current.due_at !== dueAt) {
+          stmts.push(
+            env.DB.prepare("UPDATE reminders SET due_at = ? WHERE id = ?").bind(dueAt, current.id)
+          );
+        } else if (current.status === "cancelled" && current.detail === REMINDER_DISABLED_DETAIL) {
+          if (dueMs >= nowMs - cfg.graceMs) {
+            stmts.push(
+              env.DB.prepare(
+                "UPDATE reminders SET status = 'pending', due_at = ?, attempts = 0, detail = '' WHERE id = ?"
+              ).bind(dueAt, current.id)
+            );
+          }
+        }
+        continue;
+      }
+      if (dueMs < nowMs - cfg.graceMs) continue;
+      stmts.push(
+        env.DB.prepare(
+          "INSERT OR IGNORE INTO reminders (id, booking_id, type, due_at) VALUES (?, ?, ?, ?)"
+        ).bind(key, booking.id, cfg.type, dueAt)
+      );
+    }
+  }
+  if (stmts.length) await env.DB.batch(stmts);
+}
+
+export async function processReminders(env) {
+  const now = new Date();
+  const nowMs = now.getTime();
+  const nowIso = isoUtc(now);
+  const settings = await loadSettingsMap(env);
+  const summary = { checked: 0, sent: 0, ready: 0, failed: 0, cancelled: 0, expired: 0 };
+
+  await reconcileReminders(env, settings, nowMs);
+
+  const autoProvider = getAutoEmailProvider(env, settings);
+  const autoEmailReady = Boolean(
+    autoProvider && (autoProvider !== "emailjs" || settings.emailjs_client_template)
+  );
+  const webhookReady = Boolean(
+    parseSettingBool(settings, "whatsapp_webhook_enabled") &&
+    settings.whatsapp_webhook_url
+  );
+  const wahaReady = getWahaConfig(env, settings).ready;
+
+  const dueRes = await env.DB.prepare(
+    "SELECT * FROM reminders WHERE status IN ('pending', 'ready') AND due_at <= ? ORDER BY due_at ASC LIMIT 100"
+  ).bind(nowIso).all();
+
+  for (const rem of dueRes.results || []) {
+    summary.checked++;
+    const booking = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(rem.booking_id).first();
+    if (!booking || booking.status === "cancelada") {
+      await env.DB.prepare("UPDATE reminders SET status = 'cancelled', detail = ? WHERE id = ?")
+        .bind(!booking ? "Reserva eliminada" : "Reserva cancelada", rem.id).run();
+      summary.cancelled++;
+      continue;
+    }
+
+    const dueMs = Date.parse(rem.due_at);
+    const overdueMs = nowMs - dueMs;
+    const graceMs = rem.type === "appointment" ? 30 * 60000 : 48 * 3600000;
+    if (overdueMs > graceMs) {
+      await env.DB.prepare("UPDATE reminders SET status = 'failed', detail = ? WHERE id = ?")
+        .bind("Venció sin enviarse (el Worker estuvo inactivo o sin canal configurado)", rem.id).run();
+      summary.expired++;
+      continue;
+    }
+
+    if (!autoEmailReady && !webhookReady && !wahaReady) {
+      if (rem.status !== "ready") {
+        await env.DB.prepare("UPDATE reminders SET status = 'ready', detail = ? WHERE id = ?")
+          .bind("Sin canal automático configurado. Envíalo gratis por WhatsApp desde el panel o activa WhatsApp (WAHA), Gmail gratis (Apps Script) o EmailJS.", rem.id).run();
+      }
+      summary.ready++;
+      continue;
+    }
+
+    const msg = buildReminderMessage(booking, rem.type, settings, env);
+    const channels = [];
+    const errors = [];
+
+    if (wahaReady) {
+      try {
+        await sendWahaText({ env, settings, toPhone: booking.client_phone, text: msg.message });
+        channels.push("WAHA");
+      } catch (err) {
+        errors.push("WAHA: " + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    if (webhookReady) {
+      try {
+        const res = await fetch(settings.whatsapp_webhook_url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "barberking_reminder",
+            reminderType: rem.type,
+            to: booking.client_phone,
+            phone: booking.client_phone,
+            name: booking.client_name,
+            email: booking.client_email,
+            subject: msg.subject,
+            message: msg.message,
+            brand: settings.brand_name || env.BRAND_NAME || "BarberKing",
+            booking: mapBookingRow(booking)
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        channels.push("webhook");
+      } catch (err) {
+        errors.push("Webhook: " + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    if (autoEmailReady) {
+      try {
+        const brand = settings.brand_name || env.BRAND_NAME || "BarberKing";
+        const currency = settings.currency || env.CURRENCY || "$";
+        const address = settings.address || env.SHOP_ADDRESS || "";
+        const ownerWa = settings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199";
+        const mappedBooking = mapBookingRow(booking);
+        const remHtml = buildBookingEmailHtml({
+          brand,
+          title: msg.subject,
+          subtitle: msg.typeLabel,
+          booking: mappedBooking,
+          recipientRole: "client",
+          currency,
+          address,
+          ownerWa,
+          customBody: msg.message
+        });
+        const emailRes = await sendAutoEmail({
+          env,
+          settings,
+          to: booking.client_email,
+          toName: booking.client_name,
+          subject: msg.subject,
+          html: remHtml,
+          text: msg.message,
+          emailJsTemplateId: settings.emailjs_client_template,
+          emailJsParams: {
+            to_email: booking.client_email,
+            to_name: booking.client_name,
+            subject: msg.subject,
+            message: msg.message,
+            reminder_type: rem.type,
+            reminder_subject: msg.subject,
+            reminder_message: msg.message,
+            brand_name: brand,
+            booking_code: booking.code,
+            client_name: booking.client_name,
+            client_phone: `+${booking.client_phone}`,
+            client_email: booking.client_email,
+            service_name: booking.service_name,
+            barber_name: booking.barber_name,
+            booking_date: formatDateEsLong(booking.booking_date),
+            booking_time: formatTime12(booking.booking_time),
+            duration: `${booking.duration} min`,
+            price: `${currency}${booking.price}`,
+            notes: booking.notes || "Sin notas",
+            address
+          }
+        });
+        channels.push(emailRes.provider.toLowerCase());
+      } catch (err) {
+        errors.push("Correo: " + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    if (channels.length) {
+      await env.DB.prepare(
+        "UPDATE reminders SET status = 'sent', channel = ?, sent_at = datetime('now'), attempts = attempts + 1, detail = ? WHERE id = ?"
+      ).bind(channels.join(","), `${msg.typeLabel} enviado por ${channels.join(" + ")}`, rem.id).run();
+      summary.sent++;
+    } else {
+      await env.DB.prepare(
+        "UPDATE reminders SET status = 'failed', attempts = attempts + 1, detail = ? WHERE id = ?"
+      ).bind(errors.join(" | ").slice(0, 500) || "No se pudo enviar el recordatorio", rem.id).run();
+      summary.failed++;
+    }
+  }
+  return summary;
+}

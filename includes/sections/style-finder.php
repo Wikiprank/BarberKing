@@ -30,25 +30,25 @@
             <div class="sf-step-tag">01 · Tu objetivo</div>
             <h3 class="sf-question">¿Qué quieres trabajar <em>hoy</em>?</h3>
             <div class="sf-options">
-              <button type="button" class="sf-option" data-sf-value="corte">
+              <button type="button" class="sf-option" data-sf-value="degradado">
                 <span class="sf-opt-icon" aria-hidden="true"><?= bk_icon('scissors', 18) ?></span>
-                <strong>Corte</strong>
-                <small>Degradado, tijera o diseño</small>
+                <strong>Degradado</strong>
+                <small>Clásico, con tribales o con diseño</small>
               </button>
-              <button type="button" class="sf-option" data-sf-value="barba">
-                <span class="sf-opt-icon" aria-hidden="true"><?= bk_icon('sparkles', 18) ?></span>
-                <strong>Barba</strong>
-                <small>Sculpt, vapor y perfilado</small>
-              </button>
-              <button type="button" class="sf-option" data-sf-value="total">
+              <button type="button" class="sf-option" data-sf-value="clasico">
                 <span class="sf-opt-icon" aria-hidden="true"><?= bk_icon('crown', 18) ?></span>
-                <strong>Experiencia total</strong>
-                <small>Corte + barba + ritual VIP</small>
+                <strong>Corte clásico</strong>
+                <small>Tijera, prolijo y atemporal</small>
+              </button>
+              <button type="button" class="sf-option" data-sf-value="diseno">
+                <span class="sf-opt-icon" aria-hidden="true"><?= bk_icon('sparkles', 18) ?></span>
+                <strong>Diseños &amp; barba</strong>
+                <small>Líneas, tribales y perfilado de barba</small>
               </button>
               <button type="button" class="sf-option" data-sf-value="color">
                 <span class="sf-opt-icon" aria-hidden="true"><?= bk_icon('bolt', 18) ?></span>
-                <strong>Color y diseño</strong>
-                <small>Platinado, matices y líneas</small>
+                <strong>Platinados &amp; colorimetría</strong>
+                <small>Platinado, matices y color a medida</small>
               </button>
             </div>
           </div>
@@ -87,7 +87,7 @@
               </button>
               <button type="button" class="sf-option" data-sf-value="atrevido">
                 <span class="sf-opt-icon" aria-hidden="true"><?= bk_icon('bolt', 18) ?></span>
-                <strong>Editorial y atrevido</strong>
+                <strong>Atrevido y con diseño</strong>
                 <small>Personalidad que se nota</small>
               </button>
               <button type="button" class="sf-option" data-sf-value="elegante">

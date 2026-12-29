@@ -4,7 +4,21 @@ Aplica las migraciones en orden sobre la base `barberking-db`:
 
 ```powershell
 npx wrangler d1 execute barberking-db --remote --file=d1/migrations/0002_reminders.sql
+npx wrangler d1 execute barberking-db --remote --file=d1/migrations/0003_services_catalogo.sql
 ```
+
+## 0003_services_catalogo.sql
+
+Actualiza el catálogo real de servicios y las especialidades de los maestros:
+
+| Servicio | Categoría | Precio | Duración |
+| --- | --- | --- | --- |
+| Degradado Clásico | Degradado | $25 | 45 min |
+| Degradado con Tribales | Diseño | $35 | 60 min |
+| Corte Clásico | Corte Clásico | $20 | 30 min |
+| Matizado & Colorimetría | Color | $55 | 90 min |
+
+Elimina los servicios anteriores de barba con vapor, toalla caliente, aceites botánicos, mascarillas y masajes.
 
 ## 0002_reminders.sql
 

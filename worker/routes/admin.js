@@ -1,0 +1,318 @@
+/**
+ * Rutas protegidas del panel de administración (requieren header x-admin-pin).
+ */
+import {
+  formatDateEsLong,
+  formatTime12,
+  isAdmin,
+  isoUtc,
+  json,
+  loadSettingsMap,
+  mapBookingRow,
+  parseSettingBool
+} from "../utils.js";
+import { buildBookingEmailHtml, buildReminderMessage } from "../messages.js";
+import { getAutoEmailProvider, getWahaConfig, sendAutoEmail, sendWahaText } from "../notifications.js";
+import {
+  processReminders,
+  reconcileReminders,
+  reminderSettingsView,
+  upsertRemindersForBooking
+} from "../reminders.js";
+
+const UNAUTHORIZED = (env) => json({ error: "PIN de administrador inválido" }, 401, env);
+
+export async function handleAdminRoutes(request, env, path) {
+  if (request.method === "GET" && path === "/api/bookings") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const res = await env.DB.prepare("SELECT * FROM bookings ORDER BY created_at DESC").all();
+    return json({ bookings: (res.results || []).map(mapBookingRow) }, 200, env);
+  }
+
+  const bookingMatch = path.match(/^\/api\/bookings\/([^/]+)$/);
+  if (bookingMatch && request.method === "PATCH") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const id = decodeURIComponent(bookingMatch[1]);
+    const body = await request.json();
+    const allowed = ["confirmada", "completada", "cancelada"];
+    if (!allowed.includes(body?.status)) return json({ error: "Estado inválido" }, 400, env);
+
+    await env.DB.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(body.status, id).run();
+    const updated = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(id).first();
+    if (!updated) return json({ error: "Cita no encontrada" }, 404, env);
+
+    try {
+      if (body.status === "cancelada") {
+        await env.DB.prepare(
+          "UPDATE reminders SET status = 'cancelled', detail = 'Reserva cancelada' WHERE booking_id = ? AND status IN ('pending', 'ready', 'failed')"
+        ).bind(id).run();
+      } else if (body.status === "completada") {
+        await env.DB.prepare(
+          "UPDATE reminders SET status = 'cancelled', detail = 'Reserva completada' WHERE booking_id = ? AND type = 'appointment' AND status IN ('pending', 'ready')"
+        ).bind(id).run();
+      } else {
+        const reminderSettings = await loadSettingsMap(env);
+        await upsertRemindersForBooking(env, updated, reminderSettings);
+      }
+    } catch (reminderErr) {
+      console.error("No se pudieron actualizar los recordatorios:", reminderErr);
+    }
+    return json({ booking: mapBookingRow(updated) }, 200, env);
+  }
+
+  if (bookingMatch && request.method === "DELETE") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const id = decodeURIComponent(bookingMatch[1]);
+    await env.DB.prepare("DELETE FROM reminders WHERE booking_id = ?").bind(id).run();
+    await env.DB.prepare("DELETE FROM bookings WHERE id = ?").bind(id).run();
+    return json({ ok: true }, 200, env);
+  }
+
+  if (request.method === "GET" && path === "/api/settings") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const res = await env.DB.prepare("SELECT key, value FROM settings").all();
+    const settings = {};
+    for (const r of res.results || []) settings[r.key] = r.value;
+    return json({ settings }, 200, env);
+  }
+
+  if (request.method === "PUT" && path === "/api/settings") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const body = await request.json();
+    const stmts = Object.entries(body || {}).map(([k, v]) =>
+      env.DB.prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`
+      ).bind(String(k), typeof v === "string" ? v : JSON.stringify(v))
+    );
+    if (stmts.length) await env.DB.batch(stmts);
+    const keys = Object.keys(body || {});
+    if (keys.some((k) => k.startsWith("reminder_") || k === "timezone_offset_minutes")) {
+      try {
+        const reminderSettings = await loadSettingsMap(env);
+        await reconcileReminders(env, reminderSettings, Date.now());
+      } catch (reminderErr) {
+        console.error("No se pudieron recalcular los recordatorios:", reminderErr);
+      }
+    }
+    return json({ ok: true }, 200, env);
+  }
+
+  if (request.method === "GET" && path === "/api/reminders") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const settings = await loadSettingsMap(env);
+    const res = await env.DB.prepare(
+      `SELECT r.id, r.booking_id, r.type, r.due_at, r.status, r.channel, r.attempts,
+              r.sent_at, r.detail, r.created_at,
+              b.code, b.service_id, b.service_name, b.duration, b.price,
+              b.barber_id, b.barber_name, b.booking_date, b.booking_time,
+              b.client_name, b.client_phone, b.client_email, b.notes,
+              b.status AS booking_status
+       FROM reminders r
+       JOIN bookings b ON b.id = r.booking_id
+       ORDER BY CASE r.status WHEN 'pending' THEN 0 WHEN 'ready' THEN 1 WHEN 'failed' THEN 2 ELSE 3 END,
+                r.due_at ASC
+       LIMIT 200`
+    ).all();
+
+    const reminders = (res.results || []).map((r) => {
+      const msg = buildReminderMessage(r, r.type, settings, env);
+      return {
+        id: r.id,
+        bookingId: r.booking_id,
+        type: r.type,
+        dueAt: r.due_at,
+        status: r.status,
+        channel: r.channel || "",
+        attempts: Number(r.attempts || 0),
+        sentAt: r.sent_at,
+        detail: r.detail || "",
+        createdAt: r.created_at,
+        subject: msg.subject,
+        message: msg.message,
+        booking: {
+          id: r.booking_id,
+          code: r.code,
+          serviceId: r.service_id,
+          serviceName: r.service_name,
+          duration: Number(r.duration),
+          price: Number(r.price),
+          barberId: r.barber_id,
+          barberName: r.barber_name,
+          date: r.booking_date,
+          time: r.booking_time,
+          clientName: r.client_name,
+          clientPhone: r.client_phone,
+          clientEmail: r.client_email,
+          notes: r.notes || "",
+          status: r.booking_status
+        }
+      };
+    });
+
+    return json(
+      { reminders, reminderSettings: reminderSettingsView(settings), serverTime: isoUtc(new Date()) },
+      200,
+      env
+    );
+  }
+
+  if (request.method === "POST" && path === "/api/reminders/run") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const summary = await processReminders(env);
+    return json({ ok: true, summary }, 200, env);
+  }
+
+  const reminderMatch = path.match(/^\/api\/reminders\/([^/]+)$/);
+  if (reminderMatch && request.method === "PATCH") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const id = decodeURIComponent(reminderMatch[1]);
+    const body = await request.json();
+    const allowed = ["pending", "sent", "cancelled"];
+    if (!allowed.includes(body?.status)) return json({ error: "Estado inválido" }, 400, env);
+    const existing = await env.DB.prepare("SELECT * FROM reminders WHERE id = ?").bind(id).first();
+    if (!existing) return json({ error: "Recordatorio no encontrado" }, 404, env);
+
+    if (body.status === "sent") {
+      await env.DB.prepare(
+        "UPDATE reminders SET status = 'sent', channel = 'manual', sent_at = datetime('now'), detail = 'Enviado por WhatsApp desde el panel' WHERE id = ?"
+      ).bind(id).run();
+    } else if (body.status === "cancelled") {
+      await env.DB.prepare(
+        "UPDATE reminders SET status = 'cancelled', detail = 'Cancelado desde el panel' WHERE id = ?"
+      ).bind(id).run();
+    } else {
+      await env.DB.prepare(
+        "UPDATE reminders SET status = 'pending', attempts = 0, detail = 'Reprogramado desde el panel' WHERE id = ?"
+      ).bind(id).run();
+    }
+    const updated = await env.DB.prepare("SELECT * FROM reminders WHERE id = ?").bind(id).first();
+    return json({ ok: true, reminder: updated }, 200, env);
+  }
+
+  if (request.method === "POST" && path === "/api/test-notifications") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const settings = await loadSettingsMap(env);
+    const brand = settings.brand_name || env.BRAND_NAME || "BarberKing";
+    const tested = [];
+    const failures = [];
+    const today = new Date().toISOString().slice(0, 10);
+
+    const autoProvider = getAutoEmailProvider(env, settings);
+    const canSendEmail = Boolean(autoProvider && (autoProvider !== "emailjs" || settings.emailjs_owner_template || settings.emailjs_client_template));
+    if (canSendEmail) {
+      const to = settings.owner_email || env.OWNER_EMAIL || "dueno@barberking.com";
+      const ownerWa = settings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199";
+      const sampleBooking = {
+        code: "BK-TEST",
+        clientName: "Cliente de prueba",
+        clientPhone: ownerWa,
+        clientEmail: to,
+        serviceName: "Degradado Clásico",
+        barberName: "Mateo Vega",
+        date: today,
+        time: "10:00",
+        duration: 45,
+        price: 25,
+        notes: "Correo de prueba automática"
+      };
+      const emailTemplate = settings.emailjs_owner_template || settings.emailjs_client_template;
+      try {
+        const res = await sendAutoEmail({
+          env,
+          settings,
+          to,
+          toName: settings.owner_name || "Dueño",
+          subject: `Prueba automática de ${brand}`,
+          html: buildBookingEmailHtml({
+            brand,
+            title: "Correo automático activo",
+            subtitle: "Tu integración de correo en BarberKing funciona",
+            booking: sampleBooking,
+            recipientRole: "owner",
+            currency: settings.currency || env.CURRENCY || "$",
+            address: settings.address || env.SHOP_ADDRESS || "",
+            ownerWa,
+            customBody: `Hola, este es un correo de prueba de ${brand}. Los correos a clientes y al dueño ya se envían automáticamente al confirmar cada cita.`
+          }),
+          text: `Hola, este es un correo de prueba de ${brand}. El envío automático ya funciona.`,
+          emailJsTemplateId: emailTemplate,
+          emailJsParams: {
+            to_email: to,
+            to_name: settings.owner_name || "Dueño",
+            subject: `Prueba de alertas de ${brand}`,
+            message: `Hola, este es un correo de prueba de ${brand}.`,
+            brand_name: brand,
+            booking_code: "PRUEBA",
+            client_name: "Cliente de prueba",
+            client_phone: "",
+            client_email: to,
+            service_name: "Servicio de prueba",
+            barber_name: "Equipo",
+            booking_date: formatDateEsLong(today),
+            booking_time: formatTime12("10:00"),
+            duration: "30 min",
+            price: `${settings.currency || env.CURRENCY || "$"}0`,
+            notes: "Prueba",
+            address: settings.address || env.SHOP_ADDRESS || ""
+          }
+        });
+        tested.push(`${res.detail} (${res.provider})`);
+      } catch (err) {
+        failures.push("Correo: " + (err?.message || String(err)));
+      }
+    }
+
+    if (getWahaConfig(env, settings).ready) {
+      const ownerWa = settings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199";
+      try {
+        const res = await sendWahaText({
+          env,
+          settings,
+          toPhone: ownerWa,
+          text: `Prueba automática de ${brand}: tu WhatsApp de dueño está conectado con WAHA y recibirás aquí las alertas de nuevas citas y recordatorios.`
+        });
+        tested.push(`${res.detail} (${res.provider})`);
+      } catch (err) {
+        failures.push("WhatsApp WAHA: " + (err?.message || String(err)));
+      }
+    }
+
+    if (parseSettingBool(settings, "whatsapp_webhook_enabled") && settings.whatsapp_webhook_url) {
+      try {
+        const res = await fetch(settings.whatsapp_webhook_url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "barberking_test",
+            brand,
+            message: `Prueba de webhook desde ${brand}`,
+            sentAt: isoUtc(new Date())
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        tested.push("webhook de WhatsApp respondió correctamente");
+      } catch (err) {
+        failures.push("Webhook: " + (err?.message || String(err)));
+      }
+    }
+
+    if (!tested.length && !failures.length) {
+      return json(
+        {
+          ok: true,
+          message: "No hay canal automático activo. Configura WhatsApp (WAHA), Gmail gratis (Apps Script, ver README) o EmailJS en Ajustes para correos automáticos; mientras tanto puedes enviar por WhatsApp desde Recordatorios con un clic."
+        },
+        200,
+        env
+      );
+    }
+    const message = failures.length
+      ? `${tested.length ? tested.join("; ") + ". " : ""}Falló: ${failures.join("; ")}`
+      : `${tested.join("; ")}.`;
+    return json({ ok: failures.length === 0, message }, 200, env);
+  }
+
+  return null;
+}

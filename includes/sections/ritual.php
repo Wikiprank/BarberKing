@@ -25,13 +25,13 @@ $ritualSteps = [
         'cta'    => false,
     ],
     [
-        'kicker' => 'Paso 03 · El ritual',
-        'title'  => 'Precisión, vapor y <em>visagismo</em>',
-        'text'   => 'Analizamos tu rostro, tu tipo de cabello y tu estilo de vida antes de encender la máquina. Toalla caliente, navaja de titanio, productos botánicos y un acabado que se sostiene por semanas.',
-        'points' => ['Toalla caliente', 'Visagismo', 'Acabado editorial'],
-        'label'  => 'El ritual',
-        'image'  => 'images/service-vip.webp',
-        'alt'    => 'Ritual VIP con toalla caliente y masaje',
+        'kicker' => 'Paso 03 · En el sillón',
+        'title'  => 'Precisión, técnica y <em>estilo</em>',
+        'text'   => 'Analizamos tu tipo de cabello, tu rostro y tu estilo antes de empezar. Degradados a máquina y navaja, corte clásico, platinados, colorimetría, diseños y barba con simetría limpia.',
+        'points' => ['Degradados y corte clásico', 'Platinados y colorimetría', 'Diseños y barba'],
+        'label'  => 'Tu servicio',
+        'image'  => 'images/service-color.webp',
+        'alt'    => 'Platinados y colorimetría en BarberKing',
         'cta'    => false,
     ],
     [
@@ -40,8 +40,8 @@ $ritualSteps = [
         'text'   => 'Recibes tu pase VIP con código QR, tu cita lista para el calendario y un recordatorio automático cuando toca tu próximo corte. Sin llamar, sin preocuparte.',
         'points' => ['Pase VIP digital', 'Google Calendar / .ics', 'Recordatorio automático'],
         'label'  => 'Tu mejor versión',
-        'image'  => 'images/service-color.webp',
-        'alt'    => 'Acabado editorial con color de BarberKing',
+        'image'  => 'images/barber-1.webp',
+        'alt'    => 'Maestro barbero de BarberKing listo para tu próxima cita',
         'cta'    => true,
     ],
 ];
@@ -51,7 +51,7 @@ $ritualSteps = [
     <div class="container">
       <div class="section-head reveal">
         <div>
-          <div class="kicker">El Ritual BarberKing</div>
+          <div class="kicker">Paso a paso BarberKing</div>
           <h2 class="display-h2">Cuatro pasos hacia <em>tu mejor versión</em></h2>
         </div>
         <p class="section-copy">
@@ -91,7 +91,7 @@ $ritualSteps = [
             </ul>
             <?php if ($step['cta']): ?>
             <a href="agendar.php" class="btn btn-gold">
-              Reservar mi ritual
+              Reservar mi cita
               <?= bk_icon('arrow-right', 16) ?>
             </a>
             <?php endif; ?>

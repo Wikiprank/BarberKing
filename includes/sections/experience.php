@@ -35,7 +35,7 @@ $experienceAlerts = [
       <div class="section-head reveal">
         <div>
           <div class="kicker">La Experiencia</div>
-          <h2 class="display-h2">Más que un corte,<br /><em>un ritual completo</em></h2>
+          <h2 class="display-h2">Más que un corte,<br /><em>una experiencia completa</em></h2>
         </div>
         <p class="section-copy">
           Cada visita está pensada para que solo te preocupes por disfrutar: agenda en línea, confirmación
@@ -49,13 +49,13 @@ $experienceAlerts = [
           <div class="bento-text">
             <h3>Un estudio hecho para <em>tu mejor versión</em></h3>
             <p>
-              Toalla caliente, asesoría de visagismo y un ambiente pensado para que desconectes mientras
-              nuestros maestros trabajan tu estilo con precisión milimétrica.
+              Asesoría de estilo, técnica de precisión y un ambiente pensado para que desconectes mientras
+              nuestros maestros trabajan tu cabello con precisión milimétrica.
             </p>
           </div>
         </article>
         <article class="bento-tile spot-card">
-          <img src="images/service-vip.webp" alt="Ritual VIP de BarberKing con toalla caliente y cuidado de barba" width="1024" height="1024" loading="lazy" />
+          <img src="images/service-color.webp" alt="Diseño con tribales y colorimetría en BarberKing" width="1024" height="1024" loading="lazy" />
           <div class="bento-text">
             <h3>Tu pase VIP con <em>código QR</em></h3>
             <p>

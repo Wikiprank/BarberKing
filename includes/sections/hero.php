@@ -28,7 +28,7 @@ $brandUpper = strtoupper($brandName);
 
         <div class="hero-side">
           <p>
-            Cortes de precisión, rituales de barba y reserva instantánea en menos de un minuto, sin esperas.
+            Degradados de precisión, cortes clásicos, tribales, matizados y colorimetría, con reserva instantánea en menos de un minuto.
           </p>
           <div class="hero-buttons">
             <a href="agendar.php" class="btn btn-gold">

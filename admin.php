@@ -14,7 +14,14 @@ $pageTitle = 'Panel del Dueño — ' . ($bkConfig['brandName'] ?? 'BarberKing');
 $pageDescription = 'Panel privado de administración de reservas de BarberKing.';
 $isAdmin = true;
 $extraStyles = ['assets/css/admin.css'];
-$footerScripts = ['assets/js/config.js', 'assets/js/admin.js'];
+$footerScripts = [
+    'assets/js/config.js',
+    'assets/js/admin/core.js',
+    'assets/js/admin/bookings.js',
+    'assets/js/admin/reminders.js',
+    'assets/js/admin/settings.js',
+    'assets/js/admin.js',
+];
 
 require __DIR__ . '/includes/head.php';
 require __DIR__ . '/includes/navbar.php';

@@ -75,48 +75,70 @@ window.BARBER_CONFIG = {
   // ── Catálogo de Servicios ────────────────────────────────
   services: [
     {
-      id: "crown-fade",
-      name: "Crown Fade Signature",
-      category: "Corte",
-      price: 25,
+      id: "degradado-clasico",
+      name: "Degradado",
+      category: "Degradado",
+      price: 7,
       duration: 45,
       image: "images/service-fade.webp",
       badge: "Favorito",
       description:
-        "Degradado milimétrico adaptado a tu fisonomía, perfilado con navaja de titanio, lavado refrescante y acabado mate."
+        "Degradado limpio y progresivo a máquina y navaja, adaptado a tu rostro con un acabado definido que aguanta semanas."
     },
     {
-      id: "ritual-barba",
-      name: "Esculpido & Vapor Real",
-      category: "Barba",
-      price: 20,
-      duration: 30,
-      image: "images/service-beard.webp",
-      badge: "Ritual",
-      description:
-        "Diseño simétrico de barba con toalla caliente aromática, vapor purificante, aceites botánicos y sellado con bálsamo."
-    },
-    {
-      id: "experiencia-king",
-      name: "Experiencia BarberKing",
-      category: "VIP Total",
-      price: 48,
-      duration: 75,
+      id: "degradado-diseno",
+      name: "Degradado con Diseño",
+      category: "Degradado & Arte",
+      price: 10,
+      duration: 60,
       image: "images/service-vip.webp",
-      badge: "All-Inclusive",
+      badge: "Diseño",
       description:
-        "Corte Signature + Ritual de Barba + mascarilla negra, fototerapia calmante, masaje craneal y bebida de cortesía."
+        "Degradado a máquina y navaja combinado con líneas geométricas, tribales o diseños a mano alzada con contraste marcado."
     },
     {
-      id: "color-diseno",
-      name: "Platinado & Diseño",
-      category: "Editorial",
-      price: 55,
+      id: "corte-clasico",
+      name: "Corte Clásico",
+      category: "Corte",
+      price: 7,
+      duration: 30,
+      image: "images/barber-1.webp",
+      badge: "Clásico",
+      description:
+        "Corte con tijera y máquina de proporciones clásicas, contornos limpios en cuello y patillas, y peinado prolijo."
+    },
+    {
+      id: "platinados",
+      name: "Platinados",
+      category: "Platinado",
+      price: 60,
       duration: 90,
       image: "images/service-color.webp",
       badge: "Exclusivo",
       description:
-        "Coloración controlada con protector capilar, matiz silver contemporáneo y líneas geométricas de alta precisión."
+        "Decoloración controlada con protector capilar y matiz silver o blanco platinado uniforme sin maltratar el cabello."
+    },
+    {
+      id: "colorimetria",
+      name: "Colorimetría",
+      category: "Color",
+      price: 55,
+      duration: 90,
+      image: "images/barber-2.webp",
+      badge: "Color",
+      description:
+        "Coloración profesional, neutralización de subtonos y tonos a medida con acabado brillante y duradero."
+    },
+    {
+      id: "barba",
+      name: "Barba",
+      category: "Barba",
+      price: 5,
+      duration: 30,
+      image: "images/service-beard.webp",
+      badge: "Perfilado",
+      description:
+        "Perfilado y rebaje de barba a máquina y navaja con simetría limpia en mejillas, bigote y contorno del cuello."
     }
   ],
 
@@ -130,7 +152,7 @@ window.BARBER_CONFIG = {
       rating: "4.9",
       reviews: 312,
       image: "images/barber-1.webp",
-      specialties: ["Skin Fade", "Diseño Geométrico", "Visagismo"]
+      specialties: ["Degradados", "Diseños", "Corte Clásico", "Barba"]
     },
     {
       id: "valeria-kruz",
@@ -140,7 +162,7 @@ window.BARBER_CONFIG = {
       rating: "5.0",
       reviews: 248,
       image: "images/barber-2.webp",
-      specialties: ["Platinado", "Tijera Editorial", "Ritual Barba"]
+      specialties: ["Platinados", "Colorimetría", "Diseños"]
     },
     {
       id: "cualquiera",
