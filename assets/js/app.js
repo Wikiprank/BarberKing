@@ -841,7 +841,7 @@
       errBox.style.display = "block";
     } finally {
       btn.disabled = false;
-      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg> Confirmar cita y enviar alertas`;
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg> Confirmar cita`;
     }
   }
 
@@ -857,18 +857,9 @@
     const view = $("#ticketView");
     view.style.display = "block";
 
-    const n = booking.notifications;
-    const mWO = badgeMeta(n.whatsappOwner.status);
-    const mWC = badgeMeta(n.whatsappClient.status);
-    const mEO = badgeMeta(n.emailOwner.status);
-    const mEC = badgeMeta(n.emailClient.status);
-
-    const ownerMailto = `mailto:${encodeURIComponent(CFG.owner.email)}?subject=${encodeURIComponent(
-      `Nueva Cita ${booking.code} - ${booking.clientName}`
-    )}&body=${encodeURIComponent(waLinks.ownerMsg.replace(/\*/g, ""))}`;
-    const clientMailto = `mailto:${encodeURIComponent(booking.clientEmail)}?subject=${encodeURIComponent(
-      `Confirmación ${booking.code} - ${CFG.brandName}`
-    )}&body=${encodeURIComponent(waLinks.clientMsg.replace(/\*/g, ""))}`;
+    const n = booking.notifications || {};
+    const mEC = badgeMeta(n.emailClient?.status);
+    const mEO = badgeMeta(n.emailOwner?.status);
 
     view.innerHTML = `
       <div class="ticket-head">
@@ -876,7 +867,9 @@
         <h3 class="display-h2" style="font-size:2.3rem; margin-bottom:0.5rem;">Reserva <em>confirmada</em></h3>
         <p style="color:var(--text-2); font-weight:300;">
           Tu pase digital <strong class="mono" style="color:var(--gold-bright);">${escapeHtml(booking.code)}</strong> ha sido generado.
-          ${n.emailClient.status === "sent" ? "Te enviamos una copia automática a tu correo electrónico." : ""}
+          ${n.emailClient?.status === "sent"
+            ? `Enviamos tu confirmación automáticamente a <strong>${escapeHtml(booking.clientEmail)}</strong>.`
+            : "Guarda tu código o añádelo a tu calendario."}
         </p>
       </div>
 
@@ -905,43 +898,24 @@
       <div class="dispatch-grid">
         <div class="dispatch-card">
           <div class="dispatch-top">
-            <strong>${ICONS.mail} Correo Cliente</strong>
+            <strong>${ICONS.mail} Tu confirmación por correo</strong>
             <span class="badge-status ${mEC.cls}">${mEC.label}</span>
           </div>
-          <p>${escapeHtml(n.emailClient.detail)} (${escapeHtml(booking.clientEmail)})</p>
-          ${n.emailClient.status !== "sent" ? `<a href="${clientMailto}" class="btn btn-glass btn-sm">Abrir en mi correo</a>` : ""}
+          <p>${escapeHtml(n.emailClient?.detail || "Envío automático procesado")}</p>
         </div>
 
         <div class="dispatch-card">
           <div class="dispatch-top">
-            <strong>${ICONS.mail} Correo Dueño</strong>
+            <strong>${ICONS.mail} Aviso automático al salón</strong>
             <span class="badge-status ${mEO.cls}">${mEO.label}</span>
           </div>
-          <p>${escapeHtml(n.emailOwner.detail)}</p>
-          ${n.emailOwner.status !== "sent" ? `<a href="${ownerMailto}" class="btn btn-glass btn-sm">Notificar por correo</a>` : ""}
-        </div>
-
-        <div class="dispatch-card">
-          <div class="dispatch-top">
-            <strong>${ICONS.wa} WhatsApp Barbería</strong>
-            <span class="badge-status ${mWO.cls}">${mWO.label}</span>
-          </div>
-          <p>Envía tu confirmación directo al WhatsApp del salón.</p>
-          <a href="${waLinks.ownerUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Confirmar por WhatsApp</a>
-        </div>
-
-        <div class="dispatch-card">
-          <div class="dispatch-top">
-            <strong>${ICONS.wa} Tu Pase en WhatsApp</strong>
-            <span class="badge-status ${mWC.cls}">${mWC.label}</span>
-          </div>
-          <p>Guarda los datos de tu cita en tu propio chat.</p>
-          <a href="${waLinks.clientUrl}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Guardar en mi WhatsApp</a>
+          <p>${escapeHtml(n.emailOwner?.detail || "Notificación automática al dueño")}</p>
         </div>
       </div>
 
       <div class="ticket-actions">
         <button type="button" class="btn btn-gold" id="downloadIcsBtn">${ICONS.cal} Guardar en calendario</button>
+        <a href="${waLinks.clientUrl}" target="_blank" rel="noopener" class="btn btn-wa">${ICONS.wa} Guardar en mi WhatsApp</a>
         <button type="button" class="btn btn-glass" id="newBookingBtn">Hacer otra reserva</button>
       </div>
     `;

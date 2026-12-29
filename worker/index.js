@@ -528,9 +528,9 @@ async function processReminders(env) {
 
   await reconcileReminders(env, settings, nowMs);
 
-  const emailjsReady = Boolean(
-    emailJsBaseReady(settings) &&
-    settings.emailjs_client_template
+  const autoProvider = getAutoEmailProvider(env, settings);
+  const autoEmailReady = Boolean(
+    autoProvider && (autoProvider !== "emailjs" || settings.emailjs_client_template)
   );
   const webhookReady = Boolean(
     parseSettingBool(settings, "whatsapp_webhook_enabled") &&
@@ -561,10 +561,10 @@ async function processReminders(env) {
       continue;
     }
 
-    if (!emailjsReady && !webhookReady) {
+    if (!autoEmailReady && !webhookReady) {
       if (rem.status !== "ready") {
         await env.DB.prepare("UPDATE reminders SET status = 'ready', detail = ? WHERE id = ?")
-          .bind("Sin canal automático configurado. Envíalo gratis por WhatsApp desde el panel o activa EmailJS en Ajustes.", rem.id).run();
+          .bind("Sin canal automático configurado. Envíalo gratis por WhatsApp desde el panel o activa Resend/Brevo/EmailJS.", rem.id).run();
       }
       summary.ready++;
       continue;
@@ -599,35 +599,59 @@ async function processReminders(env) {
       }
     }
 
-    if (emailjsReady) {
+    if (autoEmailReady) {
       try {
+        const brand = settings.brand_name || env.BRAND_NAME || "BarberKing";
         const currency = settings.currency || env.CURRENCY || "$";
         const address = settings.address || env.SHOP_ADDRESS || "";
-        await sendEmailJs(settings, settings.emailjs_client_template, {
-          to_email: booking.client_email,
-          to_name: booking.client_name,
-          subject: msg.subject,
-          message: msg.message,
-          reminder_type: rem.type,
-          reminder_subject: msg.subject,
-          reminder_message: msg.message,
-          brand_name: settings.brand_name || env.BRAND_NAME || "BarberKing",
-          booking_code: booking.code,
-          client_name: booking.client_name,
-          client_phone: `+${booking.client_phone}`,
-          client_email: booking.client_email,
-          service_name: booking.service_name,
-          barber_name: booking.barber_name,
-          booking_date: formatDateEsLong(booking.booking_date),
-          booking_time: formatTime12(booking.booking_time),
-          duration: `${booking.duration} min`,
-          price: `${currency}${booking.price}`,
-          notes: booking.notes || "Sin notas",
-          address
+        const ownerWa = settings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199";
+        const mappedBooking = mapBookingRow(booking);
+        const remHtml = buildBookingEmailHtml({
+          brand,
+          title: msg.subject,
+          subtitle: msg.typeLabel,
+          booking: mappedBooking,
+          recipientRole: "client",
+          currency,
+          address,
+          ownerWa,
+          customBody: msg.message
         });
-        channels.push("emailjs");
+        const emailRes = await sendAutoEmail({
+          env,
+          settings,
+          to: booking.client_email,
+          toName: booking.client_name,
+          subject: msg.subject,
+          html: remHtml,
+          text: msg.message,
+          emailJsTemplateId: settings.emailjs_client_template,
+          emailJsParams: {
+            to_email: booking.client_email,
+            to_name: booking.client_name,
+            subject: msg.subject,
+            message: msg.message,
+            reminder_type: rem.type,
+            reminder_subject: msg.subject,
+            reminder_message: msg.message,
+            brand_name: brand,
+            booking_code: booking.code,
+            client_name: booking.client_name,
+            client_phone: `+${booking.client_phone}`,
+            client_email: booking.client_email,
+            service_name: booking.service_name,
+            barber_name: booking.barber_name,
+            booking_date: formatDateEsLong(booking.booking_date),
+            booking_time: formatTime12(booking.booking_time),
+            duration: `${booking.duration} min`,
+            price: `${currency}${booking.price}`,
+            notes: booking.notes || "Sin notas",
+            address
+          }
+        });
+        channels.push(emailRes.provider.toLowerCase());
       } catch (err) {
-        errors.push("EmailJS: " + (err && err.message ? err.message : String(err)));
+        errors.push("Correo: " + (err && err.message ? err.message : String(err)));
       }
     }
 
