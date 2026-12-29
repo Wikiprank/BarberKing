@@ -76,6 +76,7 @@ require_once __DIR__ . '/icons.php';
 
 $bkConfig = [
     'brandName'    => bk_env('BRAND_NAME', 'BarberKing'),
+    'brandSubtitle'=> bk_env('BRAND_SUBTITLE', 'Escobar'),
     'tagline'      => bk_env('BRAND_TAGLINE', 'Alta Barbería Futurista & Precisión Real'),
     'address'      => bk_env('SHOP_ADDRESS', 'Av. Principal 402, Distrito Diseño, Nivel 2'),
     'city'         => bk_env('SHOP_CITY', 'Distrito Diseño'),

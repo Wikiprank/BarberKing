@@ -312,6 +312,79 @@
     setText("#footerCity", CFG.city);
     setText("#footerBrandName", CFG.brandName);
     setText("#yearNow", new Date().getFullYear());
+
+    hydrateLocation();
+  }
+
+  // ── Ubicación, horario semanal y enlaces de contacto ─────
+  function buildWhatsAppLink(message) {
+    const phone = cleanDigits(CFG.owner.whatsapp);
+    if (!phone) return "";
+    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  }
+
+  function hydrateLocation() {
+    const setText = (sel, val) => { const el = $(sel); if (el) el.textContent = val; };
+    const address = String(CFG.address || "").trim();
+    const city = String(CFG.city || "").trim();
+    const fullAddress = city && !address.toLowerCase().includes(city.toLowerCase())
+      ? [address, city].filter(Boolean).join(", ")
+      : address;
+    const waMessage = `Hola ${CFG.brandName} 👋 Quiero información sobre sus servicios y disponibilidad.`;
+    const waLink = buildWhatsAppLink(waMessage);
+
+    setText("#locationAddress", address || "—");
+    setText("#locationCity", city || "—");
+    setText("#locationMapCity", city || "—");
+    setText("#locationHoursLabel", CFG.hoursLabel || "—");
+    setText("#locationPhone", CFG.owner.displayPhone || (CFG.owner.whatsapp ? `+${CFG.owner.whatsapp}` : "—"));
+
+    $$("#locationWaBtn, #ctaWaBtn, #floatingWaBtn").forEach((link) => {
+      if (waLink) link.href = waLink;
+    });
+
+    const mapsBtn = $("#locationMapsBtn");
+    if (mapsBtn && fullAddress) {
+      mapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
+    }
+
+    renderLocationHours();
+  }
+
+  function renderLocationHours() {
+    const grid = $("#locationHoursGrid");
+    const badge = $("#locationOpenBadge");
+    if (!grid && !badge) return;
+
+    const dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+    const weekOrder = [1, 2, 3, 4, 5, 6, 0];
+    const schedule = CFG.schedule || {};
+    const closedDays = (schedule.closedDays || []).map(Number);
+    const openHour = Number(schedule.openHour ?? 10);
+    const closeHour = Number(schedule.closeHour ?? 21);
+    const tzOffset = Number(CFG.reminders?.timezoneOffsetMinutes ?? 0);
+    const shopNow = new Date(Date.now() + tzOffset * 60000);
+    const today = shopNow.getUTCDay();
+    const minutesNow = shopNow.getUTCHours() * 60 + shopNow.getUTCMinutes();
+    const isOpenNow = !closedDays.includes(today) && minutesNow >= openHour * 60 && minutesNow < closeHour * 60;
+    const fmtHour = (h) => `${h % 12 || 12}:00 ${h >= 12 ? "PM" : "AM"}`;
+
+    if (grid) {
+      grid.innerHTML = weekOrder
+        .map((day) => {
+          const isClosed = closedDays.includes(day);
+          return `<div class="hours-row${isClosed ? " closed" : ""}${day === today ? " today" : ""}" data-day="${day}">
+            <span>${dayNames[day]}</span>
+            <strong>${isClosed ? "Cerrado" : `${fmtHour(openHour)} – ${fmtHour(closeHour)}`}</strong>
+          </div>`;
+        })
+        .join("");
+    }
+
+    if (badge) {
+      badge.textContent = isOpenNow ? "Abierto ahora" : "Cerrado ahora";
+      badge.classList.toggle("open", isOpenNow);
+    }
   }
 
   // ── Services Editorial Cards ─────────────────────────────
@@ -1017,7 +1090,7 @@
     const navbar = $("#navbar");
     const progressBar = $("#scrollProgress");
     const navLinks = $$(".nav-pill-menu a[data-nav]");
-    const sections = ["servicios", "experiencia", "agendar", "barberos", "faq"]
+    const sections = ["servicios", "experiencia", "barberos", "resenas", "ubicacion", "faq"]
       .map((id) => document.getElementById(id))
       .filter(Boolean);
 
@@ -1025,7 +1098,9 @@
     const onScroll = () => {
       const y = window.scrollY || document.documentElement.scrollTop || 0;
       navbar?.classList.toggle("scrolled", y > 28);
-      $("#floatingBookBtn")?.classList.toggle("visible", y > 420);
+      const showFloating = y > 420;
+      $("#floatingBookBtn")?.classList.toggle("visible", showFloating);
+      $("#floatingWaBtn")?.classList.toggle("visible", showFloating);
 
       if (progressBar) {
         const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -1193,6 +1268,8 @@
   async function init() {
     hydrateBranding();
     await detectBackend();
+    // Rehidratar con los ajustes reales de D1 (teléfono, correo, dirección, horario).
+    hydrateBranding();
     applyQuerySelection();
     renderServicesShowcase();
     renderBarbersShowcase();

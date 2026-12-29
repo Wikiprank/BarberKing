@@ -13,16 +13,22 @@ $brandHtml = $isBarberKing
 $adminHref = 'admin.php';
 $homeHref = 'index.php';
 $bookingHref = 'agendar.php';
+$navPrefix = $isBookingPage ? 'index.php' : '';
 $navItems = [
-    ($isBookingPage ? 'index.php#servicios' : '#servicios') => 'Servicios',
-    'agendar.php'                                          => 'Agendar',
-    ($isBookingPage ? 'index.php#barberos' : '#barberos')   => 'Maestros',
+    $navPrefix . '#servicios'   => 'Servicios',
+    $navPrefix . '#experiencia' => 'Experiencia',
+    $navPrefix . '#barberos'    => 'Maestros',
+    $navPrefix . '#resenas'     => 'Reseñas',
+    $navPrefix . '#faq'         => 'FAQ',
 ];
+$drawerItems = $isBookingPage
+    ? array_merge([$homeHref => 'Inicio'], $navItems, [$navPrefix . '#ubicacion' => 'Visítanos'])
+    : $navItems;
 ?>
   <!-- ═══ NAVBAR ═══ -->
   <header class="navbar<?= ($isAdmin || $isBookingPage) ? ' scrolled' : '' ?>" id="navbar">
     <div class="container nav-inner">
-      <a href="<?= $isAdmin ? h($homeHref) : '#inicio' ?>" class="brand" id="brandLogo" aria-label="<?= h($brandName) ?> — inicio">
+      <a href="<?= ($isAdmin || $isBookingPage) ? h($homeHref) : '#inicio' ?>" class="brand" id="brandLogo" aria-label="<?= h($brandName) ?> — inicio">
         <span class="brand-mark" aria-hidden="true"><?= bk_icon('crown', 20) ?></span>
         <span class="brand-text">
           <span id="brandLogoText"><?= $brandHtml ?></span>
@@ -33,7 +39,7 @@ $navItems = [
       <?php if (!$isAdmin): ?>
         <nav class="nav-pill-menu" aria-label="Navegación principal">
           <?php foreach ($navItems as $href => $label): ?>
-          <a href="<?= h($href) ?>" data-nav="<?= h(ltrim($href, '#')) ?>"><?= h($label) ?></a>
+          <a href="<?= h($href) ?>"<?= $isBookingPage ? '' : ' data-nav="' . h(ltrim($href, '#')) . '"' ?>><?= h($label) ?></a>
           <?php endforeach; ?>
         </nav>
 
@@ -65,7 +71,7 @@ $navItems = [
         <span class="kicker">Navegación</span>
         <button type="button" class="drawer-close" id="mobileMenuClose" aria-label="Cerrar menú"><?= bk_icon('x', 20) ?></button>
       </div>
-      <?php foreach ($navItems as $href => $label): ?>
+      <?php foreach ($drawerItems as $href => $label): ?>
       <a href="<?= h($href) ?>" class="drawer-link"><?= h($label) ?></a>
       <?php endforeach; ?>
       <a href="<?= h($bookingHref) ?>" class="btn btn-gold drawer-cta"><?= bk_icon('calendar', 16) ?> Reservar cita</a>

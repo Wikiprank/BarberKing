@@ -30,8 +30,11 @@ $adminHref = 'admin.php';
           <h4>Navegación</h4>
           <ul>
             <li><a href="index.php#servicios">Servicios y precios</a></li>
-            <li><a href="agendar.php">Agendar cita</a></li>
+            <li><a href="index.php#experiencia">La experiencia BarberKing</a></li>
             <li><a href="index.php#barberos">Nuestros maestros</a></li>
+            <li><a href="index.php#ubicacion">Visítanos y horarios</a></li>
+            <li><a href="index.php#faq">Preguntas frecuentes</a></li>
+            <li><a href="agendar.php">Agendar cita</a></li>
             <li><a href="<?= h($adminHref) ?>">Panel Admin</a></li>
           </ul>
         </div>
