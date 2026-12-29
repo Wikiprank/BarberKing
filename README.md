@@ -92,7 +92,7 @@ BarberKing/
    - **Gmail con Google Apps Script (recomendado, ~100 correos/día):** sigue los pasos de [Correo automático gratis con tu Gmail](#correo-automático-gratis-con-tu-gmail-apps-script).
    - **EmailJS (200 correos/mes):** actívalo en el panel con tus 4 datos de `emailjs.com`.
    - Con ambos se envían automáticamente los avisos de nuevas citas (dueño y cliente) y los recordatorios de cita y próximo corte. **Resend** solo sirve para enviar a cualquier destinatario si verificas un dominio propio (ver más abajo).
-5. **WhatsApp gratis (100% sin costo):** WhatsApp no ofrece envío automático gratuito a clientes. Lo gratis, oficial y sin riesgo es el botón `wa.me` con el mensaje ya escrito:
+5. **WhatsApp automático (opcional) con WAHA:** si el Worker tiene configurado WAHA (`WAHA_URL`, `WAHA_SESSION` y el secreto `WAHA_API_KEY`), las nuevas citas y los recordatorios se envían solos por WhatsApp. Es una pasarela no oficial: el número puede recibir restricciones si se usa en masa; úsalo con clientes que den su número para su cita. Si no usas WAHA, lo gratis, oficial y sin riesgo es el botón `wa.me` con el mensaje ya escrito:
    - En **Recordatorios** (`/admin`) pulsa **WhatsApp** en el aviso listo: se abre WhatsApp con el texto escrito y el recordatorio se marca como enviado automáticamente.
    - En **Citas agendadas** pulsa **WhatsApp** para abrir el chat del cliente con el mensaje listo.
    - En la reserva confirmada, pulsa **Enviar aviso al Dueño por WhatsApp** o **Guardar pase en mi WhatsApp**.
@@ -121,6 +121,28 @@ Sin dominio propio, sin Brevo y sin tarjeta: el Worker envía los correos a trav
 - **Prioridad de envío del Worker:** Resend (solo si `EMAIL_FROM` es de un dominio verificado) → Gmail/Apps Script (`EMAIL_WEBHOOK_URL`) → Brevo (`BREVO_API_KEY`) → EmailJS (panel) → Resend en modo prueba (`onboarding@resend.dev`, solo al correo dueño).
 - **Resend:** con `onboarding@resend.dev` Resend solo permite enviar al correo dueño de la cuenta (error 403 para cualquier otro destinatario). Para enviar a cualquier correo con Resend hay que verificar un dominio en https://resend.com/domains, añadir sus registros DNS y definir `EMAIL_FROM` con ese dominio (ej. `BarberKing <reservas@tudominio.com>`).
 - **EmailJS:** alternativa sin dominio (200 correos/mes) conectando tu Gmail; se activa en **Ajustes → Correo automático (EmailJS)**.
+
+### WhatsApp automático con WAHA (opcional)
+
+El Worker puede enviar los WhatsApp automáticamente (aviso de nueva cita al dueño y al cliente, y recordatorios al cliente) usando una instancia de **WAHA (WhatsApp HTTP API)** encendida 24/7 y vinculada a un número de WhatsApp.
+
+1. Ten tu servidor WAHA activo y la sesión en estado `WORKING` (con el teléfono vinculado).
+2. Define la URL y la sesión como variables del Worker en `wrangler.toml`:
+   ```toml
+   WAHA_URL = "https://tu-servidor-waha"
+   WAHA_SESSION = "tu-sesion"
+   ```
+3. Guarda la clave de WAHA como secreto (nunca en el repo ni en el frontend):
+   ```powershell
+   npx wrangler secret put WAHA_API_KEY
+   ```
+4. En el panel (`/admin` → **Ajustes**), escribe en **WhatsApp del dueño** el número vinculado a WAHA (solo dígitos con código de país, ej. `584245261358`). En **Correo del dueño** va el correo que quieras.
+5. Despliega el Worker y pulsa **Probar notificaciones**: debe enviar el correo y un WhatsApp de prueba al dueño.
+
+- El Worker llama a `POST {WAHA_URL}/api/sendText` con `{ session, chatId: "<solo dígitos>@c.us", text }` y la cabecera `X-Api-Key`.
+- Los estados de WhatsApp (`WA Dueño`, `WA Cli`) se guardan en cada reserva y en los recordatorios (canal `WAHA`).
+- **Riesgo:** WAHA no es una API oficial de WhatsApp. Si el número envía muchos mensajes a números que no lo conocen, WhatsApp puede restringirlo o bloquearlo; es responsabilidad del dueño usar un número adecuado y solo escribir a clientes que agendaron.
+- Si quieres desactivarlo temporalmente sin borrar las variables, el panel no lo requiere: elimina el secreto (`npx wrangler secret delete WAHA_API_KEY`) o quita `WAHA_SESSION` y vuelve a desplegar.
 
 ---
 
@@ -224,7 +246,7 @@ Cada reserva programa **dos recordatorios** en la tabla `reminders` de D1:
 **Cómo funciona:**
 
 - El Worker tiene un **Cron Trigger cada minuto** (`[triggers] crons = ["* * * * *"]` en `wrangler.toml`) y un handler `scheduled` que revisa D1 y procesa los recordatorios vencidos.
-- Si hay un canal de correo automático activo (**Gmail con Apps Script**, **EmailJS**, **Resend con dominio verificado** o **Brevo**), envía automáticamente los correos de nuevas citas (dueño y cliente) y los recordatorios al cliente. Límites gratuitos: Gmail/Apps Script ~100 correos/día, EmailJS 200 correos/mes, Resend 3,000 correos/mes con dominio verificado. Si el **webhook de WhatsApp** está activo, hace `POST` con el mensaje al webhook (Make, n8n, Zapier, WhatsApp Cloud API, etc.; normalmente de pago).
+- Si hay un canal de correo automático activo (**Gmail con Apps Script**, **EmailJS**, **Resend con dominio verificado** o **Brevo**), envía automáticamente los correos de nuevas citas (dueño y cliente) y los recordatorios al cliente. Límites gratuitos: Gmail/Apps Script ~100 correos/día, EmailJS 200 correos/mes, Resend 3,000 correos/mes con dominio verificado. Si **WAHA** está configurado en el Worker, las nuevas citas y los recordatorios también se envían automáticamente por WhatsApp. Si el **webhook de WhatsApp** está activo, hace `POST` con el mensaje al webhook (Make, n8n, Zapier, WhatsApp Cloud API, etc.; normalmente de pago).
 - Si no hay ningún canal automático configurado, el recordatorio pasa a estado **Listo para enviar** en el panel: pestaña **Recordatorios** (`/admin`) → botón **WhatsApp** (abre el mensaje ya escrito y lo marca como enviado automáticamente; también puedes pulsar **Marcar enviado**). El botón **Procesar ahora** ejecuta el proceso al instante sin esperar al cron.
 - Los estados posibles son: `Programado`, `Listo para enviar`, `Enviado`, `Fallido` y `Cancelado`. Si cancelas o eliminas una cita, sus recordatorios se cancelan automáticamente.
 

@@ -48,7 +48,7 @@ $d1Ready = !empty($bkConfig['d1Configured']);
                 <span class="settings-icon"><?= bk_icon('bolt', 18) ?></span>
                 <div>
                   <h3>Webhook WhatsApp</h3>
-                  <p class="hint">Opcional solo si quieres automatizar WhatsApp con Make, n8n, Zapier o un proveedor externo (normalmente de pago). Lo gratis es enviar desde Recordatorios con un clic.</p>
+                  <p class="hint">Opcional solo si quieres automatizar WhatsApp con Make, n8n, Zapier o un proveedor externo (normalmente de pago). El envío automático con WAHA se configura en el Worker (ver README); si no, lo gratis es enviar desde Recordatorios con un clic.</p>
                 </div>
               </div>
               <div class="settings-fields">
@@ -72,7 +72,7 @@ $d1Ready = !empty($bkConfig['d1Configured']);
                 <div class="field"><label for="setRemHairDays">Días después de la cita (por defecto 21 = 3 semanas)</label><input type="number" id="setRemHairDays" min="7" max="90" step="1" /></div>
                 <div class="field"><label for="setRemHairHour">Hora local para avisar del próximo corte (0-23)</label><input type="number" id="setRemHairHour" min="0" max="23" step="1" /></div>
                 <div class="field"><label for="setRemTzHours">Zona horaria UTC de la barbería (RD = -4)</label><input type="number" id="setRemTzHours" min="-12" max="14" step="1" /></div>
-                <p class="settings-note">Envío automático gratis por correo: activa EmailJS arriba o usa tu Gmail gratis con Apps Script (ver README). Por WhatsApp no existe envío automático gratuito a clientes: el recordatorio aparece en la pestaña <strong>Recordatorios</strong> y se envía con un clic en el botón <strong>WhatsApp</strong> (abre el mensaje ya escrito y lo marca como enviado). El webhook es opcional para automatizar con servicios externos.</p>
+                <p class="settings-note">Envío automático gratis por correo: activa EmailJS arriba o usa tu Gmail gratis con Apps Script (ver README). Por WhatsApp: si el Worker tiene WAHA configurado, los recordatorios se envían automáticamente; si no, el recordatorio aparece en la pestaña <strong>Recordatorios</strong> y se envía con un clic en el botón <strong>WhatsApp</strong> (abre el mensaje ya escrito y lo marca como enviado). El webhook es opcional para automatizar con servicios externos.</p>
               </div>
             </section>
 

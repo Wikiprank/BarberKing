@@ -161,6 +161,52 @@ async function sendEmailJs(settings, templateId, templateParams) {
   }
 }
 
+/* ============================================================
+ *  WHATSAPP AUTOMÁTICO (WAHA — WhatsApp HTTP API)
+ * ============================================================ */
+
+function getWahaConfig(env, settings = {}) {
+  const url = String(env.WAHA_URL || settings.waha_url || "").trim().replace(/\/+$/, "");
+  const session = String(env.WAHA_SESSION || settings.waha_session || "").trim();
+  const apiKey = String(env.WAHA_API_KEY || settings.waha_api_key || "").trim();
+  const disabled =
+    settings.waha_enabled !== undefined &&
+    settings.waha_enabled !== "" &&
+    !parseSettingBool(settings, "waha_enabled");
+  return { url, session, apiKey, ready: Boolean(!disabled && url && session) };
+}
+
+function wahaChatId(phone) {
+  const digits = cleanDigits(phone);
+  return digits ? `${digits}@c.us` : "";
+}
+
+async function sendWahaText({ env, settings = {}, toPhone, text }) {
+  const cfg = getWahaConfig(env, settings);
+  if (!cfg.ready) throw new Error("WAHA no está configurado (faltan WAHA_URL / WAHA_SESSION)");
+  const chatId = wahaChatId(toPhone);
+  if (!chatId) throw new Error("Teléfono destino inválido para WAHA");
+  const res = await fetch(`${cfg.url}/api/sendText`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(cfg.apiKey ? { "X-Api-Key": cfg.apiKey } : {})
+    },
+    body: JSON.stringify({ session: cfg.session, chatId, text: String(text || "") })
+  });
+  const raw = await res.text().catch(() => "");
+  let payload = null;
+  try { payload = JSON.parse(raw); } catch (_) {}
+  if (!res.ok) {
+    const detail =
+      payload && (payload.message || payload.error)
+        ? String(payload.message || payload.error)
+        : raw.slice(0, 140);
+    throw new Error(`WAHA HTTP ${res.status}${detail ? ": " + detail.slice(0, 160) : ""}`);
+  }
+  return { provider: "WAHA", detail: `Enviado por WhatsApp a +${cleanDigits(toPhone)} (WAHA)` };
+}
+
 function buildBookingEmailHtml({ brand, title, subtitle, booking, recipientRole, currency, address, ownerWa, customBody }) {
   const isOwner = recipientRole === "owner";
   const greeting = customBody
@@ -565,6 +611,7 @@ async function processReminders(env) {
     parseSettingBool(settings, "whatsapp_webhook_enabled") &&
     settings.whatsapp_webhook_url
   );
+  const wahaReady = getWahaConfig(env, settings).ready;
 
   const dueRes = await env.DB.prepare(
     "SELECT * FROM reminders WHERE status IN ('pending', 'ready') AND due_at <= ? ORDER BY due_at ASC LIMIT 100"
@@ -590,10 +637,10 @@ async function processReminders(env) {
       continue;
     }
 
-    if (!autoEmailReady && !webhookReady) {
+    if (!autoEmailReady && !webhookReady && !wahaReady) {
       if (rem.status !== "ready") {
         await env.DB.prepare("UPDATE reminders SET status = 'ready', detail = ? WHERE id = ?")
-          .bind("Sin canal automático configurado. Envíalo gratis por WhatsApp desde el panel o activa Gmail gratis (Apps Script) o EmailJS.", rem.id).run();
+          .bind("Sin canal automático configurado. Envíalo gratis por WhatsApp desde el panel o activa WhatsApp (WAHA), Gmail gratis (Apps Script) o EmailJS.", rem.id).run();
       }
       summary.ready++;
       continue;
@@ -602,6 +649,20 @@ async function processReminders(env) {
     const msg = buildReminderMessage(booking, rem.type, settings, env);
     const channels = [];
     const errors = [];
+
+    if (wahaReady) {
+      try {
+        await sendWahaText({
+          env,
+          settings,
+          toPhone: booking.client_phone,
+          text: msg.message
+        });
+        channels.push("WAHA");
+      } catch (err) {
+        errors.push("WAHA: " + (err && err.message ? err.message : String(err)));
+      }
+    }
 
     if (webhookReady) {
       try {
@@ -813,13 +874,18 @@ export default {
         const autoEmailProvider = getAutoEmailProvider(env, bookingSettings);
         const emailOwnerReady = Boolean(autoEmailProvider && (autoEmailProvider !== "emailjs" || bookingSettings.emailjs_owner_template));
         const emailClientReady = Boolean(autoEmailProvider && (autoEmailProvider !== "emailjs" || bookingSettings.emailjs_client_template));
+        const wahaReady = getWahaConfig(env, bookingSettings).ready;
         const notConfiguredHint = "Configura Gmail gratis (Apps Script), EmailJS o un dominio verificado en Resend";
         const emailOwnerDetail = emailOwnerReady ? "Enviando correo automático…" : notConfiguredHint;
         const emailClientDetail = emailClientReady ? "Enviando correo automático…" : notConfiguredHint;
 
         const notifications = {
-          whatsappOwner: { status: "ready", detail: "Listo para enviar por WhatsApp (gratis)" },
-          whatsappClient: { status: "ready", detail: "Pase listo para enviar al cliente por WhatsApp" },
+          whatsappOwner: wahaReady
+            ? { status: "ready", detail: "Enviando por WhatsApp automático (WAHA)…" }
+            : { status: "ready", detail: "Listo para enviar por WhatsApp (gratis)" },
+          whatsappClient: wahaReady
+            ? { status: "ready", detail: "Enviando pase por WhatsApp automático (WAHA)…" }
+            : { status: "ready", detail: "Pase listo para enviar al cliente por WhatsApp" },
           emailOwner: { status: "ready", detail: emailOwnerDetail },
           emailClient: { status: "ready", detail: emailClientDetail }
         };
@@ -878,7 +944,26 @@ export default {
           address: texts.address,
           reminder_type: "new_booking"
         };
-        const emailTasks = [];
+        const notificationTasks = [];
+        if (wahaReady) {
+          const ownerWaPhone = bookingSettings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199";
+          notificationTasks.push(
+            sendWahaText({ env, settings: bookingSettings, toPhone: ownerWaPhone, text: texts.ownerMsg })
+              .then((res) => {
+                notifications.whatsappOwner = { status: "sent", detail: res.detail };
+              })
+              .catch((err) => {
+                notifications.whatsappOwner = { status: "error", detail: err && err.message ? err.message : String(err) };
+              }),
+            sendWahaText({ env, settings: bookingSettings, toPhone: booking.clientPhone, text: texts.clientMsg })
+              .then((res) => {
+                notifications.whatsappClient = { status: "sent", detail: res.detail };
+              })
+              .catch((err) => {
+                notifications.whatsappClient = { status: "error", detail: err && err.message ? err.message : String(err) };
+              })
+          );
+        }
         if (emailOwnerReady) {
           const ownerTo = bookingSettings.owner_email || env.OWNER_EMAIL || "dueno@barberking.com";
           const ownerSubject = `Nueva cita ${booking.code} — ${booking.clientName} (${formatTime12(booking.time)})`;
@@ -892,7 +977,7 @@ export default {
             address: texts.address,
             ownerWa
           });
-          emailTasks.push(
+          notificationTasks.push(
             sendAutoEmail({
               env,
               settings: bookingSettings,
@@ -930,7 +1015,7 @@ export default {
             address: texts.address,
             ownerWa
           });
-          emailTasks.push(
+          notificationTasks.push(
             sendAutoEmail({
               env,
               settings: bookingSettings,
@@ -956,8 +1041,8 @@ export default {
               })
           );
         }
-        if (emailTasks.length) {
-          await Promise.all(emailTasks);
+        if (notificationTasks.length) {
+          await Promise.all(notificationTasks);
           try {
             await env.DB.prepare(
               "UPDATE bookings SET notifications_json = ?, updated_at = datetime('now') WHERE id = ?"
@@ -1232,6 +1317,21 @@ export default {
           }
         }
 
+        if (getWahaConfig(env, settings).ready) {
+          const ownerWa = settings.owner_whatsapp || env.OWNER_WHATSAPP || "18095550199";
+          try {
+            const res = await sendWahaText({
+              env,
+              settings,
+              toPhone: ownerWa,
+              text: `Prueba automática de ${brand}: tu WhatsApp de dueño está conectado con WAHA y recibirás aquí las alertas de nuevas citas y recordatorios.`
+            });
+            tested.push(`${res.detail} (${res.provider})`);
+          } catch (err) {
+            failures.push("WhatsApp WAHA: " + (err && err.message ? err.message : String(err)));
+          }
+        }
+
         if (parseSettingBool(settings, "whatsapp_webhook_enabled") && settings.whatsapp_webhook_url) {
           try {
             const res = await fetch(settings.whatsapp_webhook_url, {
@@ -1255,7 +1355,7 @@ export default {
           return json(
             {
               ok: true,
-              message: "No hay canal automático activo. Lo gratis: envía por WhatsApp desde Recordatorios con un clic y activa Gmail gratis (Apps Script, ver README) o EmailJS en Ajustes para correos automáticos. Resend solo envía a cualquier correo con un dominio propio verificado."
+              message: "No hay canal automático activo. Configura WhatsApp (WAHA), Gmail gratis (Apps Script, ver README) o EmailJS en Ajustes para correos automáticos; mientras tanto puedes enviar por WhatsApp desde Recordatorios con un clic."
             },
             200,
             env

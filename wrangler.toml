@@ -26,6 +26,10 @@ OWNER_WHATSAPP = "18095550199"
 OWNER_EMAIL = "dueno@barberking.com"
 ALLOWED_ORIGINS = "*"
 
+# WhatsApp automático con WAHA (la API key va como secreto: npx wrangler secret put WAHA_API_KEY)
+WAHA_URL = "https://dockerfile-a7abd3.apps.deployvera.com"
+WAHA_SESSION = "session_01mb1c0tmegppxs5p27sd74gth"
+
 # Sirve el sitio (index.html, admin.html, assets/ e images/) en la misma URL
 # del Worker; /api/* sigue yendo primero al código del Worker.
 [assets]
