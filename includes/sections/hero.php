@@ -1,25 +1,28 @@
 <?php
 /**
- * Sección Hero minimalista + barra de información rápida.
+ * Sección Hero cinematográfica + barra de información rápida.
  */
 $brandName = $bkConfig['brandName'] ?? 'BarberKing';
+$brandUpper = strtoupper($brandName);
 ?>
   <!-- ═══ HERO ═══ -->
   <section class="hero" id="inicio">
     <div class="hero-bg" aria-hidden="true">
       <img src="images/hero-barbershop.webp" alt="" width="1344" height="756" fetchpriority="high" decoding="async" />
     </div>
+    <div class="hero-spot" aria-hidden="true"></div>
+    <div class="hero-ghost" aria-hidden="true"><span><?= h($brandUpper) ?></span></div>
 
     <div class="container">
       <div class="hero-grid-layout">
         <div class="hero-main">
           <div class="hero-eyebrow">
             <span class="live-dot"></span>
-            Alta Barbería · Reserva en línea
+            Alta Barbería · Reserva en línea · <span id="heroOpenText">Abierto ahora</span>
           </div>
           <h1 class="hero-title">
-            El arte del corte,<br />
-            elevado al <em>futuro.</em>
+            <span class="ht-line"><span class="ht-word" style="--i:0">El</span> <span class="ht-word" style="--i:1">arte</span> <span class="ht-word" style="--i:2">del</span> <span class="ht-word" style="--i:3">corte,</span></span>
+            <span class="ht-line"><span class="ht-word" style="--i:4">elevado</span> <span class="ht-word" style="--i:5">al</span> <span class="ht-word" style="--i:6"><em>futuro.</em></span></span>
           </h1>
         </div>
 
@@ -32,7 +35,10 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
               <?= bk_icon('calendar', 17) ?>
               Agendar cita
             </a>
-            <a href="#servicios" class="btn btn-glass">Ver servicios</a>
+            <a href="#estilo" class="btn btn-glass">
+              <?= bk_icon('sparkles', 16) ?>
+              Descubrir mi estilo
+            </a>
           </div>
         </div>
       </div>

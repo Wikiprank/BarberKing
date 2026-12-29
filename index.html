@@ -126,7 +126,10 @@
         <button type="button" class="drawer-close" id="mobileMenuClose" aria-label="Cerrar menú"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <a href="#servicios" class="drawer-link">Servicios</a>
+      <a href="#estilo" class="drawer-link">Asesor de estilo</a>
       <a href="#experiencia" class="drawer-link">Experiencia</a>
+      <a href="#ritual" class="drawer-link">El ritual</a>
+      <a href="#galeria" class="drawer-link">Lookbook</a>
       <a href="#barberos" class="drawer-link">Maestros</a>
       <a href="#resenas" class="drawer-link">Reseñas</a>
       <a href="#ubicacion" class="drawer-link">Visítanos</a>
@@ -136,23 +139,41 @@
     </nav>
   </div>
 
+  <!-- ═══ RAIL LATERAL DE SECCIONES ═══ -->
+  <aside class="section-rail" id="sectionRail" aria-label="Secciones de la página">
+    <ul>
+      <li><a href="#inicio" data-rail="inicio" data-label="Inicio"><span class="rail-label">Inicio</span></a></li>
+      <li><a href="#servicios" data-rail="servicios" data-label="Servicios"><span class="rail-label">Servicios</span></a></li>
+      <li><a href="#estilo" data-rail="estilo" data-label="Asesor de estilo"><span class="rail-label">Asesor de estilo</span></a></li>
+      <li><a href="#experiencia" data-rail="experiencia" data-label="Experiencia"><span class="rail-label">Experiencia</span></a></li>
+      <li><a href="#ritual" data-rail="ritual" data-label="El ritual"><span class="rail-label">El ritual</span></a></li>
+      <li><a href="#barberos" data-rail="barberos" data-label="Maestros"><span class="rail-label">Maestros</span></a></li>
+      <li><a href="#galeria" data-rail="galeria" data-label="Lookbook"><span class="rail-label">Lookbook</span></a></li>
+      <li><a href="#resenas" data-rail="resenas" data-label="Reseñas"><span class="rail-label">Reseñas</span></a></li>
+      <li><a href="#ubicacion" data-rail="ubicacion" data-label="Visítanos"><span class="rail-label">Visítanos</span></a></li>
+      <li><a href="#faq" data-rail="faq" data-label="FAQ"><span class="rail-label">Preguntas frecuentes</span></a></li>
+    </ul>
+  </aside>
+
   <main id="contenido">
     <!-- ═══ HERO ═══ -->
     <section class="hero" id="inicio">
       <div class="hero-bg" aria-hidden="true">
         <img src="images/hero-barbershop.webp" alt="" width="1344" height="756" fetchpriority="high" decoding="async" />
       </div>
+      <div class="hero-spot" aria-hidden="true"></div>
+      <div class="hero-ghost" aria-hidden="true"><span>BARBERKING</span></div>
 
       <div class="container">
         <div class="hero-grid-layout">
           <div class="hero-main">
             <div class="hero-eyebrow">
               <span class="live-dot"></span>
-              Alta Barbería · Reserva en línea
+              Alta Barbería · Reserva en línea · <span id="heroOpenText">Abierto ahora</span>
             </div>
             <h1 class="hero-title">
-              El arte del corte,<br />
-              elevado al <em>futuro.</em>
+              <span class="ht-line"><span class="ht-word" style="--i:0">El</span> <span class="ht-word" style="--i:1">arte</span> <span class="ht-word" style="--i:2">del</span> <span class="ht-word" style="--i:3">corte,</span></span>
+              <span class="ht-line"><span class="ht-word" style="--i:4">elevado</span> <span class="ht-word" style="--i:5">al</span> <span class="ht-word" style="--i:6"><em>futuro.</em></span></span>
             </h1>
           </div>
 
@@ -165,7 +186,10 @@
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 Agendar cita
               </a>
-              <a href="#servicios" class="btn btn-glass">Ver servicios</a>
+              <a href="#estilo" class="btn btn-glass">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+                Descubrir mi estilo
+              </a>
             </div>
           </div>
         </div>
@@ -240,6 +264,124 @@
       </div>
     </section>
 
+    <!-- ═══ ASESOR DE ESTILO BK ═══ -->
+    <section class="section section-tight-top" id="estilo">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="kicker">Asesor de Estilo BK</div>
+            <h2 class="display-h2">Encuentra tu <em>estilo</em> en 10 segundos</h2>
+          </div>
+          <p class="section-copy">
+            Responde tres preguntas rápidas y nuestro asesor te recomienda el servicio y el maestro ideales
+            para tu tipo de look, con el próximo cupo disponible en tiempo real.
+          </p>
+        </div>
+
+        <div class="style-finder reveal" id="styleFinder">
+          <div class="sf-panel">
+            <div class="sf-progress">
+              <span class="sf-progress-label" id="sfStepLabel">Paso 01 / 03</span>
+              <div class="sf-progress-bar" aria-hidden="true"><i id="sfProgressFill"></i></div>
+              <button type="button" class="sf-reset" id="sfReset" hidden>Reiniciar</button>
+            </div>
+
+            <div class="sf-step is-active" data-sf-step="1" data-sf-group="focus">
+              <div class="sf-step-tag">01 · Tu objetivo</div>
+              <h3 class="sf-question">¿Qué quieres trabajar <em>hoy</em>?</h3>
+              <div class="sf-options">
+                <button type="button" class="sf-option" data-sf-value="corte">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></span>
+                  <strong>Corte</strong>
+                  <small>Degradado, tijera o diseño</small>
+                </button>
+                <button type="button" class="sf-option" data-sf-value="barba">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span>
+                  <strong>Barba</strong>
+                  <small>Sculpt, vapor y perfilado</small>
+                </button>
+                <button type="button" class="sf-option" data-sf-value="total">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+                  <strong>Experiencia total</strong>
+                  <small>Corte + barba + ritual VIP</small>
+                </button>
+                <button type="button" class="sf-option" data-sf-value="color">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                  <strong>Color y diseño</strong>
+                  <small>Platinado, matices y líneas</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="sf-step" data-sf-step="2" data-sf-group="time">
+              <div class="sf-step-tag">02 · Tu tiempo</div>
+              <h3 class="sf-question">¿Cuánto tiempo tienes <em>para ti</em>?</h3>
+              <div class="sf-options">
+                <button type="button" class="sf-option" data-sf-value="rapido">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                  <strong>30–45 min</strong>
+                  <small>Un corte express, directo al grano</small>
+                </button>
+                <button type="button" class="sf-option" data-sf-value="normal">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
+                  <strong>60–90 min</strong>
+                  <small>El tiempo justo para renovarte</small>
+                </button>
+                <button type="button" class="sf-option" data-sf-value="libre">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polygon points="12 2.6 15.1 8.3 22 9.3 17 14.2 18.2 21 12 17.8 5.8 21 7 14.2 2 9.3 8.9 8.3 12 2.6"/></svg></span>
+                  <strong>Lo que haga falta</strong>
+                  <small>Quiero la experiencia completa</small>
+                </button>
+              </div>
+              <button type="button" class="sf-step-back" data-sf-back>← Volver</button>
+            </div>
+
+            <div class="sf-step" data-sf-step="3" data-sf-group="vibe">
+              <div class="sf-step-tag">03 · Tu actitud</div>
+              <h3 class="sf-question">¿Qué actitud quieres <em>proyectar</em>?</h3>
+              <div class="sf-options">
+                <button type="button" class="sf-option" data-sf-value="clasico">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                  <strong>Clásico y limpio</strong>
+                  <small>Elegancia atemporal</small>
+                </button>
+                <button type="button" class="sf-option" data-sf-value="atrevido">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                  <strong>Editorial y atrevido</strong>
+                  <small>Personalidad que se nota</small>
+                </button>
+                <button type="button" class="sf-option" data-sf-value="elegante">
+                  <span class="sf-opt-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+                  <strong>Elegante y completo</strong>
+                  <small>Cada detalle cuidado</small>
+                </button>
+              </div>
+              <button type="button" class="sf-step-back" data-sf-back>← Volver</button>
+            </div>
+          </div>
+
+          <aside class="sf-stage" aria-live="polite">
+            <div class="sf-frame">
+              <div class="sf-scanline" aria-hidden="true"></div>
+              <div class="sf-idle" id="sfIdle">
+                <div class="sf-orbit" aria-hidden="true">
+                  <span class="sf-orbit-core"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 18h18"/><path d="M4 15l2-9 6 5 6-5 2 9H4z"/></svg></span>
+                </div>
+                <span class="sf-idle-kicker">BK · Asesor de Estilo</span>
+                <p>Elige tus preferencias y analizaremos tu perfil para recomendarte el servicio y el maestro ideales.</p>
+                <div class="sf-idle-steps" aria-hidden="true"><span></span><span></span><span></span></div>
+              </div>
+              <div class="sf-result" id="sfResult" hidden></div>
+            </div>
+            <div class="sf-telemetry" id="sfTelemetry" aria-hidden="true">
+              <span>BK-ESTILO · <b id="sfTelemetryState">En espera</b></span>
+              <span id="sfTelemetryCode">SYS-03</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
     <!-- ═══ LA EXPERIENCIA ═══ -->
     <section class="section section-tight-top" id="experiencia">
       <div class="container">
@@ -302,6 +444,105 @@
       </div>
     </section>
 
+    <!-- ═══ EL RITUAL (SCROLL NARRATIVO) ═══ -->
+    <section class="ritual-section" id="ritual">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="kicker">El Ritual BarberKing</div>
+            <h2 class="display-h2">Cuatro pasos hacia <em>tu mejor versión</em></h2>
+          </div>
+          <p class="section-copy">
+            Reservar es solo el comienzo. Así se vive una cita en BarberKing, desde el primer clic hasta el
+            recordatorio de tu próximo corte.
+          </p>
+        </div>
+
+        <div class="ritual-layout" data-ritual>
+          <div class="ritual-visual" aria-hidden="true">
+            <div class="ritual-frame">
+              <img src="images/service-fade.webp" alt="" width="1024" height="1024" class="is-active" data-ritual-img="0" loading="lazy" decoding="async" />
+              <img src="images/hero-barbershop.webp" alt="" width="1344" height="756" data-ritual-img="1" loading="lazy" decoding="async" />
+              <img src="images/service-vip.webp" alt="" width="1024" height="1024" data-ritual-img="2" loading="lazy" decoding="async" />
+              <img src="images/service-color.webp" alt="" width="1024" height="1024" data-ritual-img="3" loading="lazy" decoding="async" />
+              <div class="ritual-progress">
+                <i class="is-done" data-ritual-seg></i>
+                <i data-ritual-seg></i>
+                <i data-ritual-seg></i>
+                <i data-ritual-seg></i>
+              </div>
+              <div class="ritual-badge">
+                <span class="ritual-badge-num" id="ritualNum">01</span>
+                <span class="ritual-badge-label" id="ritualLabel">Reserva</span>
+              </div>
+            </div>
+          </div>
+
+          <ol class="ritual-steps">
+            <li class="ritual-step is-active" data-ritual-step="0" data-ritual-label="Reserva">
+              <span class="ritual-step-kicker">Paso 01 · 30 segundos</span>
+              <h3>Reserva <em>inteligente</em></h3>
+              <p>
+                Elige servicio, maestro, fecha y hora desde tu teléfono. El sistema consulta la agenda real y
+                bloquea el tiempo exacto que necesita tu servicio, sin llamadas ni idas y vueltas.
+              </p>
+              <ul class="ritual-points">
+                <li>Sin llamadas</li>
+                <li>Confirmación inmediata</li>
+                <li>Pase VIP con QR</li>
+              </ul>
+            </li>
+
+            <li class="ritual-step" data-ritual-step="1" data-ritual-label="Llegada">
+              <span class="ritual-step-kicker">Paso 02 · Llegada</span>
+              <h3>Llegas y <em>ya te esperan</em></h3>
+              <p>
+                Sin filas ni salas de espera: tu maestro tiene tu ficha, tu hora y tu estilo listos. Llegas,
+                te recibimos con una bebida de cortesía y empieza tu sesión.
+              </p>
+              <ul class="ritual-points">
+                <li>Cero esperas</li>
+                <li>Ficha personal</li>
+                <li>Atención 1 a 1</li>
+              </ul>
+            </li>
+
+            <li class="ritual-step" data-ritual-step="2" data-ritual-label="El ritual">
+              <span class="ritual-step-kicker">Paso 03 · El ritual</span>
+              <h3>Precisión, vapor y <em>visagismo</em></h3>
+              <p>
+                Analizamos tu rostro, tu tipo de cabello y tu estilo de vida antes de encender la máquina.
+                Toalla caliente, navaja de titanio, productos botánicos y un acabado que se sostiene por semanas.
+              </p>
+              <ul class="ritual-points">
+                <li>Toalla caliente</li>
+                <li>Visagismo</li>
+                <li>Acabado editorial</li>
+              </ul>
+            </li>
+
+            <li class="ritual-step" data-ritual-step="3" data-ritual-label="Tu mejor versión">
+              <span class="ritual-step-kicker">Paso 04 · Salida</span>
+              <h3>Sales con tu <em>mejor versión</em></h3>
+              <p>
+                Recibes tu pase VIP con código QR, tu cita lista para el calendario y un recordatorio
+                automático cuando toca tu próximo corte. Sin llamar, sin preocuparte.
+              </p>
+              <ul class="ritual-points">
+                <li>Pase VIP digital</li>
+                <li>Google Calendar / .ics</li>
+                <li>Recordatorio automático</li>
+              </ul>
+              <a href="agendar.html" class="btn btn-gold">
+                Reservar mi ritual
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </a>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
     <!-- ═══ EQUIPO DE MAESTROS ═══ -->
     <section class="section section-tight-top" id="barberos">
       <div class="container">
@@ -317,6 +558,106 @@
         </div>
 
         <div class="team-grid reveal" id="barbersShowcase"></div>
+      </div>
+    </section>
+
+    <!-- ═══ LOOKBOOK ═══ -->
+    <section class="section lookbook-section" id="galeria">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <div class="kicker">Lookbook</div>
+            <h2 class="display-h2">El estilo se <em>ve</em></h2>
+          </div>
+          <p class="section-copy">
+            Una muestra de lo que pasa en el sillón: degradados milimétricos, rituales de barba, color
+            editorial y el estudio donde todo sucede.
+          </p>
+        </div>
+      </div>
+
+      <div class="lookbook reveal" aria-label="Galería visual BarberKing">
+        <div class="lookbook-row">
+          <div class="lookbook-track">
+            <div class="lookbook-group">
+              <figure class="lookbook-card">
+                <img src="images/service-fade.webp" alt="Degradado de precisión Crown Fade Signature" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Corte</span><strong>Crown Fade Signature</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/service-beard.webp" alt="Ritual de barba con toalla caliente y vapor" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Barba</span><strong>Esculpido &amp; Vapor Real</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/service-vip.webp" alt="Experiencia VIP BarberKing con masaje y cuidado de barba" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>VIP</span><strong>Experiencia BarberKing</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/service-color.webp" alt="Diseño editorial con color platinado" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Editorial</span><strong>Platinado &amp; Diseño</strong></figcaption>
+              </figure>
+            </div>
+            <div class="lookbook-group" aria-hidden="true">
+              <figure class="lookbook-card">
+                <img src="images/service-fade.webp" alt="" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Corte</span><strong>Crown Fade Signature</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/service-beard.webp" alt="" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Barba</span><strong>Esculpido &amp; Vapor Real</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/service-vip.webp" alt="" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>VIP</span><strong>Experiencia BarberKing</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/service-color.webp" alt="" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Editorial</span><strong>Platinado &amp; Diseño</strong></figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+
+        <div class="lookbook-row reverse">
+          <div class="lookbook-track">
+            <div class="lookbook-group">
+              <figure class="lookbook-card">
+                <img src="images/barber-1.webp" alt="Mateo Vega, Master Barber y director de BarberKing" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Maestro</span><strong>Mateo Vega · Director</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/barber-2.webp" alt="Valeria Kruz, especialista en color y styling" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Maestra</span><strong>Valeria Kruz · Color &amp; Styling</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/hero-barbershop.webp" alt="Interior del estudio BarberKing en negro obsidiana y oro" width="1344" height="756" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>El estudio</span><strong>Obsidiana y oro</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/service-beard.webp" alt="Detalle de ritual de barba con vapor" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Ritual</span><strong>Toalla caliente &amp; visagismo</strong></figcaption>
+              </figure>
+            </div>
+            <div class="lookbook-group" aria-hidden="true">
+              <figure class="lookbook-card">
+                <img src="images/barber-1.webp" alt="" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Maestro</span><strong>Mateo Vega · Director</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/barber-2.webp" alt="" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Maestra</span><strong>Valeria Kruz · Color &amp; Styling</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/hero-barbershop.webp" alt="" width="1344" height="756" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>El estudio</span><strong>Obsidiana y oro</strong></figcaption>
+              </figure>
+              <figure class="lookbook-card">
+                <img src="images/service-beard.webp" alt="" width="1024" height="1024" loading="lazy" decoding="async" />
+                <figcaption class="lookbook-cap"><span>Ritual</span><strong>Toalla caliente &amp; visagismo</strong></figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -555,7 +896,10 @@
           <h4>Navegación</h4>
           <ul>
             <li><a href="#servicios">Servicios y precios</a></li>
+            <li><a href="#estilo">Asesor de estilo BK</a></li>
             <li><a href="#experiencia">La experiencia BarberKing</a></li>
+            <li><a href="#ritual">El ritual en 4 pasos</a></li>
+            <li><a href="#galeria">Lookbook</a></li>
             <li><a href="#barberos">Nuestros maestros</a></li>
             <li><a href="#ubicacion">Visítanos y horarios</a></li>
             <li><a href="#faq">Preguntas frecuentes</a></li>
@@ -573,6 +917,10 @@
             <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> <span id="footerCity">Distrito Diseño</span></li>
           </ul>
         </div>
+      </div>
+
+      <div class="footer-mega" aria-hidden="true">
+        <span class="footer-mega-text">BARBER<span>KING</span></span>
       </div>
 
       <div class="footer-bottom">

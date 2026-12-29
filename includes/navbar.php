@@ -22,8 +22,8 @@ $navItems = [
     $navPrefix . '#faq'         => 'FAQ',
 ];
 $drawerItems = $isBookingPage
-    ? array_merge([$homeHref => 'Inicio'], $navItems, [$navPrefix . '#ubicacion' => 'Visítanos'])
-    : $navItems;
+    ? array_merge([$homeHref => 'Inicio'], $navItems, [$navPrefix . '#estilo' => 'Asesor de estilo', $navPrefix . '#ritual' => 'El ritual', $navPrefix . '#galeria' => 'Lookbook', $navPrefix . '#ubicacion' => 'Visítanos'])
+    : array_merge($navItems, [$navPrefix . '#estilo' => 'Asesor de estilo', $navPrefix . '#ritual' => 'El ritual', $navPrefix . '#galeria' => 'Lookbook', $navPrefix . '#ubicacion' => 'Visítanos']);
 ?>
   <!-- ═══ NAVBAR ═══ -->
   <header class="navbar<?= ($isAdmin || $isBookingPage) ? ' scrolled' : '' ?>" id="navbar">

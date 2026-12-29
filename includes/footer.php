@@ -30,7 +30,10 @@ $adminHref = 'admin.php';
           <h4>Navegación</h4>
           <ul>
             <li><a href="index.php#servicios">Servicios y precios</a></li>
+            <li><a href="index.php#estilo">Asesor de estilo BK</a></li>
             <li><a href="index.php#experiencia">La experiencia BarberKing</a></li>
+            <li><a href="index.php#ritual">El ritual en 4 pasos</a></li>
+            <li><a href="index.php#galeria">Lookbook</a></li>
             <li><a href="index.php#barberos">Nuestros maestros</a></li>
             <li><a href="index.php#ubicacion">Visítanos y horarios</a></li>
             <li><a href="index.php#faq">Preguntas frecuentes</a></li>
@@ -48,6 +51,10 @@ $adminHref = 'admin.php';
             <li><?= bk_icon('pin', 15) ?> <span id="footerCity"><?= h($bkConfig['city'] ?? 'Distrito Diseño') ?></span></li>
           </ul>
         </div>
+      </div>
+
+      <div class="footer-mega" aria-hidden="true">
+        <span class="footer-mega-text">BARBER<span>KING</span></span>
       </div>
 
       <div class="footer-bottom">

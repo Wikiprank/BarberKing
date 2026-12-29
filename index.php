@@ -57,13 +57,32 @@ $extraHead = '<script type="application/ld+json">' . json_encode($schema, $jsonL
 require __DIR__ . '/includes/head.php';
 require __DIR__ . '/includes/navbar.php';
 ?>
+  <!-- ═══ RAIL LATERAL DE SECCIONES ═══ -->
+  <aside class="section-rail" id="sectionRail" aria-label="Secciones de la página">
+    <ul>
+      <li><a href="#inicio" data-rail="inicio" data-label="Inicio"><span class="rail-label">Inicio</span></a></li>
+      <li><a href="#servicios" data-rail="servicios" data-label="Servicios"><span class="rail-label">Servicios</span></a></li>
+      <li><a href="#estilo" data-rail="estilo" data-label="Asesor de estilo"><span class="rail-label">Asesor de estilo</span></a></li>
+      <li><a href="#experiencia" data-rail="experiencia" data-label="Experiencia"><span class="rail-label">Experiencia</span></a></li>
+      <li><a href="#ritual" data-rail="ritual" data-label="El ritual"><span class="rail-label">El ritual</span></a></li>
+      <li><a href="#barberos" data-rail="barberos" data-label="Maestros"><span class="rail-label">Maestros</span></a></li>
+      <li><a href="#galeria" data-rail="galeria" data-label="Lookbook"><span class="rail-label">Lookbook</span></a></li>
+      <li><a href="#resenas" data-rail="resenas" data-label="Reseñas"><span class="rail-label">Reseñas</span></a></li>
+      <li><a href="#ubicacion" data-rail="ubicacion" data-label="Visítanos"><span class="rail-label">Visítanos</span></a></li>
+      <li><a href="#faq" data-rail="faq" data-label="FAQ"><span class="rail-label">Preguntas frecuentes</span></a></li>
+    </ul>
+  </aside>
+
   <main id="contenido">
 <?php
 require __DIR__ . '/includes/sections/hero.php';
 require __DIR__ . '/includes/sections/marquee.php';
 require __DIR__ . '/includes/sections/services.php';
+require __DIR__ . '/includes/sections/style-finder.php';
 require __DIR__ . '/includes/sections/experience.php';
+require __DIR__ . '/includes/sections/ritual.php';
 require __DIR__ . '/includes/sections/barbers.php';
+require __DIR__ . '/includes/sections/lookbook.php';
 require __DIR__ . '/includes/sections/reviews.php';
 require __DIR__ . '/includes/sections/location.php';
 require __DIR__ . '/includes/sections/faq.php';

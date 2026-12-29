@@ -11,7 +11,9 @@
     check: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
     wa: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
     mail: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`,
-    cal: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+    cal: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+    spark: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>`,
+    clock: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`
   };
 
   let CFG = structuredClone(window.BARBER_CONFIG);
@@ -384,6 +386,12 @@
     if (badge) {
       badge.textContent = isOpenNow ? "Abierto ahora" : "Cerrado ahora";
       badge.classList.toggle("open", isOpenNow);
+    }
+
+    const heroOpenText = $("#heroOpenText");
+    if (heroOpenText) {
+      heroOpenText.textContent = isOpenNow ? "Abierto ahora" : "Cerrado ahora";
+      heroOpenText.classList.toggle("is-closed", !isOpenNow);
     }
   }
 
@@ -1060,6 +1068,299 @@
   }
 
   // ── Scroll Reveal, Nav activa, Progreso & Mouse Spotlight ─
+  // ── Asesor de Estilo BK ──────────────────────────────────
+  const SF_LABELS = {
+    focus: { corte: "Corte", barba: "Barba", total: "Experiencia total", color: "Color y diseño" },
+    time: { rapido: "30–45 min", normal: "60–90 min", libre: "Sin prisa" },
+    vibe: { clasico: "Clásico", atrevido: "Editorial", elegante: "Elegante" }
+  };
+
+  function pickStyleService(key) {
+    const ids = { fade: "crown-fade", barba: "ritual-barba", vip: "experiencia-king", color: "color-diseno" };
+    const patterns = {
+      fade: /fade|corte|clásic|clasic/i,
+      barba: /barba|vapor|esculp/i,
+      vip: /king|vip|experiencia|total/i,
+      color: /color|platinado|diseño|diseno|editorial/i
+    };
+    return (
+      CFG.services.find((s) => s.id === ids[key]) ||
+      CFG.services.find((s) => patterns[key].test(`${s.name} ${s.category}`)) ||
+      CFG.services[0] ||
+      null
+    );
+  }
+
+  function pickStyleBarber(key) {
+    const real = CFG.barbers.filter((b) => b.id !== "cualquiera");
+    if (!real.length) return CFG.barbers[0] || null;
+    const patterns = {
+      fade: [/fade/i, /visagismo/i, /geom/i, /director/i, /barber/i],
+      barba: [/barba/i, /ritual/i, /vapor/i, /visagismo/i],
+      vip: [/director/i, /visagismo/i, /fade/i, /barber/i],
+      color: [/color/i, /platinado/i, /editorial/i, /styling/i, /tijera/i]
+    }[key];
+    let best = real[0];
+    let bestScore = -1;
+    real.forEach((b) => {
+      const hay = `${b.role || ""} ${(b.specialties || []).join(" ")}`.toLowerCase();
+      const score = patterns.reduce((acc, re) => acc + (re.test(hay) ? 1 : 0), 0);
+      if (score > bestScore) {
+        best = b;
+        bestScore = score;
+      }
+    });
+    return best;
+  }
+
+  function findNextSlotFor(service, barberId) {
+    if (!service) return null;
+    const dates = buildAvailableDates();
+    const { openHour, closeHour, slotIntervalMinutes } = CFG.schedule;
+    const todayIso = toISODate(new Date());
+    for (const dt of dates) {
+      const iso = toISODate(dt);
+      for (let m = openHour * 60; m + service.duration <= closeHour * 60; m += slotIntervalMinutes) {
+        if (!isSlotBusy(iso, m, service.duration, barberId)) {
+          const hhmm = minutesToTime(m);
+          const dayLabel = iso === todayIso ? "Hoy" : dt.toLocaleDateString("es-ES", { weekday: "short", day: "numeric" });
+          return { iso, time: hhmm, label: `${dayLabel} · ${formatTime12(hhmm)}` };
+        }
+      }
+    }
+    return null;
+  }
+
+  function buildStyleRecommendation(choices) {
+    let key = "fade";
+    if (choices.focus === "color") key = "color";
+    else if (choices.focus === "total") key = "vip";
+    else if (choices.focus === "barba") key = choices.vibe === "elegante" && choices.time === "libre" ? "vip" : "barba";
+    else if (choices.vibe === "elegante" && choices.time === "libre") key = "vip";
+    else if (choices.vibe === "atrevido" && choices.time !== "rapido") key = "color";
+
+    const service = pickStyleService(key);
+    const barber = pickStyleBarber(key);
+    const slot = service ? findNextSlotFor(service, barber ? barber.id : "cualquiera") : null;
+    const reason = {
+      fade: "Tu elección pide un corte limpio y versátil: degradado preciso y un acabado que aguanta semanas.",
+      barba: "Tu barba es la protagonista: simetría, toalla caliente y sellado profesional.",
+      vip: "Con tiempo y ganas de todo, el ritual completo es tu mejor versión.",
+      color: "Un look con carácter editorial: color controlado y líneas de alta precisión."
+    }[key];
+    const code = [
+      SF_LABELS.focus[choices.focus] || "—",
+      SF_LABELS.time[choices.time] || "—",
+      SF_LABELS.vibe[choices.vibe] || "—"
+    ].join(" · ");
+    return { key, service, barber, slot, reason, code };
+  }
+
+  function initStyleFinder() {
+    const root = $("#styleFinder");
+    if (!root || !CFG.services.length) return;
+    const q = (sel) => root.querySelector(sel);
+    const qa = (sel) => Array.from(root.querySelectorAll(sel));
+    const stepEls = qa("[data-sf-step]");
+    const labelEl = q("#sfStepLabel");
+    const fillEl = q("#sfProgressFill");
+    const resetBtn = q("#sfReset");
+    const idleEl = q("#sfIdle");
+    const resultEl = q("#sfResult");
+    const frameEl = q(".sf-frame");
+    const stageEl = q(".sf-stage");
+    const stateEl = q("#sfTelemetryState");
+    const codeEl = q("#sfTelemetryCode");
+
+    const choices = { focus: null, time: null, vibe: null };
+    let current = 0;
+    let scanTimer = null;
+
+    const setTelemetry = (state, code) => {
+      if (stateEl) stateEl.textContent = state;
+      if (codeEl && code !== undefined) codeEl.textContent = code;
+    };
+
+    const updateChrome = () => {
+      if (labelEl) labelEl.textContent = `Paso 0${current + 1} / 03`;
+      if (fillEl) fillEl.style.width = `${((current + 1) / 3) * 100}%`;
+      stepEls.forEach((el, idx) => el.classList.toggle("is-active", idx === current));
+      if (resetBtn) resetBtn.hidden = !Object.values(choices).some(Boolean);
+    };
+
+    const showStep = (idx) => {
+      current = Math.max(0, Math.min(stepEls.length - 1, idx));
+      updateChrome();
+      setTelemetry("En espera", `SYS-0${current + 1}`);
+    };
+
+    const reset = () => {
+      clearTimeout(scanTimer);
+      choices.focus = choices.time = choices.vibe = null;
+      qa(".sf-option").forEach((o) => o.classList.remove("is-selected"));
+      frameEl?.classList.remove("is-scanning");
+      if (resultEl) {
+        resultEl.hidden = true;
+        resultEl.innerHTML = "";
+      }
+      if (idleEl) idleEl.hidden = false;
+      current = 0;
+      updateChrome();
+      setTelemetry("En espera", "SYS-01");
+    };
+
+    const renderResult = (rec) => {
+      const s = rec.service;
+      if (!s || !resultEl) return;
+      const b = rec.barber;
+      const bookUrl = `${getBookingHref()}?service=${encodeURIComponent(s.id)}${b ? `&barber=${encodeURIComponent(b.id)}` : ""}`;
+      resultEl.innerHTML = `
+        <div class="sf-result-media">
+          <img src="${escapeHtml(s.image)}" alt="${escapeHtml(s.name)}" loading="lazy" decoding="async" />
+          <span class="sf-match-pill">${ICONS.spark} Match BarberKing</span>
+          <span class="sf-result-badge">${escapeHtml(s.badge || "Recomendado")}</span>
+        </div>
+        <div class="sf-result-body">
+          <span class="sf-result-cat">${escapeHtml(s.category || "Servicio")} · ${s.duration} min</span>
+          <h3 class="sf-result-name">${escapeHtml(s.name)}</h3>
+          <p class="sf-result-desc">${escapeHtml(s.description)}</p>
+          <p class="sf-result-reason">${escapeHtml(rec.reason)}</p>
+          <div class="sf-result-meta">
+            <span class="sf-chip gold">${formatMoney(s.price)}</span>
+            <span class="sf-chip">${ICONS.clock} ${s.duration} min</span>
+            ${rec.slot ? `<span class="sf-chip">${ICONS.cal} Próximo: ${escapeHtml(rec.slot.label)}</span>` : ""}
+          </div>
+          ${
+            b
+              ? `<div class="sf-barber">
+                  <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.name)}" loading="lazy" />
+                  <div>
+                    <small>Maestro sugerido</small>
+                    <strong>${escapeHtml(b.name)}</strong>
+                    <span>${escapeHtml(b.role || "")}</span>
+                  </div>
+                </div>`
+              : ""
+          }
+          <div class="sf-result-actions">
+            <a href="${bookUrl}" class="btn btn-gold">Reservar este estilo ${ICONS.arrowRight}</a>
+            <button type="button" class="btn btn-glass" data-sf-restart>Probar otra combinación</button>
+          </div>
+        </div>`;
+      resultEl.querySelector("[data-sf-restart]")?.addEventListener("click", reset);
+    };
+
+    const runAnalysis = () => {
+      clearTimeout(scanTimer);
+      frameEl?.classList.add("is-scanning");
+      setTelemetry("Analizando…", "BK-SCAN");
+      if (resultEl) resultEl.hidden = true;
+      if (idleEl) idleEl.hidden = false;
+      scanTimer = setTimeout(() => {
+        const rec = buildStyleRecommendation(choices);
+        renderResult(rec);
+        frameEl?.classList.remove("is-scanning");
+        if (idleEl) idleEl.hidden = true;
+        if (resultEl) resultEl.hidden = false;
+        if (labelEl) labelEl.textContent = "Análisis completo";
+        if (fillEl) fillEl.style.width = "100%";
+        if (resetBtn) resetBtn.hidden = false;
+        setTelemetry("Match encontrado", rec.code);
+        if (window.matchMedia("(max-width: 980px)").matches) {
+          stageEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 850);
+    };
+
+    qa(".sf-option").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const stepEl = btn.closest("[data-sf-step]");
+        const group = stepEl?.dataset.sfGroup;
+        if (!group) return;
+        choices[group] = btn.dataset.sfValue;
+        stepEl.querySelectorAll(".sf-option").forEach((o) => o.classList.toggle("is-selected", o === btn));
+        const idx = stepEls.indexOf(stepEl);
+        if (idx < stepEls.length - 1) {
+          setTimeout(() => showStep(idx + 1), 160);
+        } else {
+          runAnalysis();
+        }
+      });
+    });
+
+    qa("[data-sf-back]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        clearTimeout(scanTimer);
+        frameEl?.classList.remove("is-scanning");
+        showStep(current - 1);
+      });
+    });
+
+    resetBtn?.addEventListener("click", reset);
+    reset();
+  }
+
+  // ── El Ritual (scroll narrativo) ─────────────────────────
+  function initRitual() {
+    const layout = $("[data-ritual]");
+    if (!layout) return;
+    const steps = Array.from(layout.querySelectorAll("[data-ritual-step]"));
+    const imgs = Array.from(layout.querySelectorAll("[data-ritual-img]"));
+    const segs = Array.from(layout.querySelectorAll("[data-ritual-seg]"));
+    const numEl = $("#ritualNum");
+    const labelEl = $("#ritualLabel");
+    if (!steps.length) return;
+
+    const setActive = (idx) => {
+      steps.forEach((s, i) => s.classList.toggle("is-active", i === idx));
+      imgs.forEach((img, i) => img.classList.toggle("is-active", i === idx));
+      segs.forEach((seg, i) => seg.classList.toggle("is-done", i <= idx));
+      if (numEl) numEl.textContent = String(idx + 1).padStart(2, "0");
+      if (labelEl) labelEl.textContent = steps[idx].dataset.ritualLabel || "";
+    };
+
+    const pick = () => {
+      const mid = window.innerHeight / 2;
+      let best = 0;
+      let bestDist = Infinity;
+      steps.forEach((s, i) => {
+        const r = s.getBoundingClientRect();
+        const d = Math.abs((r.top + r.bottom) / 2 - mid);
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
+        }
+      });
+      setActive(best);
+    };
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(pick, { threshold: [0.05, 0.25, 0.5, 0.75] });
+      steps.forEach((s) => observer.observe(s));
+      window.addEventListener("resize", pick, { passive: true });
+    }
+    setActive(0);
+  }
+
+  // ── Botones magnéticos (solo puntero fino) ────────────────
+  function initMagnetic() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    $$(".hero-buttons .btn, .cta-band .btn, .ritual-step .btn, [data-magnetic]").forEach((el) => {
+      if (el.dataset.magnetBound) return;
+      el.dataset.magnetBound = "1";
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width - 0.5) * 10;
+        const y = ((e.clientY - r.top) / r.height - 0.5) * 8;
+        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      });
+      el.addEventListener("pointerleave", () => {
+        el.style.transform = "";
+      });
+    });
+  }
+
   function setupInteractions() {
     const revealEls = $$(".reveal");
     if ("IntersectionObserver" in window) {
@@ -1087,12 +1388,29 @@
       card.style.setProperty("--my", `${e.clientY - r.top}px`);
     });
 
+    const hero = $("#inicio");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (hero && finePointer && !reduceMotion) {
+      hero.addEventListener(
+        "pointermove",
+        (e) => {
+          const r = hero.getBoundingClientRect();
+          hero.style.setProperty("--hx", `${(((e.clientX - r.left) / r.width) * 100).toFixed(2)}%`);
+          hero.style.setProperty("--hy", `${(((e.clientY - r.top) / r.height) * 100).toFixed(2)}%`);
+        },
+        { passive: true }
+      );
+    }
+
     const navbar = $("#navbar");
     const progressBar = $("#scrollProgress");
     const navLinks = $$(".nav-pill-menu a[data-nav]");
     const sections = ["servicios", "experiencia", "barberos", "resenas", "ubicacion", "faq"]
       .map((id) => document.getElementById(id))
       .filter(Boolean);
+    const railLinks = $$(".section-rail a[data-rail]");
+    const railSections = railLinks.map((a) => document.getElementById(a.dataset.rail)).filter(Boolean);
 
     let ticking = false;
     const onScroll = () => {
@@ -1102,6 +1420,11 @@
       $("#floatingBookBtn")?.classList.toggle("visible", showFloating);
       $("#floatingWaBtn")?.classList.toggle("visible", showFloating);
 
+      if (hero && !reduceMotion) {
+        const shift = Math.min(y, window.innerHeight) * 0.16;
+        hero.style.setProperty("--hero-parallax", `${shift.toFixed(1)}px`);
+      }
+
       if (progressBar) {
         const max = document.documentElement.scrollHeight - window.innerHeight;
         const ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
@@ -1109,13 +1432,23 @@
       }
 
       let currentId = "";
+      let railId = "";
       const probe = y + window.innerHeight * 0.32;
       for (const sec of sections) {
         if (sec.offsetTop <= probe) currentId = sec.id;
       }
+      for (const sec of railSections) {
+        if (sec.offsetTop <= probe) railId = sec.id;
+      }
       navLinks.forEach((link) => {
         const isActive = link.dataset.nav === currentId;
         link.classList.toggle("active", isActive);
+        if (isActive) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+      railLinks.forEach((link) => {
+        const isActive = link.dataset.rail === railId;
+        link.classList.toggle("is-active", isActive);
         if (isActive) link.setAttribute("aria-current", "location");
         else link.removeAttribute("aria-current");
       });
@@ -1214,6 +1547,8 @@
     });
     $$("[data-prev]").forEach((btn) => btn.addEventListener("click", () => goToStep(Number(btn.dataset.prev))));
     $("#bookingForm")?.addEventListener("submit", handleConfirmBooking);
+
+    initMagnetic();
   }
 
   function applyQuerySelection() {
@@ -1272,7 +1607,9 @@
     hydrateBranding();
     applyQuerySelection();
     renderServicesShowcase();
+    initStyleFinder();
     renderBarbersShowcase();
+    initRitual();
     renderBookingServices();
     renderBookingBarbers();
     renderDates();
