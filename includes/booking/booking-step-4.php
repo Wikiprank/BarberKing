@@ -3,10 +3,10 @@
  * Paso 04 — Formulario de Datos y Confirmación.
  */
 $countries = [
+    '58'  => 'VE +58',
     '1'   => 'DO/US +1',
     '52'  => 'MX +52',
     '57'  => 'CO +57',
-    '58'  => 'VE +58',
     '34'  => 'ES +34',
     '54'  => 'AR +54',
     '56'  => 'CL +56',
@@ -42,7 +42,7 @@ $countries = [
                           <option value="<?= h((string) $code) ?>"><?= h($label) ?></option>
                           <?php endforeach; ?>
                         </select>
-                        <input type="tel" id="clientPhone" name="clientPhone" placeholder="809 555 1234" autocomplete="tel-national" inputmode="numeric" required />
+                        <input type="tel" id="clientPhone" name="clientPhone" placeholder="424 526 1358" autocomplete="tel-national" inputmode="numeric" required />
                       </div>
                       <small>Solo números, sin espacios ni guiones.</small>
                     </div>
