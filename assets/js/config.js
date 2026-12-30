@@ -47,7 +47,7 @@ window.BARBER_CONFIG = {
     appointmentEnabled: true,   // recordatorio cuando le toca la cita
     leadMinutes: 0,             // 0 = a la hora exacta; ej. 60 = 1 hora antes
     haircutEnabled: true,       // recordatorio para volver a cortarse el pelo
-    haircutDays: 21,            // días después de la cita (3 semanas por defecto)
+    haircutDays: 28,            // días después de la cita (~1 mes por defecto)
     haircutHour: 10,            // hora local (0-23) para enviar el aviso de corte
     timezoneOffsetMinutes: -240 // zona horaria de la barbería (RD = UTC-4)
   },

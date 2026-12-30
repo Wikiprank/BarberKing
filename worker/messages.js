@@ -139,10 +139,11 @@ export function buildBookingEmailHtml({ brand, title, subtitle, booking, recipie
 export function buildReminderMessage(booking, reminderType, settings, env) {
   const brand = settings.brand_name || env.BRAND_NAME || "BarberKing";
   const lead = Math.max(0, Math.round(parseSettingNumber(settings, "reminder_lead_minutes", 0)));
-  const haircutDays = Math.max(1, Math.round(parseSettingNumber(settings, "reminder_haircut_days", 21)));
+  const haircutDays = Math.max(1, Math.round(parseSettingNumber(settings, "reminder_haircut_days", 28)));
   const siteUrl = String(env.PUBLIC_SITE_URL || "https://barberking.bqto.workers.dev").replace(/\/+$/, "");
   const dateLabel = formatDateEsLong(booking.booking_date);
   const timeLabel = formatTime12(booking.booking_time);
+  const firstName = String(booking.client_name || "").trim().split(/\s+/)[0] || "amigo";
 
   if (reminderType === "appointment") {
     if (lead > 0) {
@@ -150,21 +151,32 @@ export function buildReminderMessage(booking, reminderType, settings, env) {
         ? `${lead / 60} hora${lead > 60 ? "s" : ""}`
         : `${lead} minutos`;
       return {
-        subject: `Recordatorio de tu cita en ${brand}`,
-        message: `Hola ${booking.client_name}, te recordamos tu cita en ${brand} en ${when} (${dateLabel} a las ${timeLabel}) para ${booking.service_name} con ${booking.barber_name}. Código: ${booking.code}.`,
+        subject: `⏰ Recordatorio de tu cita en ${brand}`,
+        message: `Hola ${firstName} 💈 Te recordamos tu cita en ${brand} en ${when} (${dateLabel} a las ${timeLabel}) para ${booking.service_name} con ${booking.barber_name}.\n\nCódigo VIP: ${booking.code}. ¡Te esperamos!`,
         typeLabel: "Recordatorio de cita"
       };
     }
     return {
-      subject: `Ya es tu turno en ${brand}`,
-      message: `Hola ${booking.client_name}, ya es tu turno en ${brand} para ${booking.service_name} con ${booking.barber_name}. Te esperamos. Código: ${booking.code}.`,
+      subject: `🔥 Ya es tu turno en ${brand}`,
+      message: `¡Hola ${firstName}! Ya es tu hora en ${brand} para tu ${booking.service_name} con ${booking.barber_name}. Tu sillón ya está listo 💈\n\nCódigo VIP: ${booking.code}`,
       typeLabel: "Recordatorio de cita"
     };
   }
 
+  const timeAgo = haircutDays >= 28 && haircutDays <= 32 ? "casi un mes" : `${haircutDays} días`;
+  const bookingUrl = `${siteUrl}/agendar.html?service=${encodeURIComponent(booking.service_id || "")}&barber=${encodeURIComponent(booking.barber_id || "")}`;
+
   return {
-    subject: `Es hora de renovar tu corte en ${brand}`,
-    message: `Hola ${booking.client_name}, ya pasaron ${haircutDays} días desde tu última visita a ${brand} y es hora de renovar tu corte. Reserva tu próxima cita aquí: ${siteUrl}/#agendar`,
+    subject: `✂️ ${firstName}, ya toca renovar tu corte en ${brand}`,
+    message: [
+      `¡Ey ${firstName}! ✂️🔥`,
+      `Ya ha pasado ${timeAgo} desde tu último ${booking.service_name} en ${brand} y seguro ese estilo ya está pidiendo retoque.`,
+      ``,
+      `Tu maestro ${booking.barber_name} está listo para dejarte impecable otra vez.`,
+      ``,
+      `👉 Agenda tu turno en 20 segundos aquí:`,
+      bookingUrl
+    ].join("\n"),
     typeLabel: "Próximo corte"
   };
 }

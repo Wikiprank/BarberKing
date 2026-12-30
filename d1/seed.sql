@@ -26,7 +26,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('reminder_appointment_enabled', '1'),
   ('reminder_lead_minutes', '0'),
   ('reminder_haircut_enabled', '1'),
-  ('reminder_haircut_days', '21'),
+  ('reminder_haircut_days', '28'),
   ('reminder_haircut_hour', '10'),
   ('timezone_offset_minutes', '-240');
 

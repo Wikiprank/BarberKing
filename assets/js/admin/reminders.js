@@ -43,7 +43,7 @@ window.BKAdmin = window.BKAdmin || {};
       if (!res.ok) throw new Error("No se pudieron cargar los recordatorios.");
       const data = await res.json();
       state.allReminders = data.reminders || [];
-      state.reminderSettings = data.state.reminderSettings || null;
+      state.reminderSettings = data.reminderSettings || null;
       state.remindersAvailable = true;
     } catch (_) {
       state.allReminders = [];

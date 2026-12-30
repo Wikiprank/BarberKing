@@ -29,7 +29,7 @@ export function reminderSettingsView(settings) {
     appointmentEnabled: parseSettingBool(settings, "reminder_appointment_enabled"),
     leadMinutes: Math.max(0, Math.round(parseSettingNumber(settings, "reminder_lead_minutes", 0))),
     haircutEnabled: parseSettingBool(settings, "reminder_haircut_enabled"),
-    haircutDays: Math.max(1, Math.round(parseSettingNumber(settings, "reminder_haircut_days", 21))),
+    haircutDays: Math.max(1, Math.round(parseSettingNumber(settings, "reminder_haircut_days", 28))),
     haircutHour: Math.min(23, Math.max(0, Math.round(parseSettingNumber(settings, "reminder_haircut_hour", 10)))),
     timezoneOffsetMinutes: shopOffsetMinutes(settings)
   };
@@ -42,7 +42,7 @@ export function computeReminderDueAt(bookingRow, type, settings) {
     const baseMs = Date.parse(localToUtcIso(bookingRow.booking_date, bookingRow.booking_time, offset));
     return isoUtc(new Date(baseMs - leadMin * 60000));
   }
-  const days = Math.max(1, Math.round(parseSettingNumber(settings, "reminder_haircut_days", 21)));
+  const days = Math.max(1, Math.round(parseSettingNumber(settings, "reminder_haircut_days", 28)));
   const hour = Math.min(23, Math.max(0, Math.round(parseSettingNumber(settings, "reminder_haircut_hour", 10))));
   const nextDate = addDaysToDateStr(bookingRow.booking_date, days);
   return localToUtcIso(nextDate, `${pad2(hour)}:00`, offset);
@@ -64,6 +64,28 @@ export async function upsertRemindersForBooking(env, bookingRow, settings) {
     ).bind(id, bookingRow.id, type, dueAt);
   });
   if (stmts.length) await env.DB.batch(stmts);
+
+  // Si el cliente ya agendó una nueva cita, cancelar recordatorios anteriores de "próximo corte".
+  if (bookingRow.client_phone || bookingRow.client_email) {
+    try {
+      await env.DB.prepare(
+        `UPDATE reminders
+         SET status = 'cancelled', detail = 'El cliente ya agendó una nueva cita'
+         WHERE type = 'haircut'
+           AND status IN ('pending', 'ready')
+           AND booking_id IN (
+             SELECT id FROM bookings
+             WHERE id != ?
+               AND status != 'cancelada'
+               AND (client_phone = ? OR lower(client_email) = lower(?))
+           )`
+      )
+        .bind(bookingRow.id, bookingRow.client_phone || "", bookingRow.client_email || "")
+        .run();
+    } catch (err) {
+      console.error("No se pudieron limpiar recordatorios previos:", err);
+    }
+  }
 }
 
 export async function reconcileReminders(env, settings, nowMs) {
@@ -124,6 +146,28 @@ export async function reconcileReminders(env, settings, nowMs) {
     }
   }
   if (stmts.length) await env.DB.batch(stmts);
+
+  // Si el cliente ya agendó una nueva cita, cancelar recordatorios anteriores de "próximo corte".
+  if (bookingRow.client_phone || bookingRow.client_email) {
+    try {
+      await env.DB.prepare(
+        `UPDATE reminders
+         SET status = 'cancelled', detail = 'El cliente ya agendó una nueva cita'
+         WHERE type = 'haircut'
+           AND status IN ('pending', 'ready')
+           AND booking_id IN (
+             SELECT id FROM bookings
+             WHERE id != ?
+               AND status != 'cancelada'
+               AND (client_phone = ? OR lower(client_email) = lower(?))
+           )`
+      )
+        .bind(bookingRow.id, bookingRow.client_phone || "", bookingRow.client_email || "")
+        .run();
+    } catch (err) {
+      console.error("No se pudieron limpiar recordatorios previos:", err);
+    }
+  }
 }
 
 export async function processReminders(env) {
