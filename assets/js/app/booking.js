@@ -4,7 +4,7 @@ window.BKApp = window.BKApp || {};
     ICONS, CFG, state, CLIENT_PROFILE_KEY, $, $$,
     cleanDigits, escapeHtml, showToast, formatMoney, toISODate,
     formatDateES, formatTime12, timeToMinutes, minutesToTime, generateCode,
-    getSelectedService, getSelectedBarber, apiUrl, refreshBookings
+    getSelectedService, getSelectedBarber, getLocationCoords, buildMapsUrl, apiUrl, refreshBookings
   } = BK;
 
   function renderBookingServices() {

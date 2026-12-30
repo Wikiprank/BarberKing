@@ -2,7 +2,7 @@ window.BKApp = window.BKApp || {};
 (function (BK) {
   const {
     ICONS, CFG, state, $, $$, cleanDigits, escapeHtml,
-    formatMoney, getAdminHref, getBookingHref
+    formatMoney, getAdminHref, getBookingHref, getLocationCoords, buildMapsUrl
   } = BK;
 
   // ── Branding ─────────────────────────────────────────────
@@ -41,23 +41,6 @@ window.BKApp = window.BKApp || {};
     const phone = cleanDigits(CFG.owner.whatsapp);
     if (!phone) return "";
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-  }
-
-  // Coordenadas reales del local (D1: map_lat / map_lng; respaldo: config.js)
-  function getLocationCoords() {
-    const loc = CFG.location || {};
-    if (loc.lat === null || loc.lat === undefined || loc.lng === null || loc.lng === undefined) return null;
-    if (String(loc.lat).trim() === "" || String(loc.lng).trim() === "") return null;
-    const lat = Number(loc.lat);
-    const lng = Number(loc.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-    return { lat, lng };
-  }
-
-  function buildMapsUrl(query) {
-    if (!query) return "";
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
   }
 
   function hydrateLocation() {

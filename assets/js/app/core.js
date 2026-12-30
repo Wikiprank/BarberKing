@@ -130,6 +130,22 @@ window.BKApp = window.BKApp || {};
     return window.location.pathname.endsWith(".php") ? "agendar.php" : "agendar.html";
   }
 
+  function getLocationCoords() {
+    const loc = CFG.location || {};
+    if (loc.lat === null || loc.lat === undefined || loc.lng === null || loc.lng === undefined) return null;
+    if (String(loc.lat).trim() === "" || String(loc.lng).trim() === "") return null;
+    const lat = Number(loc.lat);
+    const lng = Number(loc.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { lat, lng };
+  }
+
+  function buildMapsUrl(query) {
+    if (!query) return "";
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  }
+
   function parseJsonList(value) {
     if (Array.isArray(value)) return value;
     try {
@@ -297,6 +313,6 @@ window.BKApp = window.BKApp || {};
     cleanDigits, escapeHtml, showToast, formatMoney, toISODate,
     formatDateES, formatTime12, timeToMinutes, minutesToTime, generateCode,
     getSelectedService, getSelectedBarber, getApiBase, apiUrl,
-    getAdminHref, getBookingHref, detectBackend, refreshBookings
+    getAdminHref, getBookingHref, getLocationCoords, buildMapsUrl, detectBackend, refreshBookings
   });
 })(window.BKApp);
