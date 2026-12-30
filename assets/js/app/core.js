@@ -210,7 +210,7 @@ window.BKApp = window.BKApp || {};
 
   async function probeEndpoint(url) {
     const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 1600);
+    const t = setTimeout(() => controller.abort(), 6000);
     try {
       const res = await fetch(url, { signal: controller.signal });
       clearTimeout(t);
@@ -293,7 +293,7 @@ window.BKApp = window.BKApp || {};
   }
 
   Object.assign(BK, {
-    ICONS, CFG, state, CLIENT_PROFILE_KEY, $, $$, $$,
+    ICONS, CFG, state, CLIENT_PROFILE_KEY, $, $$,
     cleanDigits, escapeHtml, showToast, formatMoney, toISODate,
     formatDateES, formatTime12, timeToMinutes, minutesToTime, generateCode,
     getSelectedService, getSelectedBarber, getApiBase, apiUrl,

@@ -39,7 +39,7 @@ window.BKAdmin = window.BKAdmin || {};
     }
     try {
       const res = await fetch(apiUrl("/api/reminders"), { headers: { "x-admin-pin": state.adminPin } });
-      if (res.status === 401) { logout(); throw new Error("PIN incorrecto."); }
+      if (res.status === 401) { AD.logout?.(); throw new Error("PIN incorrecto."); }
       if (!res.ok) throw new Error("No se pudieron cargar los recordatorios.");
       const data = await res.json();
       state.allReminders = data.reminders || [];

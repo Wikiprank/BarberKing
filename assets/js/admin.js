@@ -4,9 +4,12 @@
  * ============================================================
  */
 (function (AD) {
-  const { SESSION_PIN_KEY, state, $, $$, showToast } = AD;
+  const { SESSION_PIN_KEY, state, $, $$, showToast, apiUrl } = AD;
 
   async function tryLogin(pin) {
+    if (!state.backendAvailable) {
+      await AD.detectBackend();
+    }
     if (state.backendAvailable) {
       try {
         const res = await fetch(apiUrl("/api/bookings"), { headers: { "x-admin-pin": pin } });
@@ -14,7 +17,7 @@
       } catch (_) {
         return false;
       }
-    } else if (pin !== state.CFG.state.adminPin) {
+    } else if (pin !== (state.CFG.adminPin || "barberking2026")) {
       return false;
     }
     state.adminPin = pin;
@@ -123,12 +126,7 @@
     );
   }
 
-  document.addEventListener("DOMContentLoaded", async () => {
-    setupReveal();
-    await AD.detectBackend();
-    bindEvents();
-    if (state.adminPin) await tryLogin(state.adminPin);
-  });
+  AD.logout = logout;
 
   document.addEventListener("DOMContentLoaded", async () => {
     setupReveal();

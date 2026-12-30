@@ -144,11 +144,13 @@ window.BKApp = window.BKApp || {};
 
     const activeChip = strip.querySelector(".date-chip.selected");
     if (activeChip) {
-      activeChip.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+      const targetLeft = activeChip.offsetLeft - Math.max(0, (strip.clientWidth - activeChip.offsetWidth) / 2);
+      strip.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
     }
   }
 
   function isSlotBusy(dateIso, startMins, durationMins, barberId) {
+    if (!dateIso) return false;
     const endMins = startMins + durationMins;
     const realBarbers = CFG.barbers.filter((b) => b.id !== "cualquiera");
     const now = new Date();
@@ -156,7 +158,7 @@ window.BKApp = window.BKApp || {};
       if (startMins < now.getHours() * 60 + now.getMinutes() + 20) return true;
     }
     const activeOnDate = state.existingBookings.filter(
-      (b) => b.date === dateIso && b.status !== "cancelada"
+      (b) => b && b.date === dateIso && b.time && b.status !== "cancelada"
     );
     const overlaps = (bk) => {
       const bs = timeToMinutes(bk.time);
@@ -173,8 +175,8 @@ window.BKApp = window.BKApp || {};
     const grid = $("#slotsGrid");
     const emptyBox = $("#slotsEmptyBanner");
     const countEl = $("#slotsFreeCount");
-    if (!grid) return;
     const service = getSelectedService();
+    if (!grid || !service || !state.selectedDate) return;
     const { openHour, closeHour, slotIntervalMinutes } = CFG.schedule;
     const slots = [];
     for (let m = openHour * 60; m + service.duration <= closeHour * 60; m += slotIntervalMinutes) {
@@ -237,6 +239,7 @@ window.BKApp = window.BKApp || {};
   }
 
   function goToStep(stepNum) {
+    const prevStep = state.step;
     state.step = stepNum;
     $$(".step-tab").forEach((el) => {
       const n = Number(el.dataset.step);
@@ -246,6 +249,15 @@ window.BKApp = window.BKApp || {};
     $$(".step-panel").forEach((el) => {
       el.classList.toggle("active", Number(el.dataset.panel) === stepNum);
     });
+    if (prevStep !== stepNum) {
+      const shell = $("#bookingApp");
+      if (shell) {
+        const top = shell.getBoundingClientRect().top + window.scrollY - 88;
+        if (window.scrollY > top + 20 || window.innerWidth <= 920) {
+          window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        }
+      }
+    }
   }
 
   function updateSummary() {
@@ -396,12 +408,24 @@ window.BKApp = window.BKApp || {};
 
   async function handleConfirmBooking(e) {
     e.preventDefault();
+    const btn = $("#confirmBookingBtn");
+    if (btn && btn.disabled) return;
     const errBox = $("#formError");
     errBox.style.display = "none";
 
-    if (!state.backendAvailable) {
-      errBox.textContent = "Sin conexión con la base de datos. No se puede confirmar la reserva en este momento.";
+    const showFormErr = (msg) => {
+      errBox.textContent = msg;
       errBox.style.display = "block";
+      errBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      showToast(msg);
+    };
+
+    if (!state.backendAvailable && typeof BK.detectBackend === "function") {
+      await BK.detectBackend();
+    }
+
+    if (!state.backendAvailable) {
+      showFormErr("Sin conexión con la base de datos. Verifica tu internet e intenta de nuevo.");
       return;
     }
 
@@ -413,35 +437,39 @@ window.BKApp = window.BKApp || {};
 
     const clientName = $("#clientName").value.trim();
     const country = $("#phoneCountry").value;
-    const rawPhone = cleanDigits($("#clientPhone").value);
+    let rawPhone = cleanDigits($("#clientPhone").value);
+    if (rawPhone.startsWith("0") && rawPhone.length >= 10) {
+      rawPhone = rawPhone.slice(1);
+    }
     const clientEmail = $("#clientEmail").value.trim();
     const notes = $("#clientNotes").value.trim();
 
     if (clientName.length < 3) {
-      errBox.textContent = "Por favor escribe tu nombre y apellido.";
-      errBox.style.display = "block";
+      showFormErr("Por favor escribe tu nombre y apellido.");
       return;
     }
     if (rawPhone.length < 7) {
-      errBox.textContent = "Ingresa un número de WhatsApp válido (mínimo 7 dígitos).";
-      errBox.style.display = "block";
+      showFormErr("Ingresa un número de WhatsApp válido (mínimo 7 dígitos).");
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) {
-      errBox.textContent = "Ingresa un correo electrónico válido.";
-      errBox.style.display = "block";
+      showFormErr("Ingresa un correo electrónico válido.");
       return;
     }
 
     const service = getSelectedService();
+    if (!service) {
+      goToStep(1);
+      showToast("Selecciona un servicio para continuar.");
+      return;
+    }
     let barber = getSelectedBarber();
-    if (barber.id === "cualquiera") {
+    if (!barber || barber.id === "cualquiera") {
       const reals = CFG.barbers.filter((b) => b.id !== "cualquiera");
-      barber = reals.find((rb) => !isSlotBusy(state.selectedDate, timeToMinutes(state.selectedTime), service.duration, rb.id)) || reals[0];
+      barber = reals.find((rb) => !isSlotBusy(state.selectedDate, timeToMinutes(state.selectedTime), service.duration, rb.id)) || reals[0] || barber;
     }
 
     const clientPhone = rawPhone.startsWith(country) ? rawPhone : `${country}${rawPhone}`;
-    const btn = $("#confirmBookingBtn");
     btn.disabled = true;
     btn.textContent = "Guardando reserva en la base de datos…";
 

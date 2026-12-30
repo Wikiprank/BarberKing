@@ -85,6 +85,4 @@
   }
 
   document.addEventListener("DOMContentLoaded", init);
-
-  document.addEventListener("DOMContentLoaded", init);
 })(window.BKApp);

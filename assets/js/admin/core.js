@@ -128,8 +128,11 @@ window.BKAdmin = window.BKAdmin || {};
           ? [phpCandidate, restCandidate]
           : [restCandidate, phpCandidate];
       for (const candidate of candidates) {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 6000);
         try {
-          const res = await fetch(candidate.url);
+          const res = await fetch(candidate.url, { signal: controller.signal });
+          clearTimeout(t);
           if (res.ok) {
             const data = await res.json();
             if (data && data.ok) {
@@ -144,7 +147,9 @@ window.BKAdmin = window.BKAdmin || {};
               return;
             }
           }
-        } catch (_) {}
+        } catch (_) {
+          clearTimeout(t);
+        }
       }
     }
     state.backendAvailable = false;
@@ -158,7 +163,7 @@ window.BKAdmin = window.BKAdmin || {};
   async function loadBookings() {
     if (state.backendAvailable) {
       const res = await fetch(apiUrl("/api/bookings"), { headers: { "x-admin-pin": state.adminPin } });
-      if (res.status === 401) { logout(); throw new Error("PIN incorrecto."); }
+      if (res.status === 401) { AD.logout?.(); throw new Error("PIN incorrecto."); }
       state.allBookings = (await res.json()).bookings || [];
     } else {
       try { state.allBookings = JSON.parse(localStorage.getItem(STORAGE_BOOKINGS) || "[]"); }
