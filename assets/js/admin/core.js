@@ -33,7 +33,13 @@ window.BKAdmin = window.BKAdmin || {};
     allReminders: [],
     reminderSettings: null,
     remindersAvailable: false,
-    currentFilter: "todas"
+    commissionPct: 50,
+    barberCommissions: {},
+    payments: [],
+    paymentsAvailable: false,
+    barbers: [],
+    currentFilter: "todas",
+    payrollPeriod: "mes"
   };
 
   function loadEffectiveConfig() {

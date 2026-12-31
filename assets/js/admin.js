@@ -34,6 +34,7 @@
     await AD.loadBackendSettings();
     await AD.loadBookings();
     await AD.loadReminders();
+    await AD.loadPayroll();
     return true;
   }
 
@@ -44,6 +45,8 @@
     state.allReminders = [];
     state.reminderSettings = null;
     state.remindersAvailable = false;
+    state.payments = [];
+    state.paymentsAvailable = false;
     $("#dashboardScreen").style.display = "none";
     $("#loginScreen").style.display = "block";
     $("#logoutBtn").style.display = "none";
@@ -115,10 +118,11 @@
     });
     $("#logoutBtn").addEventListener("click", logout);
     $("#refreshBtn").addEventListener("click", () =>
-      Promise.all([AD.loadBookings(), AD.loadReminders()]).then(() => showToast("Agenda actualizada."))
+      Promise.all([AD.loadBookings(), AD.loadReminders(), AD.loadPayroll()]).then(() => showToast("Agenda actualizada."))
     );
     $("#testNotifBtn").addEventListener("click", AD.testNotifications);
     $("#runRemindersBtn")?.addEventListener("click", AD.runReminders);
+    AD.bindPayrollEvents?.();
     $("#searchInput").addEventListener("input", AD.renderTable);
     $("#settingsForm").addEventListener("submit", AD.saveSettings);
 
@@ -130,11 +134,12 @@
           b.classList.toggle("active", active);
           b.setAttribute("aria-selected", active ? "true" : "false");
         });
-        ["bookings", "reminders", "settings"].forEach((name) => {
+        ["bookings", "payroll", "reminders", "settings"].forEach((name) => {
           const panel = $("#tab" + name.charAt(0).toUpperCase() + name.slice(1));
           if (panel) panel.style.display = name === tab ? "block" : "none";
         });
         if (tab === "reminders") AD.loadReminders();
+        if (tab === "payroll") AD.loadPayroll();
       })
     );
     $$("[data-filter]").forEach((btn) =>

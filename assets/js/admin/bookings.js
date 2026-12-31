@@ -140,6 +140,7 @@ window.BKAdmin = window.BKAdmin || {};
     showToast(`Estado actualizado a "${status}".`);
     await AD.loadBookings();
     await AD.loadReminders();
+    await AD.loadPayroll();
   }
 
   async function deleteBooking(id) {
@@ -155,6 +156,7 @@ window.BKAdmin = window.BKAdmin || {};
     showToast("Cita eliminada.");
     await AD.loadBookings();
     await AD.loadReminders();
+    await AD.loadPayroll();
   }
 
 

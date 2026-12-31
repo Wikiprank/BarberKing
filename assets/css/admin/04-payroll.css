@@ -1,0 +1,173 @@
+/* ============================================================
+   04 · CONTROL DE PAGOS Y EQUIPO (NÓMINA / COMISIONES)
+   ============================================================ */
+
+.payroll-toolbar { align-items: center; gap: 0.85rem; }
+
+.payroll-periods,
+.payroll-custom,
+.payroll-commission-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+:root[data-theme="light"] .icon-btn.wa { color: var(--wa); }
+
+.payroll-periods .icon-btn.active {
+  background: var(--gold-soft);
+  border-color: var(--line-gold);
+  color: var(--gold-bright);
+}
+
+.payroll-custom label,
+.payroll-commission-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+
+.payroll-custom input,
+.payroll-commission-bar input[type="number"],
+.pay-pct,
+.barber-form input {
+  background: var(--bg-glass);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0.42rem 0.62rem;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+:root[data-theme="light"] .payroll-custom input,
+:root[data-theme="light"] .payroll-commission-bar input[type="number"],
+:root[data-theme="light"] .pay-pct,
+:root[data-theme="light"] .barber-form input {
+  background: #ffffff;
+  border-color: var(--line-strong);
+}
+
+.payroll-commission-bar {
+  margin-bottom: 1.25rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--bg-glass);
+}
+
+.payroll-commission-bar input[type="number"] { width: 64px; }
+
+.payroll-kpis { margin-bottom: 1.4rem; }
+
+.payroll-section-title {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 1.6rem 0 0.85rem;
+}
+
+.payroll-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+}
+
+.pay-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--line-gold);
+  flex-shrink: 0;
+}
+
+.pay-pct-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.pay-pct { width: 60px; text-align: right; }
+.pay-due { color: var(--gold-bright); font-weight: 600; }
+:root[data-theme="light"] .pay-due { color: var(--gold-deep); }
+
+.row-inactive { opacity: 0.58; }
+
+.payroll-detail {
+  margin: 1rem 0 1.4rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-gold);
+  background: var(--bg-glass);
+  overflow: hidden;
+}
+
+.payroll-detail[hidden] { display: none; }
+
+.payroll-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.payroll-detail-head strong { font-size: 0.9rem; }
+.payroll-detail-head .icon-btn { margin-left: auto; }
+
+.pay-upload-btn { cursor: pointer; }
+
+.barber-form {
+  margin: 1rem 0 1.3rem;
+  padding: 1.2rem;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-gold);
+  background: var(--bg-glass);
+}
+
+.barber-form[hidden] { display: none; }
+
+.barber-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.9rem;
+}
+
+.barber-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  color: var(--text-2);
+}
+
+.barber-form input[type="file"] {
+  padding: 0.35rem 0;
+  border: none;
+  background: transparent;
+  font-size: 0.76rem;
+}
+
+.barber-form small { color: var(--text-3); font-size: 0.68rem; }
+
+.barber-form-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 640px) {
+  .payroll-commission-bar .hint { flex-basis: 100%; }
+}

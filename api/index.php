@@ -24,6 +24,8 @@ require_once __DIR__ . '/routes/catalog.php';
 require_once __DIR__ . '/routes/availability.php';
 require_once __DIR__ . '/routes/bookings.php';
 require_once __DIR__ . '/routes/settings.php';
+require_once __DIR__ . '/routes/payroll.php';
+require_once __DIR__ . '/routes/barbers.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
@@ -68,6 +70,13 @@ $routes = [
     ['DELETE', '#^bookings/([^/]+)$#',             'bk_route_delete_booking'],
     ['GET',    '#^settings$#',                     'bk_route_get_settings'],
     ['PUT',    '#^settings$#',                     'bk_route_put_settings'],
+    ['GET',    '#^payroll$#',                      'bk_route_payroll_list'],
+    ['POST',   '#^payroll$#',                      'bk_route_payroll_create'],
+    ['DELETE', '#^payroll/([^/]+)$#',              'bk_route_payroll_delete'],
+    ['GET',    '#^barbers$#',                      'bk_route_barbers_list'],
+    ['POST',   '#^barbers$#',                      'bk_route_barbers_create'],
+    ['PATCH',  '#^barbers/([^/]+)$#',              'bk_route_barbers_update'],
+    ['DELETE', '#^barbers/([^/]+)$#',              'bk_route_barbers_delete'],
     ['POST',   '#^test-notifications$#',           'bk_route_test_notifications'],
 ];
 

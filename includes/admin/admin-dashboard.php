@@ -26,6 +26,10 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
           Citas agendadas
           <span class="tab-count" id="tabBookingsCount">0</span>
         </button>
+        <button type="button" class="tab-btn" data-tab="payroll" role="tab" aria-selected="false">
+          <?= bk_icon('wallet', 15) ?>
+          Control de pagos
+        </button>
         <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
           <?= bk_icon('settings', 15) ?>
           WhatsApp, correo y ajustes

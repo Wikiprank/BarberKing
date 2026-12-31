@@ -165,6 +165,164 @@ export async function handleAdminRoutes(request, env, path) {
     return json({ ok: true, summary }, 200, env);
   }
 
+  // ── Control de pagos a barberos ────────────────────────────
+  if (path === "/api/payroll" && request.method === "GET") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const res = await env.DB.prepare("SELECT * FROM barber_payments ORDER BY paid_at DESC, rowid DESC LIMIT 300").all();
+    return json({ payments: res.results || [] }, 200, env);
+  }
+
+  if (path === "/api/payroll" && request.method === "POST") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const body = await request.json();
+    const id = crypto.randomUUID();
+    const num = (v, fallback = 0) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    };
+    const row = {
+      id,
+      barber_id: String(body?.barberId || "").slice(0, 80),
+      barber_name: String(body?.barberName || "").slice(0, 120),
+      period_from: String(body?.periodFrom || "").slice(0, 20),
+      period_to: String(body?.periodTo || "").slice(0, 20),
+      haircuts: Math.max(0, Math.round(num(body?.haircuts))),
+      gross_amount: Math.max(0, num(body?.grossAmount)),
+      commission_pct: Math.min(100, Math.max(0, num(body?.commissionPct, 50))),
+      amount_paid: Math.max(0, num(body?.amountPaid)),
+      note: String(body?.note || "").slice(0, 300)
+    };
+    if (!row.barber_id || !row.barber_name) {
+      return json({ error: "Falta el barbero" }, 400, env);
+    }
+    await env.DB.prepare(
+      `INSERT INTO barber_payments
+        (id, barber_id, barber_name, period_from, period_to, haircuts, gross_amount, commission_pct, amount_paid, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+      .bind(row.id, row.barber_id, row.barber_name, row.period_from, row.period_to,
+        row.haircuts, row.gross_amount, row.commission_pct, row.amount_paid, row.note)
+      .run();
+    return json({ ok: true, payment: row }, 200, env);
+  }
+
+  const paymentDeleteMatch = path.match(/^\/api\/payroll\/([^/]+)$/);
+  if (paymentDeleteMatch && request.method === "DELETE") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const id = decodeURIComponent(paymentDeleteMatch[1]);
+    await env.DB.prepare("DELETE FROM barber_payments WHERE id = ?").bind(id).run();
+    return json({ ok: true }, 200, env);
+  }
+
+  // ── Gestión del equipo de barberos ─────────────────────────
+  const barberImageKey = (id) => `barber_image_${id}`;
+
+  async function loadBarbersWithImages(env, includeInactive = true) {
+    const [barbersRes, settingsRes] = await Promise.all([
+      env.DB.prepare(
+        includeInactive
+          ? "SELECT * FROM barbers ORDER BY sort_order ASC, name ASC"
+          : "SELECT * FROM barbers WHERE is_active = 1 ORDER BY sort_order ASC"
+      ).all(),
+      env.DB.prepare("SELECT key, value FROM settings WHERE key LIKE 'barber_image_%'").all()
+    ]);
+    const images = new Map((settingsRes.results || []).map((r) => [r.key, r.value]));
+    return (barbersRes.results || []).map((b) => ({
+      ...b,
+      image: images.get(barberImageKey(b.id)) || b.image,
+      specialties: JSON.parse(b.specialties_json || "[]")
+    }));
+  }
+
+  function parseBarberInput(body) {
+    const str = (v, max = 120) => String(v ?? "").trim().slice(0, max);
+    const specialties = Array.isArray(body.specialties)
+      ? body.specialties
+      : String(body.specialties || "").split(/[,;]/);
+    return {
+      name: str(body.name, 120),
+      role: str(body.role, 120) || "Master Barber",
+      experience: str(body.experience, 120),
+      rating: str(body.rating, 10) || "5.0",
+      reviews: Math.max(0, Math.round(Number(body.reviews) || 0)),
+      image: str(body.image, 400),
+      specialties: specialties.map((s) => String(s).trim()).filter(Boolean).slice(0, 12),
+      imageData: typeof body.imageData === "string" ? body.imageData : undefined
+    };
+  }
+
+  async function saveBarberImage(env, id, imageData, imageUrl) {
+    const key = barberImageKey(id);
+    if (imageData && /^data:image\/(webp|jpeg|png);base64,/i.test(imageData) && imageData.length <= 250000) {
+      await env.DB.prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`
+      ).bind(key, imageData).run();
+      return imageData;
+    }
+    if (imageData === "" || (imageUrl && !imageUrl.startsWith("data:"))) {
+      await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(key).run();
+      return imageUrl;
+    }
+    const cur = await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first();
+    return cur ? cur.value : imageUrl;
+  }
+
+  if (path === "/api/barbers" && request.method === "GET") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    return json({ barbers: await loadBarbersWithImages(env, true) }, 200, env);
+  }
+
+  if (path === "/api/barbers" && request.method === "POST") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const body = await request.json();
+    const input = parseBarberInput(body || {});
+    if (!input.name) return json({ error: "Escribe el nombre del barbero" }, 400, env);
+    const slug = input.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 42) || "barbero";
+    const id = `${slug}-${crypto.randomUUID().slice(0, 6)}`;
+    const orderRes = await env.DB.prepare("SELECT COALESCE(MAX(sort_order), 0) + 1 AS nextOrder FROM barbers").first();
+    const sortOrder = Number(orderRes?.nextOrder || 1);
+    const finalImage = await saveBarberImage(env, id, input.imageData, input.image);
+    await env.DB.prepare(
+      `INSERT INTO barbers
+        (id, name, role, experience, rating, reviews, image, specialties_json, is_active, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+    ).bind(id, input.name, input.role, input.experience, input.rating, input.reviews,
+      finalImage, JSON.stringify(input.specialties), sortOrder).run();
+    return json({ ok: true, barber: { id, ...input, image: finalImage, is_active: 1, sort_order: sortOrder } }, 200, env);
+  }
+
+  const barberMatch = path.match(/^\/api\/barbers\/([^/]+)$/);
+  if (barberMatch && request.method === "PATCH") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const id = decodeURIComponent(barberMatch[1]);
+    const existing = await env.DB.prepare("SELECT * FROM barbers WHERE id = ?").bind(id).first();
+    if (!existing) return json({ error: "Barbero no encontrado" }, 404, env);
+    const body = await request.json();
+    const input = parseBarberInput({ ...existing, specialties: JSON.parse(existing.specialties_json || "[]"), ...body });
+    const finalImage = await saveBarberImage(env, id, input.imageData, input.image);
+    const isActive = body?.isActive === undefined
+      ? Number(existing.is_active ?? 1)
+      : body.isActive ? 1 : 0;
+    await env.DB.prepare(
+      `UPDATE barbers
+          SET name = ?, role = ?, experience = ?, rating = ?, reviews = ?, image = ?,
+              specialties_json = ?, is_active = ?
+        WHERE id = ?`
+    ).bind(input.name || existing.name, input.role, input.experience, input.rating,
+      input.reviews, finalImage, JSON.stringify(input.specialties), isActive, id).run();
+    return json({ ok: true }, 200, env);
+  }
+
+  if (barberMatch && request.method === "DELETE") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const id = decodeURIComponent(barberMatch[1]);
+    await env.DB.prepare("UPDATE barbers SET is_active = 0 WHERE id = ?").bind(id).run();
+    await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(barberImageKey(id)).run();
+    return json({ ok: true }, 200, env);
+  }
+
   const reminderSendMatch = path.match(/^\/api\/reminders\/([^/]+)\/send$/);
   if (reminderSendMatch && request.method === "POST") {
     if (!isAdmin(request, env)) return UNAUTHORIZED(env);

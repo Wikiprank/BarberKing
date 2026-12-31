@@ -28,7 +28,8 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('reminder_haircut_enabled', '1'),
   ('reminder_haircut_days', '28'),
   ('reminder_haircut_hour', '10'),
-  ('timezone_offset_minutes', '-240');
+  ('timezone_offset_minutes', '-240'),
+  ('commission_pct', '50');
 
 INSERT OR IGNORE INTO services (id, name, category, price, duration, image, badge, description, sort_order) VALUES
   ('degradado-clasico', 'Degradado', 'Degradado', 7, 45, 'images/service-fade.webp', 'Favorito', 'Degradado limpio y progresivo a máquina y navaja, adaptado a tu rostro con un acabado definido que aguanta semanas.', 1),

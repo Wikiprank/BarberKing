@@ -20,6 +20,18 @@ Actualiza el catálogo real de servicios y las especialidades de los maestros:
 
 Elimina los servicios anteriores de barba con vapor, toalla caliente, aceites botánicos, mascarillas y masajes.
 
+## 0009_barber_payments.sql
+
+Crea la tabla `barber_payments` para registrar pagos y comisiones por barbero (pestaña **Control de pagos** del panel).
+
+## 0008_corte_clasico_imagen.sql
+
+Actualiza la imagen del servicio `corte-clasico` a `images/service-clasico.webp`.
+
+## 0007_josue_escobar.sql
+
+Actualiza el nombre y la foto del barbero principal a `Josue Escobar`.
+
 ## 0002_reminders.sql
 
 Crea la tabla `reminders` (recordatorios automáticos del Worker) y siembra los ajustes por defecto:

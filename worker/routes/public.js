@@ -30,7 +30,9 @@ export async function handlePublicRoutes(request, env, path, url) {
     ]);
 
     const settings = {};
+    const allSettings = {};
     for (const r of settingsRes.results || []) {
+      allSettings[r.key] = r.value;
       if (PUBLIC_SETTING_KEYS.has(r.key)) settings[r.key] = r.value;
     }
 
@@ -40,6 +42,7 @@ export async function handlePublicRoutes(request, env, path, url) {
         services: servicesRes.results || [],
         barbers: (barbersRes.results || []).map((b) => ({
           ...b,
+          image: allSettings[`barber_image_${b.id}`] || b.image,
           specialties: JSON.parse(b.specialties_json || "[]")
         }))
       },
