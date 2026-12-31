@@ -102,7 +102,7 @@ window.BARBER_CONFIG = {
       category: "Corte",
       price: 7,
       duration: 30,
-      image: "images/barber-1.webp",
+      image: "images/service-clasico.webp",
       badge: "Clásico",
       description:
         "Corte con tijera y máquina de proporciones clásicas, contornos limpios en cuello y patillas, y peinado prolijo."

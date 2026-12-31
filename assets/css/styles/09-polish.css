@@ -181,6 +181,11 @@ html { color-scheme: light; }
 .floating-wa-btn[data-tooltip],
 .floating-book-btn[data-tooltip] { position: fixed; }
 
+/* Crédito de foto con licencia CC BY-SA en el pie */
+.photo-credit { font-size: 0.72rem; }
+.photo-credit a { text-decoration: underline; text-underline-offset: 2px; }
+.photo-credit a:hover { color: var(--gold-bright); }
+
 /* ── RETOQUES FINALES EN MODO CLARO ──────────────────────── */
 :root[data-theme="light"] .theme-toggle-btn {
   background: #ffffff;

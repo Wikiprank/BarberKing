@@ -59,6 +59,7 @@ $adminHref = 'admin.php';
 
       <div class="footer-bottom">
         <span>© <span id="yearNow"><?= date('Y') ?></span> <span id="footerBrandName"><?= h($brandName) ?></span>. Todos los derechos reservados.</span>
+        <span class="photo-credit">Foto corte clásico: <a href="https://commons.wikimedia.org/wiki/File:Iranian_barber.jpg" target="_blank" rel="noopener noreferrer">Qming</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></span>
         <a href="agendar.php" class="footer-bottom-cta">Agendar cita →</a>
       </div>
     </div>

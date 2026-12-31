@@ -6,7 +6,7 @@
 $lookbookRowA = [
     ['image' => 'images/service-fade.webp',  'tag' => 'Degradado',     'title' => 'Degradados',        'alt' => 'Degradado clásico con máquina y navaja en BarberKing'],
     ['image' => 'images/service-color.webp', 'tag' => 'Platinado',     'title' => 'Platinados',        'alt' => 'Cabello platinado en BarberKing'],
-    ['image' => 'images/barber-1.webp',      'tag' => 'Corte Clásico', 'title' => 'Corte Clásico',     'alt' => 'Maestro barbero con tijera para corte clásico'],
+    ['image' => 'images/service-clasico.webp', 'tag' => 'Corte Clásico', 'title' => 'Corte Clásico',   'alt' => 'Barbero realizando un corte clásico con tijera y peine'],
     ['image' => 'images/barber-2.webp',      'tag' => 'Color',         'title' => 'Colorimetría',      'alt' => 'Especialista en colorimetría de BarberKing'],
 ];
 $lookbookRowB = [
