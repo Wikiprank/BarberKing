@@ -311,7 +311,8 @@
   font-weight: 500;
   line-height: 0.96;
   letter-spacing: -0.04em;
-  color: var(--text);
+  /* El hero siempre es fotografía oscura: el titular debe ser claro en ambos temas */
+  color: #f7f5f0;
 }
 
 .hero-title em {
@@ -341,7 +342,7 @@
 }
 
 .hero-side p strong {
-  color: var(--gold-bright);
+  color: #f4dca0;
   font-weight: 500;
 }
 
@@ -393,12 +394,12 @@
 .hero-trust > span {
   font-size: 0.78rem;
   font-weight: 300;
-  color: var(--text-2);
+  color: rgba(247, 245, 240, 0.78);
   line-height: 1.45;
 }
 
 .hero-trust > span strong {
-  color: var(--text);
+  color: #f4dca0;
   font-weight: 500;
 }
 

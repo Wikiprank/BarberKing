@@ -91,6 +91,7 @@ require __DIR__ . '/includes/navbar.php';
 <?php
 require __DIR__ . '/includes/sections/hero.php';
 require __DIR__ . '/includes/sections/marquee.php';
+require __DIR__ . '/includes/sections/stats.php';
 require __DIR__ . '/includes/sections/services.php';
 require __DIR__ . '/includes/sections/style-finder.php';
 require __DIR__ . '/includes/sections/experience.php';
@@ -103,12 +104,15 @@ require __DIR__ . '/includes/sections/faq.php';
 require __DIR__ . '/includes/sections/cta.php';
 ?>
   </main>
-  <a href="https://wa.me/<?= h(bk_digits($bkConfig['ownerWhatsapp'] ?? '18095550199')) ?>" class="floating-wa-btn" id="floatingWaBtn" target="_blank" rel="noopener" aria-label="Escribir a <?= h($bkConfig['brandName'] ?? 'BarberKing') ?> por WhatsApp">
+  <a href="https://wa.me/<?= h(bk_digits($bkConfig['ownerWhatsapp'] ?? '18095550199')) ?>" class="floating-wa-btn" id="floatingWaBtn" data-tooltip="Escríbenos por WhatsApp" target="_blank" rel="noopener" aria-label="Escribir a <?= h($bkConfig['brandName'] ?? 'BarberKing') ?> por WhatsApp">
     <?= bk_icon('whatsapp', 22) ?>
   </a>
-  <a href="agendar.php" class="btn btn-gold btn-sm floating-book-btn" id="floatingBookBtn">
+  <a href="agendar.php" class="btn btn-gold btn-sm floating-book-btn" id="floatingBookBtn" data-tooltip="Reserva tu cita">
     <?= bk_icon('calendar', 16) ?> Reservar cita
   </a>
+  <button type="button" class="back-to-top" id="backToTop" aria-label="Volver arriba" title="Volver arriba">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+  </button>
 <?php
 require __DIR__ . '/includes/footer.php';
 require __DIR__ . '/includes/foot.php';

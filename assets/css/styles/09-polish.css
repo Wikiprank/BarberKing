@@ -1,0 +1,216 @@
+/* ============================================================
+   09 · EDITORIAL POLISH & LIGHT-FIRST REFINEMENTS
+   Los contrastes Base/Claro viven en 01/02/06/08; esta capa añade
+   los componentes nuevos y últimos retoques.
+   ============================================================ */
+
+/* Modo claro desde el primer frame; el oscuro se activa manualmente */
+html { color-scheme: light; }
+:root:not([data-theme="light"]) { color-scheme: dark; }
+
+/* ── INDICADOR DE HORARIO EN VIVO (NAVBAR) ────────────────── */
+.nav-status-pill {
+  display: none;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.44rem 0.82rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-glass);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.nav-status-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+  flex-shrink: 0;
+}
+
+.nav-status-pill.open {
+  color: var(--ok);
+  border-color: rgba(52, 211, 153, 0.35);
+  background: var(--ok-soft);
+}
+
+.nav-status-pill.open::before {
+  background: var(--ok);
+  box-shadow: 0 0 0 4px var(--ok-soft);
+  animation: dotPulse 2.4s infinite;
+}
+
+@media (min-width: 1240px) {
+  .nav-status-pill { display: inline-flex; }
+}
+
+/* ── MÉTRICAS CON ICONO, ACENTO DORADO Y HOVER ───────────── */
+.stats-grid {
+  position: relative;
+  transition: transform 0.35s var(--ease), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.stats-grid::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--gold-grad);
+  opacity: 0.9;
+}
+
+.stat-item { transition: background-color 0.3s ease; }
+.stat-item:hover { background: var(--gold-soft); }
+
+.stat-item .stat-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.65rem;
+  color: var(--gold-bright);
+  background: var(--gold-soft);
+  border: 1px solid var(--line-gold);
+}
+
+:root[data-theme="light"] .stat-item .stat-icon { color: var(--gold-deep); }
+
+.stat-item strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ── BOTÓN DE SUBIR + TOOLTIPS FLOTANTES ──────────────────── */
+[data-tooltip] { position: relative; }
+
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: calc(100% + 0.7rem);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: var(--bg-card-solid);
+  border: 1px solid var(--line-gold);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s var(--ease);
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.back-to-top {
+  position: fixed;
+  right: 1.4rem;
+  bottom: 9.1rem;
+  z-index: 90;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--gold-bright);
+  background: var(--bg-card-solid);
+  border: 1px solid var(--line-gold);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease), background 0.25s ease;
+}
+
+.back-to-top.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.back-to-top:hover {
+  background: var(--gold-soft);
+  transform: translateY(-3px);
+}
+
+.back-to-top:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+:root[data-theme="light"] .back-to-top { color: var(--gold-deep); background: #ffffff; }
+
+/* Brillo metálico sutil en el CTA principal */
+.btn-gold {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-gold::after {
+  content: '';
+  position: absolute;
+  top: -60%;
+  left: -80%;
+  width: 45%;
+  height: 220%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: rotate(22deg);
+  transition: left 0.7s var(--ease);
+  pointer-events: none;
+}
+
+.btn-gold:hover::after { left: 130%; }
+
+/* ── RETOQUES FINALES EN MODO CLARO ──────────────────────── */
+:root[data-theme="light"] .theme-toggle-btn {
+  background: #ffffff;
+  color: var(--text-2);
+  border-color: var(--line);
+}
+:root[data-theme="light"] .theme-toggle-btn:hover {
+  color: var(--gold-deep);
+  background: var(--gold-soft);
+  border-color: var(--line-gold);
+}
+:root[data-theme="light"] .nav-status-pill { background: #ffffff; }
+:root[data-theme="light"] .nav-status-pill.open {
+  color: var(--ok);
+  background: var(--ok-soft);
+  border-color: rgba(5, 150, 105, 0.28);
+}
+:root[data-theme="light"] [data-tooltip]::after { background: #ffffff; color: var(--text); }
+
+/* Legibilidad en el reservador */
+:root[data-theme="light"] .slots-legend i.free {
+  background: #ffffff;
+  border-color: var(--line-strong);
+}
+:root[data-theme="light"] .slots-legend i.busy {
+  background: rgba(17, 19, 24, 0.06);
+  border-color: var(--line);
+}
+:root[data-theme="light"] .sf-idle-steps span { background: rgba(17, 19, 24, 0.16); }
+
+@media (max-width: 720px) {
+  .back-to-top { right: 1rem; bottom: 8.1rem; width: 38px; height: 38px; }
+  [data-tooltip]::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-gold::after { transition: none; }
+  .nav-status-pill.open::before { animation: none; }
+}

@@ -76,7 +76,8 @@ window.BKApp = window.BKApp || {};
   function renderLocationHours() {
     const grid = $("#locationHoursGrid");
     const badge = $("#locationOpenBadge");
-    if (!grid && !badge) return;
+    const navStatus = $("#navStatusPill");
+    if (!grid && !badge && !navStatus) return;
 
     const dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
     const weekOrder = [1, 2, 3, 4, 5, 6, 0];
@@ -112,6 +113,13 @@ window.BKApp = window.BKApp || {};
     if (heroOpenText) {
       heroOpenText.textContent = isOpenNow ? "Abierto ahora" : "Cerrado ahora";
       heroOpenText.classList.toggle("is-closed", !isOpenNow);
+    }
+
+    if (navStatus) {
+      navStatus.textContent = isOpenNow
+        ? `Abierto · hasta ${fmtHour(closeHour)}`
+        : `Cerrado · abre ${fmtHour(openHour)}`;
+      navStatus.classList.toggle("open", isOpenNow);
     }
   }
 

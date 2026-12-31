@@ -44,7 +44,8 @@ $drawerItems = $isBookingPage
         </nav>
 
         <div class="nav-actions">
-          <button type="button" class="theme-toggle-btn" id="themeToggle" aria-label="Cambiar a modo claro" title="Cambiar tema">
+          <span class="nav-status-pill" id="navStatusPill" aria-live="polite">Verificando horario…</span>
+          <button type="button" class="theme-toggle-btn" id="themeToggle" aria-label="Cambiar a modo oscuro" aria-pressed="true" title="Cambiar a modo oscuro">
             <?= bk_icon('sun', 17, 'icon-sun') ?>
             <?= bk_icon('moon', 17, 'icon-moon') ?>
           </button>
@@ -59,7 +60,8 @@ $drawerItems = $isBookingPage
         </div>
       <?php else: ?>
         <div class="nav-actions">
-          <button type="button" class="theme-toggle-btn" id="themeToggle" aria-label="Cambiar a modo claro" title="Cambiar tema">
+          <span class="nav-status-pill" id="navStatusPill" aria-live="polite">Verificando horario…</span>
+          <button type="button" class="theme-toggle-btn" id="themeToggle" aria-label="Cambiar a modo oscuro" aria-pressed="true" title="Cambiar a modo oscuro">
             <?= bk_icon('sun', 17, 'icon-sun') ?>
             <?= bk_icon('moon', 17, 'icon-moon') ?>
           </button>

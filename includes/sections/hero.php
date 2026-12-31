@@ -40,6 +40,14 @@ $brandUpper = strtoupper($brandName);
               Descubrir mi estilo
             </a>
           </div>
+          <div class="hero-trust">
+            <div class="hero-avatars" aria-hidden="true">
+              <img src="images/barber-1.webp" alt="" width="34" height="34" loading="lazy" />
+              <img src="images/barber-2.webp" alt="" width="34" height="34" loading="lazy" />
+              <span class="hero-avatars-more">+2K</span>
+            </div>
+            <span><strong>4.9 / 5</strong> en reseñas · +2,400 cortes con cita previa</span>
+          </div>
         </div>
       </div>
 

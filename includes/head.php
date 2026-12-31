@@ -26,8 +26,8 @@ $favicon = 'data:image/svg+xml,' . rawurlencode(
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title><?= h($pageTitle) ?></title>
   <meta name="description" content="<?= h($pageDescription) ?>" />
-  <meta name="theme-color" content="#060607" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#f6f5f1" />
+  <meta name="color-scheme" content="light dark" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="<?= h($pageTitle) ?>" />
   <meta property="og:description" content="<?= h($pageDescription) ?>" />
@@ -41,7 +41,7 @@ $favicon = 'data:image/svg+xml,' . rawurlencode(
   <?php foreach ($extraStyles as $style): ?>
   <link rel="stylesheet" href="<?= h($style) ?>" />
   <?php endforeach; ?>
-  <script>document.documentElement.classList.replace('no-js', 'js');(function(){try{var t=localStorage.getItem('barberking_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+  <script>document.documentElement.classList.replace('no-js', 'js');document.documentElement.setAttribute('data-theme','light');try{localStorage.removeItem('barberking_theme');}catch(e){}</script>
   <?= $extraHead ?>
 </head>
 <body<?= $bodyClass !== '' ? ' class="' . h($bodyClass) . '"' : '' ?>>
