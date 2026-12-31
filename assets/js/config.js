@@ -146,12 +146,12 @@ window.BARBER_CONFIG = {
   barbers: [
     {
       id: "mateo-vega",
-      name: "Mateo Vega",
+      name: "Josue Escobar",
       role: "Master Barber & Director",
       experience: "9 años de trayectoria",
       rating: "4.9",
       reviews: 312,
-      image: "images/barber-1.webp",
+      image: "images/josue-escobar.webp",
       specialties: ["Degradados", "Diseños", "Corte Clásico", "Barba"]
     },
     {

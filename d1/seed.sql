@@ -39,6 +39,6 @@ INSERT OR IGNORE INTO services (id, name, category, price, duration, image, badg
   ('barba', 'Barba', 'Barba', 5, 30, 'images/service-beard.webp', 'Perfilado', 'Perfilado y rebaje de barba a máquina y navaja con simetría limpia en mejillas, bigote y contorno del cuello.', 6);
 
 INSERT OR IGNORE INTO barbers (id, name, role, experience, rating, reviews, image, specialties_json, sort_order) VALUES
-  ('mateo-vega', 'Mateo Vega', 'Master Barber & Director', '9 años de trayectoria', '4.9', 312, 'images/barber-1.webp', '["Degradados","Diseños","Corte Clásico","Barba"]', 1),
+  ('mateo-vega', 'Josue Escobar', 'Master Barber & Director', '9 años de trayectoria', '4.9', 312, 'images/josue-escobar.webp', '["Degradados","Diseños","Corte Clásico","Barba"]', 1),
   ('valeria-kruz', 'Valeria Kruz', 'Color & Styling Specialist', '7 años de trayectoria', '5.0', 248, 'images/barber-2.webp', '["Platinados","Colorimetría","Diseños"]', 2),
   ('cualquiera', 'Primer Disponible', 'Asignación Inteligente', 'Sin tiempo de espera', '4.9', 560, 'images/hero-barbershop.webp', '["Cupo Inmediato","Todos los Servicios","Calidad King"]', 3);

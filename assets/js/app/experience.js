@@ -371,6 +371,52 @@ window.BKApp = window.BKApp || {};
     }
   }
 
+  // ── Lightbox de trabajos reales ──────────────────────────
+  function initLightbox() {
+    const items = $$("[data-lightbox]");
+    const box = $("#bkLightbox");
+    if (!items.length || !box) return;
+
+    const img = $("#lbImage");
+    const title = $("#lbTitle");
+    const caption = $("#lbCaption");
+    let index = 0;
+    let opener = null;
+
+    const show = (i) => {
+      index = (i + items.length) % items.length;
+      const item = items[index];
+      img.src = item.dataset.full || item.querySelector("img")?.src || "";
+      img.alt = item.dataset.alt || "";
+      title.textContent = item.dataset.title || "";
+      caption.textContent = item.dataset.caption || "";
+    };
+    const open = (i, trigger) => {
+      opener = trigger;
+      show(i);
+      box.hidden = false;
+      document.body.style.overflow = "hidden";
+      $("#lbClose")?.focus();
+    };
+    const close = () => {
+      box.hidden = true;
+      document.body.style.overflow = "";
+      opener?.focus();
+    };
+
+    items.forEach((item, i) => item.addEventListener("click", () => open(i, item)));
+    $("#lbClose")?.addEventListener("click", close);
+    $("#lbPrev")?.addEventListener("click", () => show(index - 1));
+    $("#lbNext")?.addEventListener("click", () => show(index + 1));
+    box.addEventListener("click", (e) => { if (e.target === box) close(); });
+    document.addEventListener("keydown", (e) => {
+      if (box.hidden) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowLeft") show(index - 1);
+      else if (e.key === "ArrowRight") show(index + 1);
+    });
+  }
+
   function setupInteractions() {
     const revealEls = $$(".reveal");
     if ("IntersectionObserver" in window) {
@@ -580,6 +626,7 @@ window.BKApp = window.BKApp || {};
     });
 
     initPolish();
+    initLightbox();
     initMagnetic();
   }
 

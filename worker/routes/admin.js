@@ -210,7 +210,7 @@ export async function handleAdminRoutes(request, env, path) {
         clientPhone: ownerWa,
         clientEmail: to,
         serviceName: "Degradado Clásico",
-        barberName: "Mateo Vega",
+        barberName: "Josue Escobar",
         date: today,
         time: "10:00",
         duration: 45,

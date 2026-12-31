@@ -40,8 +40,8 @@ $ritualSteps = [
         'text'   => 'Recibes tu pase VIP con código QR, tu cita lista para el calendario y un recordatorio automático cuando toca tu próximo corte. Sin llamar, sin preocuparte.',
         'points' => ['Pase VIP digital', 'Google Calendar / .ics', 'Recordatorio automático'],
         'label'  => 'Tu mejor versión',
-        'image'  => 'images/barber-1.webp',
-        'alt'    => 'Maestro barbero de BarberKing listo para tu próxima cita',
+        'image'  => 'images/josue-escobar.webp',
+        'alt'    => 'Josue Escobar, Master Barber y Director de BarberKing',
         'cta'    => true,
     ],
 ];

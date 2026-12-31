@@ -42,7 +42,7 @@ $brandUpper = strtoupper($brandName);
           </div>
           <div class="hero-trust">
             <div class="hero-avatars" aria-hidden="true">
-              <img src="images/barber-1.webp" alt="" width="34" height="34" loading="lazy" />
+              <img src="images/josue-escobar.webp" alt="" width="34" height="34" loading="lazy" />
               <img src="images/barber-2.webp" alt="" width="34" height="34" loading="lazy" />
               <span class="hero-avatars-more">+2K</span>
             </div>

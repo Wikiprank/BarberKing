@@ -113,6 +113,17 @@ require __DIR__ . '/includes/sections/cta.php';
   <button type="button" class="back-to-top" id="backToTop" aria-label="Volver arriba" title="Volver arriba">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
+
+  <!-- ═══ AMPLIACIÓN DE FOTOS (LIGHTBOX) ═══ -->
+  <div class="bk-lightbox" id="bkLightbox" role="dialog" aria-modal="true" aria-label="Trabajos reales ampliados" hidden>
+    <button type="button" class="bk-lightbox-close" id="lbClose" aria-label="Cerrar foto"><?= bk_icon('x', 20) ?></button>
+    <button type="button" class="bk-lightbox-nav prev" id="lbPrev" aria-label="Foto anterior"><?= bk_icon('chevron-left', 22) ?></button>
+    <figure class="bk-lightbox-figure">
+      <img id="lbImage" src="" alt="" />
+      <figcaption><strong id="lbTitle"></strong><span id="lbCaption"></span></figcaption>
+    </figure>
+    <button type="button" class="bk-lightbox-nav next" id="lbNext" aria-label="Foto siguiente"><?= bk_icon('chevron-right', 22) ?></button>
+  </div>
 <?php
 require __DIR__ . '/includes/footer.php';
 require __DIR__ . '/includes/foot.php';

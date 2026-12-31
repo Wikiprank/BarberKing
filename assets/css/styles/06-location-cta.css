@@ -315,6 +315,9 @@
   margin-bottom: 0.85rem;
 }
 
+/* Evita que «una cita» se parta entre líneas */
+.cta-band h2 em { white-space: nowrap; }
+
 .cta-band p {
   color: var(--text-2);
   font-size: 0.96rem;
