@@ -17,6 +17,7 @@ import {
   processReminders,
   reconcileReminders,
   reminderSettingsView,
+  sendReminderByWaha,
   upsertRemindersForBooking
 } from "../reminders.js";
 
@@ -152,7 +153,7 @@ export async function handleAdminRoutes(request, env, path) {
     });
 
     return json(
-      { reminders, reminderSettings: reminderSettingsView(settings), serverTime: isoUtc(new Date()) },
+      { reminders, reminderSettings: reminderSettingsView(settings, env), serverTime: isoUtc(new Date()) },
       200,
       env
     );
@@ -162,6 +163,17 @@ export async function handleAdminRoutes(request, env, path) {
     if (!isAdmin(request, env)) return UNAUTHORIZED(env);
     const summary = await processReminders(env);
     return json({ ok: true, summary }, 200, env);
+  }
+
+  const reminderSendMatch = path.match(/^\/api\/reminders\/([^/]+)\/send$/);
+  if (reminderSendMatch && request.method === "POST") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    try {
+      const result = await sendReminderByWaha(env, decodeURIComponent(reminderSendMatch[1]));
+      return json(result, 200, env);
+    } catch (err) {
+      return json({ error: err && err.message ? err.message : "No se pudo enviar por WAHA" }, 400, env);
+    }
   }
 
   const reminderMatch = path.match(/^\/api\/reminders\/([^/]+)$/);

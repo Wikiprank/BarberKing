@@ -24,14 +24,15 @@ const REMINDER_CONFIGS = [
   { type: "haircut", flag: "reminder_haircut_enabled", graceMs: 48 * 3600000 }
 ];
 
-export function reminderSettingsView(settings) {
+export function reminderSettingsView(settings, env) {
   return {
     appointmentEnabled: parseSettingBool(settings, "reminder_appointment_enabled"),
     leadMinutes: Math.max(0, Math.round(parseSettingNumber(settings, "reminder_lead_minutes", 0))),
     haircutEnabled: parseSettingBool(settings, "reminder_haircut_enabled"),
     haircutDays: Math.max(1, Math.round(parseSettingNumber(settings, "reminder_haircut_days", 28))),
     haircutHour: Math.min(23, Math.max(0, Math.round(parseSettingNumber(settings, "reminder_haircut_hour", 10)))),
-    timezoneOffsetMinutes: shopOffsetMinutes(settings)
+    timezoneOffsetMinutes: shopOffsetMinutes(settings),
+    wahaEnabled: getWahaConfig(env, settings).ready
   };
 }
 
@@ -146,28 +147,6 @@ export async function reconcileReminders(env, settings, nowMs) {
     }
   }
   if (stmts.length) await env.DB.batch(stmts);
-
-  // Si el cliente ya agendó una nueva cita, cancelar recordatorios anteriores de "próximo corte".
-  if (bookingRow.client_phone || bookingRow.client_email) {
-    try {
-      await env.DB.prepare(
-        `UPDATE reminders
-         SET status = 'cancelled', detail = 'El cliente ya agendó una nueva cita'
-         WHERE type = 'haircut'
-           AND status IN ('pending', 'ready')
-           AND booking_id IN (
-             SELECT id FROM bookings
-             WHERE id != ?
-               AND status != 'cancelada'
-               AND (client_phone = ? OR lower(client_email) = lower(?))
-           )`
-      )
-        .bind(bookingRow.id, bookingRow.client_phone || "", bookingRow.client_email || "")
-        .run();
-    } catch (err) {
-      console.error("No se pudieron limpiar recordatorios previos:", err);
-    }
-  }
 }
 
 export async function processReminders(env) {
@@ -177,7 +156,12 @@ export async function processReminders(env) {
   const settings = await loadSettingsMap(env);
   const summary = { checked: 0, sent: 0, ready: 0, failed: 0, cancelled: 0, expired: 0 };
 
-  await reconcileReminders(env, settings, nowMs);
+  try {
+    await reconcileReminders(env, settings, nowMs);
+  } catch (err) {
+    // Un fallo al reconciliar no debe impedir el envío de los avisos ya programados.
+    console.error("Error reconciliando recordatorios:", err);
+  }
 
   const autoProvider = getAutoEmailProvider(env, settings);
   const autoEmailReady = Boolean(
@@ -329,4 +313,33 @@ export async function processReminders(env) {
     }
   }
   return summary;
+}
+
+/**
+ * Envía un recordatorio puntual por WAHA usando exactamente el mismo
+ * canal y formato que la página de agenda, y lo marca como enviado.
+ */
+export async function sendReminderByWaha(env, reminderId) {
+  const settings = await loadSettingsMap(env);
+  const waha = getWahaConfig(env, settings);
+  if (!waha.ready) {
+    throw new Error("WAHA no está configurado en el Worker (WAHA_URL, WAHA_SESSION y secreto WAHA_API_KEY)");
+  }
+
+  const rem = await env.DB.prepare("SELECT * FROM reminders WHERE id = ?").bind(reminderId).first();
+  if (!rem) throw new Error("Recordatorio no encontrado");
+  if (rem.status === "sent") throw new Error("Este recordatorio ya fue enviado");
+
+  const booking = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(rem.booking_id).first();
+  if (!booking || booking.status === "cancelada") {
+    throw new Error("La reserva asociada no está disponible");
+  }
+
+  const msg = buildReminderMessage(booking, rem.type, settings, env);
+  const res = await sendWahaText({ env, settings, toPhone: booking.client_phone, text: msg.message });
+  await env.DB.prepare(
+    "UPDATE reminders SET status = 'sent', channel = 'WAHA', sent_at = datetime('now'), attempts = attempts + 1, detail = ? WHERE id = ?"
+  ).bind(`${msg.typeLabel} enviado por WAHA`, rem.id).run();
+
+  return { ok: true, channel: "WAHA", detail: res.detail };
 }

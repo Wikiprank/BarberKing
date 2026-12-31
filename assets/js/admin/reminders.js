@@ -78,9 +78,11 @@ window.BKAdmin = window.BKAdmin || {};
         const tz = Number(s.timezoneOffsetMinutes || 0) / 60;
         const tzLabel = tz === 0 ? "UTC" : `UTC${tz > 0 ? "+" : ""}${tz}`;
         const readyCount = state.allReminders.filter((r) => r.status === "ready").length;
-        const readyNote = readyCount
-          ? ` · ${readyCount} listo(s) para enviar gratis por WhatsApp (pulsa WhatsApp y se marca como enviado).`
-          : " · Los avisos por WhatsApp se envían gratis con un clic en el botón WhatsApp.";
+        const readyNote = s.wahaEnabled
+          ? ` · WhatsApp automático (WAHA) activo, igual que en la agenda: los avisos se envían solos, o puedes enviarlos ahora con «Enviar WAHA».`
+          : readyCount
+            ? ` · ${readyCount} listo(s) para enviar gratis por WhatsApp (pulsa WhatsApp y se marca como enviado).`
+            : " · Los avisos por WhatsApp se envían gratis con un clic en el botón WhatsApp.";
         info.textContent = `Cita: ${apptLabel} · Próximo corte: ${hairLabel} · Zona horaria ${tzLabel}. El Worker revisa D1 cada minuto.${readyNote}`;
       }
     }
@@ -136,6 +138,9 @@ window.BKAdmin = window.BKAdmin || {};
         const isDone = r.status === "sent";
         const isCancelled = r.status === "cancelled";
         const actions = [];
+        if (isOpen && state.reminderSettings && state.reminderSettings.wahaEnabled) {
+          actions.push(`<button type="button" class="icon-btn wa" data-waha-send="${escapeHtml(r.id)}" title="Envía ahora por WAHA, igual que la agenda">Enviar WAHA</button>`);
+        }
         if (isOpen) {
           actions.push(`<a href="${waUrl}" target="_blank" rel="noopener" class="icon-btn wa" data-wa-reminder="${escapeHtml(r.id)}" title="Abre WhatsApp con el mensaje listo y marca el recordatorio como enviado">WhatsApp</a>`);
         }
@@ -201,6 +206,10 @@ window.BKAdmin = window.BKAdmin || {};
       })
     );
 
+    tbody.querySelectorAll("[data-waha-send]").forEach((btn) =>
+      btn.addEventListener("click", () => sendReminderByWaha(btn.dataset.wahaSend))
+    );
+
     tbody.querySelectorAll("[data-wa-reminder]").forEach((link) => {
       link.addEventListener("click", () => {
         const id = link.dataset.waReminder;
@@ -234,6 +243,23 @@ window.BKAdmin = window.BKAdmin || {};
     }
   }
 
+  async function sendReminderByWaha(id) {
+    if (!state.backendAvailable || !id) return;
+    try {
+      const res = await fetch(apiUrl(`/api/reminders/${encodeURIComponent(id)}/send`), {
+        method: "POST",
+        headers: { "x-admin-pin": state.adminPin }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { logout(); return; }
+      if (!res.ok) throw new Error(data.error || "No se pudo enviar por WAHA");
+      showToast("Recordatorio enviado por WAHA (WhatsApp automático).");
+      await loadReminders();
+    } catch (err) {
+      showToast("Error WAHA: " + (err.message || err));
+    }
+  }
+
   async function runReminders() {
     if (!state.backendAvailable) {
       showToast("Conecta Cloudflare D1 para procesar recordatorios.");
@@ -257,6 +283,6 @@ window.BKAdmin = window.BKAdmin || {};
 
 
   Object.assign(AD, {
-    loadReminders, renderReminders, updateReminderStatus, runReminders
+    loadReminders, renderReminders, updateReminderStatus, sendReminderByWaha, runReminders
   });
 })(window.BKAdmin);
