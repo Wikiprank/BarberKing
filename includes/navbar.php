@@ -44,6 +44,10 @@ $drawerItems = $isBookingPage
         </nav>
 
         <div class="nav-actions">
+          <button type="button" class="theme-toggle-btn" id="themeToggle" aria-label="Cambiar a modo claro" title="Cambiar tema">
+            <?= bk_icon('sun', 17, 'icon-sun') ?>
+            <?= bk_icon('moon', 17, 'icon-moon') ?>
+          </button>
           <a href="<?= h($adminHref) ?>" class="btn btn-glass btn-sm nav-admin-link">
             <?= bk_icon('lock', 15) ?>
             Panel Admin
@@ -55,6 +59,10 @@ $drawerItems = $isBookingPage
         </div>
       <?php else: ?>
         <div class="nav-actions">
+          <button type="button" class="theme-toggle-btn" id="themeToggle" aria-label="Cambiar a modo claro" title="Cambiar tema">
+            <?= bk_icon('sun', 17, 'icon-sun') ?>
+            <?= bk_icon('moon', 17, 'icon-moon') ?>
+          </button>
           <span class="mode-pill" id="adminModeBadge">Verificando…</span>
           <a href="<?= h($homeHref) ?>" class="btn btn-glass btn-sm"><?= bk_icon('arrow-left', 15) ?> Ver sitio web</a>
           <button type="button" class="btn btn-outline-gold btn-sm" id="logoutBtn" style="display:none;"><?= bk_icon('logout', 15) ?> Salir</button>

@@ -503,6 +503,25 @@ window.BKApp = window.BKApp || {};
     $$("[data-prev]").forEach((btn) => btn.addEventListener("click", () => BK.goToStep(Number(btn.dataset.prev))));
     $("#bookingForm")?.addEventListener("submit", BK.handleConfirmBooking);
 
+    const themeBtn = $("#themeToggle");
+    const syncThemeUi = () => {
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      if (themeBtn) {
+        themeBtn.setAttribute("aria-label", isLight ? "Cambiar a modo oscuro" : "Cambiar a modo claro");
+        themeBtn.setAttribute("aria-pressed", isLight ? "true" : "false");
+      }
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", isLight ? "#f6f5f1" : "#08080a");
+    };
+    syncThemeUi();
+    themeBtn?.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      if (next === "light") document.documentElement.setAttribute("data-theme", "light");
+      else document.documentElement.removeAttribute("data-theme");
+      try { localStorage.setItem("barberking_theme", next); } catch (_) {}
+      syncThemeUi();
+    });
+
     initMagnetic();
   }
 

@@ -1,0 +1,227 @@
+/* ============================================================
+   08 · COLOR HIERARCHY & LIGHT / DARK THEME SYSTEM
+   ============================================================ */
+
+/* Enfoque de lectura limpio en modo oscuro (menos ruido visual) */
+:root {
+  --bg: #08080a;
+  --bg-elev: #111115;
+  --bg-card: rgba(18, 18, 23, 0.88);
+  --bg-card-solid: #121216;
+  --text: #fafafa;
+  --text-2: #b8b4ac;
+  --text-3: #848078;
+}
+
+.ambient-canvas {
+  background:
+    radial-gradient(ellipse 60% 35% at 50% -12%, rgba(226, 190, 108, 0.055), transparent 65%),
+    var(--bg);
+}
+
+.brand-sub {
+  text-shadow: none;
+  box-shadow: none;
+}
+
+/* Botón de cambio de tema (Sol / Luna) */
+.theme-toggle-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--bg-glass);
+  color: var(--text-2);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.25s var(--ease);
+}
+
+.theme-toggle-btn:hover {
+  border-color: var(--line-gold);
+  color: var(--gold-bright);
+  background: var(--gold-soft);
+}
+
+.theme-toggle-btn .icon-sun { display: none; }
+.theme-toggle-btn .icon-moon { display: block; }
+
+:root[data-theme="light"] .theme-toggle-btn .icon-sun { display: block; }
+:root[data-theme="light"] .theme-toggle-btn .icon-moon { display: none; }
+
+/* ── MODO CLARO EDITORIAL ─────────────────────────────────── */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --bg-elev: #ffffff;
+  --bg-card: rgba(255, 255, 255, 0.94);
+  --bg-card-solid: #ffffff;
+  --bg-glass: rgba(17, 19, 24, 0.04);
+  --bg-glass-strong: rgba(17, 19, 24, 0.08);
+
+  --line: rgba(17, 19, 24, 0.11);
+  --line-strong: rgba(17, 19, 24, 0.2);
+  --line-gold: rgba(168, 118, 25, 0.45);
+
+  --gold: #a87619;
+  --gold-bright: #8a5b08;
+  --gold-deep: #6e4704;
+  --gold-soft: rgba(168, 118, 25, 0.11);
+  --gold-grad: linear-gradient(135deg, #d7ad4e 0%, #b88725 55%, #8f620c 100%);
+
+  --wa: #16a34a;
+  --wa-soft: rgba(22, 163, 74, 0.12);
+  --ok: #059669;
+  --ok-soft: rgba(5, 150, 105, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --err: #e11d48;
+  --err-soft: rgba(225, 29, 72, 0.12);
+
+  --text: #111318;
+  --text-2: #4b5260;
+  --text-3: #6b7280;
+}
+
+:root[data-theme="light"]::-webkit-scrollbar-track { background: #eceae3; }
+:root[data-theme="light"]::-webkit-scrollbar-thumb { border-color: #eceae3; }
+
+:root[data-theme="light"] .ambient-canvas {
+  background:
+    radial-gradient(ellipse 65% 38% at 50% -10%, rgba(168, 118, 25, 0.06), transparent 65%),
+    var(--bg);
+}
+
+:root[data-theme="light"] .ambient-grain { opacity: 0.014; }
+
+:root[data-theme="light"] .navbar.scrolled {
+  background: rgba(246, 245, 241, 0.9);
+  box-shadow: 0 6px 24px rgba(17, 19, 24, 0.06);
+}
+
+:root[data-theme="light"] .nav-pill-menu {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+:root[data-theme="light"] .nav-pill-menu a:hover {
+  background: rgba(17, 19, 24, 0.06);
+}
+
+:root[data-theme="light"] .mobile-drawer {
+  background: rgba(246, 245, 241, 0.98);
+}
+
+:root[data-theme="light"] .btn-gold {
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(168, 118, 25, 0.25);
+}
+
+:root[data-theme="light"] .btn-glass {
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--text);
+}
+
+:root[data-theme="light"] .btn-glass:hover {
+  background: #ffffff;
+}
+
+/* Sobre fotografías oscuras el texto siempre se mantiene claro y legible */
+:root[data-theme="light"] .hero-main,
+:root[data-theme="light"] .hero-side,
+:root[data-theme="light"] .svc-card,
+:root[data-theme="light"] .team-card,
+:root[data-theme="light"] .bento-tile,
+:root[data-theme="light"] .lookbook-card,
+:root[data-theme="light"] .login-showcase {
+  color: #f7f5f0;
+}
+
+:root[data-theme="light"] .hero-side p,
+:root[data-theme="light"] .svc-content p,
+:root[data-theme="light"] .bento-text p {
+  color: rgba(247, 245, 240, 0.84);
+}
+
+:root[data-theme="light"] .hero-eyebrow {
+  background: rgba(12, 12, 15, 0.72);
+  color: #f4dca0;
+}
+
+:root[data-theme="light"] .hero .btn-glass {
+  background: rgba(16, 16, 20, 0.65);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .hero-dock {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(17, 19, 24, 0.12);
+  box-shadow: 0 20px 50px rgba(17, 19, 24, 0.14);
+}
+
+:root[data-theme="light"] .booking-shell,
+:root[data-theme="light"] .login-shell,
+:root[data-theme="light"] .panel-box,
+:root[data-theme="light"] .kpi-card,
+:root[data-theme="light"] .review-card,
+:root[data-theme="light"] .style-finder,
+:root[data-theme="light"] .location-card {
+  background: #ffffff;
+  border-color: var(--line);
+  box-shadow: 0 18px 48px rgba(17, 19, 24, 0.08);
+}
+
+:root[data-theme="light"] .booking-aside,
+:root[data-theme="light"] .login-panel,
+:root[data-theme="light"] .settings-card,
+:root[data-theme="light"] .aside-channels,
+:root[data-theme="light"] .dispatch-card,
+:root[data-theme="light"] .sf-stage {
+  background: #f9f8f5;
+  border-color: var(--line);
+}
+
+:root[data-theme="light"] .vip-pass {
+  background: linear-gradient(135deg, #ffffff 0%, #f5f2ea 100%);
+  box-shadow: 0 24px 60px rgba(17, 19, 24, 0.12);
+}
+
+:root[data-theme="light"] .field input,
+:root[data-theme="light"] .field select,
+:root[data-theme="light"] .field textarea,
+:root[data-theme="light"] .phone-group select,
+:root[data-theme="light"] .search-box input {
+  background: #ffffff;
+  color: var(--text);
+  border-color: rgba(17, 19, 24, 0.15);
+}
+
+:root[data-theme="light"] .date-chip.selected,
+:root[data-theme="light"] .slot-btn.selected,
+:root[data-theme="light"] .step-tab.active .step-idx {
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .slot-btn:disabled {
+  background: rgba(17, 19, 24, 0.03);
+  border-color: rgba(17, 19, 24, 0.12);
+  color: #9ca3af;
+}
+
+:root[data-theme="light"] .footer {
+  background: #efede7;
+  border-top-color: var(--line);
+}
+
+:root[data-theme="light"] .toast {
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: 0 18px 44px rgba(17, 19, 24, 0.16);
+}
+
+:root[data-theme="light"] .marquee {
+  background: #efede7;
+  border-color: var(--line);
+}

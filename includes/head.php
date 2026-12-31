@@ -41,7 +41,7 @@ $favicon = 'data:image/svg+xml,' . rawurlencode(
   <?php foreach ($extraStyles as $style): ?>
   <link rel="stylesheet" href="<?= h($style) ?>" />
   <?php endforeach; ?>
-  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+  <script>document.documentElement.classList.replace('no-js', 'js');(function(){try{var t=localStorage.getItem('barberking_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
   <?= $extraHead ?>
 </head>
 <body<?= $bodyClass !== '' ? ' class="' . h($bodyClass) . '"' : '' ?>>
