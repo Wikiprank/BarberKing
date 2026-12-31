@@ -7,13 +7,13 @@ $lookbookRowA = [
     ['image' => 'images/service-fade.webp',  'tag' => 'Degradado',     'title' => 'Degradados',        'alt' => 'Degradado clásico con máquina y navaja en BarberKing'],
     ['image' => 'images/service-color.webp', 'tag' => 'Platinado',     'title' => 'Platinados',        'alt' => 'Cabello platinado en BarberKing'],
     ['image' => 'images/service-clasico.webp', 'tag' => 'Corte Clásico', 'title' => 'Corte Clásico',   'alt' => 'Barbero realizando un corte clásico con tijera y peine'],
-    ['image' => 'images/barber-2.webp',      'tag' => 'Color',         'title' => 'Colorimetría',      'alt' => 'Especialista en colorimetría de BarberKing'],
+    ['image' => 'images/barber-2.webp',      'tag' => 'Color',         'title' => 'Colorimetría',      'alt' => 'Aplicación de tinte y colorimetría profesional en BarberKing'],
 ];
 $lookbookRowB = [
     ['image' => 'images/service-vip.webp',   'tag' => 'Diseño',    'title' => 'Degradado con Diseño',         'alt' => 'Degradado con diseño geométrico y tribal en BarberKing'],
     ['image' => 'images/service-beard.webp', 'tag' => 'Barba',     'title' => 'Barba',                        'alt' => 'Perfilado de barba a navaja en BarberKing'],
     ['image' => 'images/josue-escobar.webp', 'tag' => 'Maestro',   'title' => 'Josue Escobar · Director',     'alt' => 'Josue Escobar, Master Barber y director de BarberKing'],
-    ['image' => 'images/barber-2.webp',      'tag' => 'Maestra',   'title' => 'Valeria Kruz · Color',         'alt' => 'Valeria Kruz, especialista en colorimetría y platinados'],
+    ['image' => 'images/barber-2.webp',      'tag' => 'Maestra',   'title' => 'Valeria Kruz · Color',         'alt' => 'Colorista aplicando tinte en el cabello en BarberKing'],
 ];
 $lookbookRows = [false => $lookbookRowA, true => $lookbookRowB];
 $realWork = [
