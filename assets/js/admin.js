@@ -22,6 +22,7 @@
     }
     state.adminPin = pin;
     sessionStorage.setItem(SESSION_PIN_KEY, pin);
+    try { localStorage.setItem(SESSION_PIN_KEY, pin); } catch (_) {}
     $("#loginScreen").style.display = "none";
     $("#dashboardScreen").style.display = "block";
     $("#logoutBtn").style.display = "inline-flex";
@@ -31,15 +32,21 @@
       today.textContent = label.charAt(0).toUpperCase() + label.slice(1);
     }
     AD.hydrateSettingsForm();
-    await AD.loadBackendSettings();
-    await AD.loadBookings();
-    await AD.loadReminders();
-    await AD.loadPayroll();
+    await Promise.all([
+      AD.loadBackendSettings(),
+      AD.loadBookings(),
+      AD.loadReminders(),
+      AD.loadPayroll()
+    ]);
+    markSynced();
+    startAutoRefresh();
     return true;
   }
 
   function logout() {
     sessionStorage.removeItem(SESSION_PIN_KEY);
+    try { localStorage.removeItem(SESSION_PIN_KEY); } catch (_) {}
+    stopAutoRefresh();
     state.adminPin = "";
     state.allBookings = [];
     state.allReminders = [];
@@ -54,6 +61,49 @@
     if (pinInput) {
       pinInput.value = "";
       pinInput.focus();
+    }
+  }
+
+  let refreshTimer = null;
+  let refreshing = false;
+  let lastSyncAt = null;
+
+  function markSynced() {
+    lastSyncAt = Date.now();
+    const label = $("#dashSyncLabel");
+    if (label) label.textContent = "Sincronizado ahora";
+  }
+
+  function stopAutoRefresh() {
+    if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+  }
+
+  function startAutoRefresh() {
+    stopAutoRefresh();
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && state.adminPin && !refreshing) {
+        refreshAll(false);
+      }
+    }, 20000);
+  }
+
+  async function refreshAll(notify = false) {
+    if (refreshing || !state.adminPin) return;
+    refreshing = true;
+    try {
+      await Promise.all([
+        AD.loadBookings(),
+        AD.loadReminders(),
+        AD.loadPayroll(),
+        AD.loadCustomReminders?.()
+      ]);
+      markSynced();
+      if (notify) showToast("Datos actualizados.");
+    } catch (_) {
+      const label = $("#dashSyncLabel");
+      if (label) label.textContent = "Error al sincronizar · reintenta";
+    } finally {
+      refreshing = false;
     }
   }
 
@@ -117,12 +167,17 @@
       input.focus();
     });
     $("#logoutBtn").addEventListener("click", logout);
-    $("#refreshBtn").addEventListener("click", () =>
-      Promise.all([AD.loadBookings(), AD.loadReminders(), AD.loadPayroll()]).then(() => showToast("Agenda actualizada."))
-    );
+    $("#refreshBtn").addEventListener("click", () => refreshAll(true));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.adminPin && !refreshing) refreshAll(false);
+    });
+    window.addEventListener("focus", () => {
+      if (state.adminPin && !refreshing) refreshAll(false);
+    });
     $("#testNotifBtn").addEventListener("click", AD.testNotifications);
     $("#runRemindersBtn")?.addEventListener("click", AD.runReminders);
     AD.bindPayrollEvents?.();
+    AD.bindCustomReminderEvents?.();
     $("#searchInput").addEventListener("input", AD.renderTable);
     $("#settingsForm").addEventListener("submit", AD.saveSettings);
 
@@ -138,7 +193,7 @@
           const panel = $("#tab" + name.charAt(0).toUpperCase() + name.slice(1));
           if (panel) panel.style.display = name === tab ? "block" : "none";
         });
-        if (tab === "reminders") AD.loadReminders();
+        if (tab === "reminders") Promise.all([AD.loadReminders(), AD.loadCustomReminders?.()]);
         if (tab === "payroll") AD.loadPayroll();
       })
     );
@@ -153,6 +208,7 @@
   }
 
   AD.logout = logout;
+  AD.refreshAll = refreshAll;
 
   document.addEventListener("DOMContentLoaded", async () => {
     setupReveal();

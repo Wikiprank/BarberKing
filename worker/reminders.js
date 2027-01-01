@@ -154,7 +154,7 @@ export async function processReminders(env) {
   const nowMs = now.getTime();
   const nowIso = isoUtc(now);
   const settings = await loadSettingsMap(env);
-  const summary = { checked: 0, sent: 0, ready: 0, failed: 0, cancelled: 0, expired: 0 };
+  const summary = { checked: 0, sent: 0, ready: 0, failed: 0, cancelled: 0, expired: 0, customSent: 0, customFailed: 0 };
 
   try {
     await reconcileReminders(env, settings, nowMs);
@@ -312,7 +312,49 @@ export async function processReminders(env) {
       summary.failed++;
     }
   }
+  await processCustomReminders(env, settings, nowIso, summary);
   return summary;
+}
+
+/**
+ * Envía los recordatorios personalizados por cliente (1/2/3 semanas, fecha exacta)
+ * usando el mismo canal WAHA que la página de agenda.
+ */
+export async function processCustomReminders(env, settings, nowIso, summary) {
+  const dueRes = await env.DB.prepare(
+    "SELECT * FROM custom_reminders WHERE status = 'pending' AND due_at <= ? ORDER BY due_at ASC LIMIT 50"
+  ).bind(nowIso).all();
+
+  const waha = getWahaConfig(env, settings);
+  for (const rem of dueRes.results || []) {
+    try {
+      if (!waha.ready) throw new Error("WAHA no está configurado en el Worker");
+      await sendWahaText({ env, settings, toPhone: rem.client_phone, text: rem.message });
+      await env.DB.prepare(
+        "UPDATE custom_reminders SET status = 'sent', channel = 'WAHA', sent_at = datetime('now'), attempts = attempts + 1, note = 'Enviado por WAHA' WHERE id = ?"
+      ).bind(rem.id).run();
+      summary.customSent++;
+    } catch (err) {
+      await env.DB.prepare(
+        "UPDATE custom_reminders SET status = 'failed', attempts = attempts + 1, note = ? WHERE id = ?"
+      ).bind(String(err?.message || err).slice(0, 300), rem.id).run();
+      summary.customFailed++;
+    }
+  }
+}
+
+export async function sendCustomReminderByWaha(env, reminderId) {
+  const settings = await loadSettingsMap(env);
+  if (!getWahaConfig(env, settings).ready) {
+    throw new Error("WAHA no está configurado en el Worker (WAHA_URL, WAHA_SESSION y secreto WAHA_API_KEY)");
+  }
+  const rem = await env.DB.prepare("SELECT * FROM custom_reminders WHERE id = ?").bind(reminderId).first();
+  if (!rem) throw new Error("Recordatorio personalizado no encontrado");
+  const res = await sendWahaText({ env, settings, toPhone: rem.client_phone, text: rem.message });
+  await env.DB.prepare(
+    "UPDATE custom_reminders SET status = 'sent', channel = 'WAHA', sent_at = datetime('now'), attempts = attempts + 1, note = 'Enviado manualmente por WAHA' WHERE id = ?"
+  ).bind(rem.id).run();
+  return { ok: true, detail: res.detail };
 }
 
 /**

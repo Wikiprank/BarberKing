@@ -25,7 +25,8 @@ export function corsHeaders(env) {
     "Access-Control-Allow-Origin": env.ALLOWED_ORIGINS || "*",
     "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, x-admin-pin",
-    "Content-Type": "application/json; charset=utf-8"
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store, no-cache, must-revalidate"
   };
 }
 

@@ -164,9 +164,51 @@
 
 .barber-form-actions {
   display: flex;
+  align-items: center;
   gap: 0.6rem;
   margin-top: 1rem;
+  flex-wrap: wrap;
 }
+
+.barber-form-actions > .btn,
+.barber-form-actions > .icon-btn { flex-shrink: 0; }
+
+@media (max-width: 640px) {
+  .barber-form-actions { flex-direction: column; align-items: stretch; }
+  .barber-form-actions > .btn,
+  .barber-form-actions > .icon-btn { width: 100%; text-align: center; }
+  .barber-form-actions .hint { order: 2; }
+}
+
+/* Recordatorios personalizados por cliente */
+.custom-rem-block { margin-top: 2rem; }
+
+.cr-presets {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.cr-presets .icon-btn.active {
+  background: var(--gold-soft);
+  border-color: var(--line-gold);
+  color: var(--gold-bright);
+}
+
+.cr-full { grid-column: 1 / -1; }
+
+.barber-form textarea {
+  background: var(--bg-glass);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0.55rem 0.65rem;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  resize: vertical;
+}
+
+:root[data-theme="light"] .barber-form textarea { background: #ffffff; border-color: var(--line-strong); }
 
 @media (max-width: 640px) {
   .payroll-commission-bar .hint { flex-basis: 100%; }

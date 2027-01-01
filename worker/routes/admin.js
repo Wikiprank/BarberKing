@@ -2,6 +2,7 @@
  * Rutas protegidas del panel de administración (requieren header x-admin-pin).
  */
 import {
+  cleanDigits,
   formatDateEsLong,
   formatTime12,
   isAdmin,
@@ -17,6 +18,7 @@ import {
   processReminders,
   reconcileReminders,
   reminderSettingsView,
+  sendCustomReminderByWaha,
   sendReminderByWaha,
   upsertRemindersForBooking
 } from "../reminders.js";
@@ -320,6 +322,70 @@ export async function handleAdminRoutes(request, env, path) {
     const id = decodeURIComponent(barberMatch[1]);
     await env.DB.prepare("UPDATE barbers SET is_active = 0 WHERE id = ?").bind(id).run();
     await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(barberImageKey(id)).run();
+    return json({ ok: true }, 200, env);
+  }
+
+  // ── Recordatorios personalizados por cliente ──────────────
+  if (path === "/api/custom-reminders" && request.method === "GET") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const res = await env.DB.prepare("SELECT * FROM custom_reminders ORDER BY due_at ASC LIMIT 300").all();
+    return json({ reminders: res.results || [] }, 200, env);
+  }
+
+  if (path === "/api/custom-reminders" && request.method === "POST") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const body = await request.json();
+    const phone = cleanDigits(body?.clientPhone || "");
+    const name = String(body?.clientName || "").trim().slice(0, 120);
+    const dueAt = String(body?.dueAt || "").trim();
+    if (!name || !phone || !/^\d{8,15}$/.test(phone) || Number.isNaN(Date.parse(dueAt))) {
+      return json({ error: "Completa nombre, teléfono válido y fecha/hora del recordatorio" }, 400, env);
+    }
+    const settings = await loadSettingsMap(env);
+    const brand = settings.brand_name || env.BRAND_NAME || "BarberKing";
+    const siteUrl = String(env.PUBLIC_SITE_URL || "https://barberking.bqto.workers.dev").replace(/\/+$/, "");
+    const firstName = name.split(/\s+/)[0];
+    const message = String(body?.message || "").trim().slice(0, 1500) ||
+      `Hola ${firstName} 👋 Te recordamos desde ${brand} tu próximo corte. Agenda tu cita respondiendo este mensaje o en ${siteUrl}/agendar.html.`;
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO custom_reminders (id, client_name, client_phone, message, due_at) VALUES (?, ?, ?, ?, ?)"
+    ).bind(id, name, phone, message, new Date(dueAt).toISOString()).run();
+    return json({ ok: true, id }, 200, env);
+  }
+
+  const customSendMatch = path.match(/^\/api\/custom-reminders\/([^/]+)\/send$/);
+  if (customSendMatch && request.method === "POST") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    try {
+      return json(await sendCustomReminderByWaha(env, decodeURIComponent(customSendMatch[1])), 200, env);
+    } catch (err) {
+      return json({ error: err && err.message ? err.message : "No se pudo enviar por WAHA" }, 400, env);
+    }
+  }
+
+  const customMatch = path.match(/^\/api\/custom-reminders\/([^/]+)$/);
+  if (customMatch && request.method === "PATCH") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const id = decodeURIComponent(customMatch[1]);
+    const body = await request.json();
+    const existing = await env.DB.prepare("SELECT * FROM custom_reminders WHERE id = ?").bind(id).first();
+    if (!existing) return json({ error: "Recordatorio no encontrado" }, 404, env);
+    const allowed = ["pending", "sent", "cancelled"];
+    if (body?.status !== undefined && !allowed.includes(body.status)) {
+      return json({ error: "Estado inválido" }, 400, env);
+    }
+    const status = body?.status ?? existing.status;
+    const dueAt = body?.dueAt ? new Date(body.dueAt).toISOString() : existing.due_at;
+    const message = body?.message !== undefined ? String(body.message).trim().slice(0, 1500) || existing.message : existing.message;
+    await env.DB.prepare("UPDATE custom_reminders SET status = ?, due_at = ?, message = ? WHERE id = ?")
+      .bind(status, dueAt, message, id).run();
+    return json({ ok: true }, 200, env);
+  }
+
+  if (customMatch && request.method === "DELETE") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    await env.DB.prepare("DELETE FROM custom_reminders WHERE id = ?").bind(decodeURIComponent(customMatch[1])).run();
     return json({ ok: true }, 200, env);
   }
 

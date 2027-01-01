@@ -26,8 +26,10 @@ require_once __DIR__ . '/routes/bookings.php';
 require_once __DIR__ . '/routes/settings.php';
 require_once __DIR__ . '/routes/payroll.php';
 require_once __DIR__ . '/routes/barbers.php';
+require_once __DIR__ . '/routes/custom-reminders.php';
 
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PATCH, PUT, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, x-admin-pin');
@@ -77,6 +79,11 @@ $routes = [
     ['POST',   '#^barbers$#',                      'bk_route_barbers_create'],
     ['PATCH',  '#^barbers/([^/]+)$#',              'bk_route_barbers_update'],
     ['DELETE', '#^barbers/([^/]+)$#',              'bk_route_barbers_delete'],
+    ['GET',    '#^custom-reminders$#',             'bk_route_custom_reminders_list'],
+    ['POST',   '#^custom-reminders$#',             'bk_route_custom_reminders_create'],
+    ['PATCH',  '#^custom-reminders/([^/]+)$#',     'bk_route_custom_reminders_update'],
+    ['DELETE', '#^custom-reminders/([^/]+)$#',     'bk_route_custom_reminders_delete'],
+    ['POST',   '#^custom-reminders/([^/]+)/send$#','bk_route_custom_reminders_send'],
     ['POST',   '#^test-notifications$#',           'bk_route_test_notifications'],
 ];
 

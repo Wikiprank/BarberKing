@@ -28,7 +28,7 @@ window.BKAdmin = window.BKAdmin || {};
     CFG: null,
     backendAvailable: false,
     apiMode: "local",
-    adminPin: sessionStorage.getItem(SESSION_PIN_KEY) || "",
+    adminPin: sessionStorage.getItem(SESSION_PIN_KEY) || localStorage.getItem(SESSION_PIN_KEY) || "",
     allBookings: [],
     allReminders: [],
     reminderSettings: null,
@@ -37,6 +37,7 @@ window.BKAdmin = window.BKAdmin || {};
     barberCommissions: {},
     payments: [],
     paymentsAvailable: false,
+    customReminders: [],
     barbers: [],
     currentFilter: "todas",
     payrollPeriod: "mes"

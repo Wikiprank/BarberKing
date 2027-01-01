@@ -118,6 +118,25 @@ CREATE TABLE IF NOT EXISTS barber_payments (
 CREATE INDEX IF NOT EXISTS idx_barber_payments_paid_at
   ON barber_payments (paid_at DESC);
 
+-- Recordatorios personalizados por cliente (1, 2, 3 semanas o fecha exacta)
+CREATE TABLE IF NOT EXISTS custom_reminders (
+  id TEXT PRIMARY KEY,
+  client_name TEXT NOT NULL,
+  client_phone TEXT NOT NULL,
+  message TEXT NOT NULL,
+  due_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'sent', 'failed', 'cancelled')),
+  channel TEXT NOT NULL DEFAULT '',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  sent_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_custom_reminders_due
+  ON custom_reminders (status, due_at);
+
 CREATE INDEX IF NOT EXISTS idx_bookings_status_created
   ON bookings (status, created_at DESC);
 

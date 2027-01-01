@@ -20,6 +20,10 @@ Actualiza el catálogo real de servicios y las especialidades de los maestros:
 
 Elimina los servicios anteriores de barba con vapor, toalla caliente, aceites botánicos, mascarillas y masajes.
 
+## 0010_custom_reminders.sql
+
+Crea la tabla `custom_reminders` para programar avisos individuales por cliente (1, 2, 3 semanas o fecha exacta) enviados por WAHA.
+
 ## 0009_barber_payments.sql
 
 Crea la tabla `barber_payments` para registrar pagos y comisiones por barbero (pestaña **Control de pagos** del panel).
