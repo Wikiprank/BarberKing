@@ -30,6 +30,10 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
           <?= bk_icon('calendar', 15) ?>
           Agenda semanal
         </button>
+        <button type="button" class="tab-btn" data-tab="schedule" role="tab" aria-selected="false">
+          <?= bk_icon('clock', 15) ?>
+          Horarios
+        </button>
         <button type="button" class="tab-btn" data-tab="clients" role="tab" aria-selected="false">
           <?= bk_icon('users', 15) ?>
           Clientes
@@ -52,6 +56,7 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
 
       <?php require __DIR__ . '/admin-bookings-panel.php'; ?>
       <?php require __DIR__ . '/admin-agenda-panel.php'; ?>
+      <?php require __DIR__ . '/admin-schedule-panel.php'; ?>
       <?php require __DIR__ . '/admin-clients-panel.php'; ?>
       <?php require __DIR__ . '/admin-reminders-panel.php'; ?>
       <?php require __DIR__ . '/admin-settings-panel.php'; ?>

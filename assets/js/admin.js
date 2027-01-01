@@ -33,8 +33,10 @@
       today.textContent = label.charAt(0).toUpperCase() + label.slice(1);
     }
     AD.hydrateSettingsForm();
+    AD.hydrateScheduleForm?.();
     await Promise.all([
       AD.loadBackendSettings(),
+      AD.loadSchedule?.(),
       AD.loadBookings(),
       AD.loadReminders(),
       AD.loadPayroll()
@@ -185,6 +187,7 @@
     AD.bindCustomReminderEvents?.();
     AD.bindMaintenanceEvents?.();
     AD.bindAgendaEvents?.();
+    AD.bindScheduleEvents?.();
     AD.bindClientEvents?.();
     $("#searchInput").addEventListener("input", AD.renderTable);
     $("#settingsForm").addEventListener("submit", AD.saveSettings);
@@ -197,13 +200,14 @@
           b.classList.toggle("active", active);
           b.setAttribute("aria-selected", active ? "true" : "false");
         });
-        ["bookings", "agenda", "clients", "payroll", "reminders", "settings"].forEach((name) => {
+        ["bookings", "agenda", "schedule", "clients", "payroll", "reminders", "settings"].forEach((name) => {
           const panel = $("#tab" + name.charAt(0).toUpperCase() + name.slice(1));
           if (panel) panel.style.display = name === tab ? "block" : "none";
         });
         if (tab === "reminders") Promise.all([AD.loadReminders(), AD.loadCustomReminders?.()]);
         if (tab === "payroll") AD.loadPayroll();
         if (tab === "agenda") AD.loadAgenda?.();
+        if (tab === "schedule") AD.loadSchedule?.();
         if (tab === "clients") AD.loadClients?.();
         if (tab === "settings") AD.checkConnection?.();
       })

@@ -22,7 +22,6 @@ $d1Ready = !empty($bkConfig['d1Configured']);
                 <div class="field"><label for="setCity">Ciudad</label><input type="text" id="setCity" placeholder="Barquisimeto" /></div>
                 <div class="field"><label for="setMapLat">Latitud (Google Maps)</label><input type="text" id="setMapLat" placeholder="10.033776" inputmode="decimal" /></div>
                 <div class="field"><label for="setMapLng">Longitud (Google Maps)</label><input type="text" id="setMapLng" placeholder="-69.360216" inputmode="decimal" /></div>
- <div class="field"><label for="setSlotInterval">Espera entre cortes / intervalo de horarios (minutos)</label><input type="number" id="setSlotInterval" min="15" max="240" step="5" value="45" inputmode="numeric" /></div>
                 <div class="field"><label for="setOwnerName">Nombre del dueño</label><input type="text" id="setOwnerName" /></div>
                 <div class="field"><label for="setOwnerWA">WhatsApp del dueño (solo dígitos con código de país)</label><input type="text" id="setOwnerWA" placeholder="18095550199" inputmode="numeric" /></div>
                 <div class="field"><label for="setOwnerEmail">Correo del dueño</label><input type="email" id="setOwnerEmail" placeholder="dueno@barberking.com" /></div>

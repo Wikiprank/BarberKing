@@ -225,10 +225,44 @@ export async function handleAdminRoutes(request, env, path) {
   }
 
   if (request.method === "PUT" && path === "/api/settings") {
-    const body = await request.json();
+    const rawBody = await request.json();
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      return json({ error: "Datos de configuración inválidos" }, 400, env);
+    }
+    const body = { ...rawBody };
+    const scheduleTouched = ["open_hour", "close_hour", "slot_interval_minutes", "closed_days_json"]
+      .some((k) => k in body);
+    if (scheduleTouched) {
+      if ("open_hour" in body) {
+        const n = Number(body.open_hour);
+        if (!Number.isFinite(n) || n < 0 || n > 23) return json({ error: "Hora de apertura inválida (0-23)" }, 400, env);
+        body.open_hour = String(Math.round(n));
+      }
+      if ("close_hour" in body) {
+        const n = Number(body.close_hour);
+        if (!Number.isFinite(n) || n < 1 || n > 24) return json({ error: "Hora de cierre inválida (1-24)" }, 400, env);
+        body.close_hour = String(Math.round(n));
+      }
+      if ("open_hour" in body && "close_hour" in body && Number(body.close_hour) <= Number(body.open_hour)) {
+        return json({ error: "La hora de cierre debe ser posterior a la de apertura" }, 400, env);
+      }
+      if ("slot_interval_minutes" in body) {
+        const n = Number(body.slot_interval_minutes);
+        if (!Number.isFinite(n) || n < 15 || n > 240) return json({ error: "El intervalo entre cortes debe estar entre 15 y 240 minutos" }, 400, env);
+        body.slot_interval_minutes = String(Math.round(n));
+      }
+      if ("closed_days_json" in body) {
+        let days;
+        try { days = JSON.parse(String(body.closed_days_json)); } catch (_) { days = null; }
+        if (!Array.isArray(days)) return json({ error: "Días cerrados inválidos" }, 400, env);
+        const clean = [...new Set(days.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+        if (clean.length >= 7) return json({ error: "Debe haber al menos un día de trabajo" }, 400, env);
+        body.closed_days_json = JSON.stringify(clean);
+      }
+    }
     // Los secretos y las fotos no se guardan desde este endpoint.
     const blockedKey = (k) => k === "waha_api_key" || k.startsWith("barber_image_");
-    const stmts = Object.entries(body || {})
+    const stmts = Object.entries(body)
       .filter(([k]) => !blockedKey(String(k)))
       .map(([k, v]) =>
         env.DB.prepare(
@@ -237,7 +271,7 @@ export async function handleAdminRoutes(request, env, path) {
         ).bind(String(k), typeof v === "string" ? v : JSON.stringify(v))
       );
     if (stmts.length) await env.DB.batch(stmts);
-    const keys = Object.keys(body || {});
+    const keys = Object.keys(body);
     if (keys.some((k) => k.startsWith("reminder_") || k === "timezone_offset_minutes")) {
       try {
         const reminderSettings = await loadSettingsMap(env);

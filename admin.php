@@ -24,6 +24,7 @@ $footerScripts = [
     'assets/js/admin/custom-reminders.js',
     'assets/js/admin/maintenance.js',
     'assets/js/admin/reminders.js',
+    'assets/js/admin/schedule.js',
     'assets/js/admin/settings.js',
     'assets/js/admin.js',
 ];
