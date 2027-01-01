@@ -32,6 +32,9 @@ window.BKAdmin = window.BKAdmin || {};
     $("#setWaHookEnabled").checked = Boolean(state.CFG.whatsappWebhook?.enabled);
     $("#setWaHookUrl").value = state.CFG.whatsappWebhook?.url || "";
     if ($("#setBackendUrl")) $("#setBackendUrl").value = state.CFG.backendUrl || "";
+    if ($("#setSlotInterval")) {
+      $("#setSlotInterval").value = clampInt(state.CFG.schedule?.slotIntervalMinutes ?? 45, 15, 240, 45);
+    }
     const rem = getReminderCfg();
     $("#setRemApptEnabled").checked = Boolean(rem.appointmentEnabled);
     $("#setRemLeadMin").value = clampInt(rem.leadMinutes, 0, 1440, 0);
@@ -75,6 +78,9 @@ window.BKAdmin = window.BKAdmin || {};
         enabled: $("#setWaHookEnabled").checked,
         url: $("#setWaHookUrl").value.trim()
       },
+      schedule: {
+        slotIntervalMinutes: clampInt($("#setSlotInterval")?.value, 15, 240, 45)
+      },
       reminders: {
         appointmentEnabled: $("#setRemApptEnabled").checked,
         leadMinutes: clampInt($("#setRemLeadMin").value, 0, 1440, 0),
@@ -104,6 +110,7 @@ window.BKAdmin = window.BKAdmin || {};
       emailjs_owner_template: s.emailjs.ownerTemplateId,
       whatsapp_webhook_enabled: s.whatsappWebhook.enabled ? "1" : "0",
       whatsapp_webhook_url: s.whatsappWebhook.url,
+      slot_interval_minutes: String(s.schedule?.slotIntervalMinutes ?? 45),
       reminder_appointment_enabled: s.reminders.appointmentEnabled ? "1" : "0",
       reminder_lead_minutes: String(s.reminders.leadMinutes),
       reminder_haircut_enabled: s.reminders.haircutEnabled ? "1" : "0",
@@ -132,6 +139,7 @@ window.BKAdmin = window.BKAdmin || {};
     if (remote.emailjs_owner_template !== undefined) $("#setEjOwnerTpl").value = remote.emailjs_owner_template;
     if (remote.whatsapp_webhook_enabled !== undefined) $("#setWaHookEnabled").checked = on(remote.whatsapp_webhook_enabled);
     if (remote.whatsapp_webhook_url !== undefined) $("#setWaHookUrl").value = remote.whatsapp_webhook_url;
+    if (remote.slot_interval_minutes !== undefined && $("#setSlotInterval")) $("#setSlotInterval").value = clampInt(remote.slot_interval_minutes, 15, 240, 45);
     if (remote.reminder_appointment_enabled !== undefined) $("#setRemApptEnabled").checked = on(remote.reminder_appointment_enabled);
     if (remote.reminder_lead_minutes !== undefined) $("#setRemLeadMin").value = clampInt(remote.reminder_lead_minutes, 0, 1440, 0);
     if (remote.reminder_haircut_enabled !== undefined) $("#setRemHairEnabled").checked = on(remote.reminder_haircut_enabled);

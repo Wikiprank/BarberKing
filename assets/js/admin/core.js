@@ -56,6 +56,7 @@ window.BKAdmin = window.BKAdmin || {};
         if (saved.emailjs) base.emailjs = { ...base.emailjs, ...saved.emailjs };
         if (saved.whatsappWebhook) base.whatsappWebhook = { ...base.whatsappWebhook, ...saved.whatsappWebhook };
         if (saved.reminders) base.reminders = { ...(base.reminders || {}), ...saved.reminders };
+        if (saved.schedule) base.schedule = { ...(base.schedule || {}), ...saved.schedule };
         // Solo un backend guardado explícitamente reemplaza el de config.js;
         // un valor vacío de una sesión antigua en modo navegador no lo desactiva.
         if (typeof saved.backendUrl === "string" && saved.backendUrl.trim()) base.backendUrl = saved.backendUrl.trim();

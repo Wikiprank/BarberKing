@@ -38,7 +38,7 @@ window.BARBER_CONFIG = {
     closedDays: [1],
     openHour: 10,
     closeHour: 21,
-    slotIntervalMinutes: 30,
+    slotIntervalMinutes: 45,
     maxAdvanceDays: 30
   },
 

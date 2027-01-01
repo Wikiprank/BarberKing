@@ -20,7 +20,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('owner_email', 'dueno@barberking.com'),
   ('open_hour', '10'),
   ('close_hour', '21'),
-  ('slot_interval_minutes', '30'),
+  ('slot_interval_minutes', '45'),
   ('closed_days_json', '[1]'),
   ('backend_url', 'https://barberking.bqto.workers.dev'),
   ('reminder_appointment_enabled', '1'),
