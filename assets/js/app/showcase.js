@@ -90,7 +90,10 @@ window.BKApp = window.BKApp || {};
     const today = shopNow.getUTCDay();
     const minutesNow = shopNow.getUTCHours() * 60 + shopNow.getUTCMinutes();
     const isOpenNow = !closedDays.includes(today) && minutesNow >= openHour * 60 && minutesNow < closeHour * 60;
-    const fmtHour = (h) => `${h % 12 || 12}:00 ${h >= 12 ? "PM" : "AM"}`;
+    const fmtHour = (h) => {
+      const hh = ((Math.round(Number(h) || 0) % 24) + 24) % 24;
+      return `${hh % 12 || 12}:00 ${hh >= 12 ? "PM" : "AM"}`;
+    };
 
     if (grid) {
       grid.innerHTML = weekOrder

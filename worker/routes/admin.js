@@ -2,6 +2,7 @@
  * Rutas protegidas del panel de administración (requieren header x-admin-pin).
  */
 import {
+  buildHoursLabel,
   cleanDigits,
   corsHeaders,
   countRateLimit,
@@ -15,7 +16,9 @@ import {
   json,
   loadSettingsMap,
   mapBookingRow,
+  parseClosedDays,
   parseSettingBool,
+  parseSettingNumber,
   recordRateLimit,
   sha256Hex
 } from "../utils.js";
@@ -259,6 +262,16 @@ export async function handleAdminRoutes(request, env, path) {
         if (clean.length >= 7) return json({ error: "Debe haber al menos un día de trabajo" }, 400, env);
         body.closed_days_json = JSON.stringify(clean);
       }
+      // Recalcular la etiqueta pública del horario con los datos finales
+      // (mezclando lo ya guardado en D1) para que la página nunca muestre
+      // un horario distinto al configurado en el panel.
+      const existing = await loadSettingsMap(env);
+      const finalOpen = "open_hour" in body ? Number(body.open_hour) : parseSettingNumber(existing, "open_hour", 10);
+      const finalClose = "close_hour" in body ? Number(body.close_hour) : parseSettingNumber(existing, "close_hour", 21);
+      const finalClosed = "closed_days_json" in body ? parseClosedDays({ closed_days_json: body.closed_days_json }) : parseClosedDays(existing);
+      // Sin días cerrados definidos en D1 se usa el valor por defecto del sitio (lunes).
+      const closedForLabel = finalClosed.length || existing.closed_days_json !== undefined ? finalClosed : [1];
+      body.hours_label = buildHoursLabel(finalOpen, finalClose, closedForLabel);
     }
     // Los secretos y las fotos no se guardan desde este endpoint.
     const blockedKey = (k) => k === "waha_api_key" || k.startsWith("barber_image_");

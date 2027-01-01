@@ -24,6 +24,22 @@ if (!function_exists('bk_route_put_settings')) {
             bk_json(['ok' => true]);
         }
 
+        // Si se toca el horario, recalcular la etiqueta pública con los datos
+        // finales (mezclando lo ya guardado) para que la página web siempre
+        // muestre el horario configurado en el panel. Paridad con el Worker.
+        $scheduleKeys = ['open_hour', 'close_hour', 'slot_interval_minutes', 'closed_days_json'];
+        if (array_intersect($scheduleKeys, array_keys($body)) !== []) {
+            $existing = bk_settings_map($d1);
+            $openHour = (int) ($body['open_hour'] ?? $existing['open_hour'] ?? 10);
+            $closeHour = (int) ($body['close_hour'] ?? $existing['close_hour'] ?? 21);
+            $closedRaw = (string) ($body['closed_days_json'] ?? $existing['closed_days_json'] ?? '[1]');
+            $closedDays = json_decode($closedRaw, true);
+            if (!is_array($closedDays)) {
+                $closedDays = [1];
+            }
+            $body['hours_label'] = bk_build_hours_label($openHour, $closeHour, $closedDays);
+        }
+
         // Un solo UPSERT multi-fila: evita una llamada HTTP a D1 por cada ajuste.
         $placeholders = [];
         $params = [];

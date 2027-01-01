@@ -141,6 +141,36 @@ export function parseClosedDays(settings) {
   }
 }
 
+/**
+ * Construye la etiqueta pública del horario ("Mar – Dom · 10:00 AM – 9:00 PM")
+ * a partir de los datos reales del panel: días cerrados y horas de atención.
+ * Así la página siempre muestra lo que el admin configuró.
+ */
+export function buildHoursLabel(openHour, closeHour, closedDays) {
+  const dayNamesShort = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+  const closed = new Set((Array.isArray(closedDays) ? closedDays : []).map(Number));
+  const openDays = [];
+  for (let i = 0; i < 7; i++) {
+    if (!closed.has(i)) openDays.push(i);
+  }
+  if (!openDays.length) return "Cerrado";
+  const fmt12 = (h) => {
+    const hh = ((Math.round(Number(h) || 0) % 24) + 24) % 24;
+    return `${hh % 12 || 12}:00 ${hh >= 12 ? "PM" : "AM"}`;
+  };
+  const hoursText = `${fmt12(openHour)} – ${fmt12(closeHour)}`;
+  if (openDays.length === 7) return `Todos los días · ${hoursText}`;
+  const rank = (d) => (d === 0 ? 7 : d);
+  const sorted = [...openDays].sort((a, b) => rank(a) - rank(b));
+  const isContiguous = sorted.every((d, i) => i === 0 || rank(d) === rank(sorted[i - 1]) + 1);
+  const daysText = sorted.length === 1
+    ? dayNamesShort[sorted[0]]
+    : isContiguous
+      ? `${dayNamesShort[sorted[0]]} – ${dayNamesShort[sorted[sorted.length - 1]]}`
+      : sorted.map((d) => dayNamesShort[d]).join(", ");
+  return `${daysText} · ${hoursText}`;
+}
+
 export function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")

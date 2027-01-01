@@ -69,3 +69,48 @@ if (!function_exists('bk_settings_map')) {
         return $settings;
     }
 }
+
+if (!function_exists('bk_build_hours_label')) {
+    /**
+     * Etiqueta pública del horario ("Mar – Dom · 10:00 AM – 9:00 PM") derivada
+     * de los datos reales del panel: días cerrados y horas de atención.
+     * Paridad con buildHoursLabel() del Worker (worker/utils.js).
+     *
+     * @param int   $openHour   Hora de apertura (0-23)
+     * @param int   $closeHour  Hora de cierre (1-24)
+     * @param int[] $closedDays Días cerrados (0=Dom ... 6=Sáb)
+     */
+    function bk_build_hours_label(int $openHour, int $closeHour, array $closedDays): string
+    {
+        $dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        $closed = array_values(array_unique(array_map('intval', $closedDays)));
+        $open = array_values(array_filter([0, 1, 2, 3, 4, 5, 6], static fn ($d) => !in_array((int) $d, $closed, true)));
+        if ($open === []) {
+            return 'Cerrado';
+        }
+        $fmt12 = static function (int $h): string {
+            $hh = (($h % 24) + 24) % 24;
+            return sprintf('%d:00 %s', $hh % 12 ?: 12, $hh >= 12 ? 'PM' : 'AM');
+        };
+        $hoursText = $fmt12($openHour) . ' – ' . $fmt12($closeHour);
+        if (count($open) === 7) {
+            return 'Todos los días · ' . $hoursText;
+        }
+        // Ordenar empezando por lunes (1..6, luego 0) y detectar tramos continuos.
+        $rank = static fn (int $d): int => $d === 0 ? 7 : $d;
+        usort($open, static fn (int $a, int $b): int => $rank($a) <=> $rank($b));
+        $contiguous = true;
+        for ($i = 1, $n = count($open); $i < $n; $i++) {
+            if ($rank($open[$i]) !== $rank($open[$i - 1]) + 1) {
+                $contiguous = false;
+                break;
+            }
+        }
+        $daysText = count($open) === 1
+            ? $dayNames[$open[0]]
+            : ($contiguous
+                ? $dayNames[$open[0]] . ' – ' . $dayNames[$open[count($open) - 1]]
+                : implode(', ', array_map(static fn (int $d): string => $dayNames[$d], $open)));
+        return $daysText . ' · ' . $hoursText;
+    }
+}

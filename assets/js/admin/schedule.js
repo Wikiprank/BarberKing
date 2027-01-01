@@ -64,6 +64,30 @@ window.BKAdmin = window.BKAdmin || {};
     };
   }
 
+  function generateHoursLabel(schedule) {
+    const dayNamesShort = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    const openDays = [];
+    for (let i = 0; i < 7; i++) {
+      if (!schedule.closedDays.includes(i)) openDays.push(i);
+    }
+    if (!openDays.length) return "Cerrado";
+    if (openDays.length === 7) return "Todos los días";
+
+    // Ordenar empezando por Lunes (1)
+    const sorted = [...openDays].sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b));
+    const isCont = sorted.every((d, i) => i === 0 || (d === 0 ? 7 : d) === (sorted[i - 1] === 0 ? 7 : sorted[i - 1]) + 1);
+
+    const daysText = isCont
+      ? `${dayNamesShort[sorted[0]]} – ${dayNamesShort[sorted[sorted.length - 1]]}`
+      : sorted.map((d) => dayNamesShort[d]).join(", ");
+
+    const fmt12 = (h) => {
+      const hh = ((Math.round(Number(h) || 0) % 24) + 24) % 24;
+      return `${hh % 12 || 12}:00 ${hh >= 12 ? "PM" : "AM"}`;
+    };
+    return `${daysText} · ${fmt12(schedule.openHour)} – ${fmt12(schedule.closeHour)}`;
+  }
+
   function formatHour(hour) {
     const h = hour % 24;
     return `${String(h).padStart(2, "0")}:00`;
@@ -144,7 +168,8 @@ window.BKAdmin = window.BKAdmin || {};
             open_hour: String(schedule.openHour),
             close_hour: String(schedule.closeHour),
             slot_interval_minutes: String(schedule.slotIntervalMinutes),
-            closed_days_json: JSON.stringify(schedule.closedDays)
+            closed_days_json: JSON.stringify(schedule.closedDays),
+            hours_label: generateHoursLabel(schedule)
           })
         });
         if (!res.ok) {
