@@ -19,6 +19,7 @@ window.BKApp = window.BKApp || {};
     apiMode: "rest", // "rest" (Worker) | "php" (API PHP)
     backendLabel: "",
     existingBookings: [],
+    timeOffBlocks: [],
     selectedServiceId: CFG.services[0]?.id || null,
     selectedBarberId: CFG.barbers[0]?.id || null,
     selectedDate: null,
@@ -295,6 +296,7 @@ window.BKApp = window.BKApp || {};
   async function refreshBookings() {
     if (!state.backendAvailable) {
       state.existingBookings = [];
+      state.timeOffBlocks = [];
       return;
     }
     try {
@@ -302,10 +304,12 @@ window.BKApp = window.BKApp || {};
       if (res.ok) {
         const data = await res.json();
         state.existingBookings = data.busySlots || [];
+        state.timeOffBlocks = data.blocks || [];
         return;
       }
     } catch (_) {}
     state.existingBookings = [];
+    state.timeOffBlocks = [];
   }
 
   Object.assign(BK, {

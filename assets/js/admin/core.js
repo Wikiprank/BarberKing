@@ -169,17 +169,22 @@ window.BKAdmin = window.BKAdmin || {};
 
   async function loadBookings() {
     if (state.backendAvailable) {
-      const res = await fetch(apiUrl("/api/bookings"), { headers: { "x-admin-pin": state.adminPin } });
+      const res = await fetch(apiUrl("/api/bookings?limit=500"), { headers: { "x-admin-pin": state.adminPin } });
       if (res.status === 401) { AD.logout?.(); throw new Error("PIN incorrecto."); }
-      state.allBookings = (await res.json()).bookings || [];
+      const data = await res.json().catch(() => ({}));
+      state.allBookings = data.bookings || [];
+      state.bookingStats = data.stats || null;
+      state.bookingsTotal = Number(data.total ?? state.allBookings.length);
     } else {
       try { state.allBookings = JSON.parse(localStorage.getItem(STORAGE_BOOKINGS) || "[]"); }
       catch (_) { state.allBookings = []; }
+      state.bookingStats = null;
+      state.bookingsTotal = state.allBookings.length;
     }
     AD.renderKPIs();
     AD.renderTable();
     const tabCount = $("#tabBookingsCount");
-    if (tabCount) tabCount.textContent = String(state.allBookings.length);
+    if (tabCount) tabCount.textContent = String(state.bookingsTotal ?? state.allBookings.length);
     const syncLabel = $("#dashSyncLabel");
     if (syncLabel) syncLabel.textContent = state.backendAvailable ? "Sincronizado con la nube" : "Guardado en este dispositivo";
   }

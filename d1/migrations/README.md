@@ -1,6 +1,20 @@
 # BarberKing — Migraciones D1
 
-Aplica las migraciones en orden sobre la base `barberking-db`:
+Recomendado: usa el runner, que registra lo aplicado en `schema_migrations` y no repite archivos:
+
+```powershell
+npm run db:status:remote
+npm run db:migrate:remote
+```
+
+En bases anteriores al runner, marca primero las migraciones ya aplicadas:
+
+```powershell
+node scripts/migrate.mjs mark 0002 0003 0004 0005 0006 0007 0008 0009 0010 --remote
+node scripts/migrate.mjs up --remote
+```
+
+También puedes aplicar manualmente las migraciones en orden sobre la base `barberking-db`:
 
 ```powershell
 npx wrangler d1 execute barberking-db --remote --file=d1/migrations/0002_reminders.sql
@@ -51,3 +65,17 @@ Crea la tabla `reminders` (recordatorios automáticos del Worker) y siembra los 
 
 Los ajustes se pueden cambiar desde el panel (`/admin` → **WhatsApp, correo y ajustes**).
 El Worker usa un Cron Trigger cada minuto (`[triggers] crons = ["* * * * *"]` en `wrangler.toml`).
+
+## 0011_phase1_phase2.sql
+
+Fase 1 (estabilidad y seguridad) y Fase 2 (gestión diaria):
+
+- `schema_migrations`: control de migraciones aplicadas.
+- `media`: fotos de barberos/servicios fuera de `settings` (migra la foto base64 existente; el Worker sirve `/media/*` y admite R2 si se configura el binding).
+- `clients`: CRM alimentado automáticamente por las reservas (clave = teléfono en dígitos).
+- `time_off`: bloqueos y vacaciones por barbero (`barber_id = '*'` para todo el equipo), con rango de fechas y horas opcionales.
+- `backups`: copias JSON automáticas semanales y manuales.
+- `rate_limit_events`: límite de intentos para reservas públicas y PIN del panel.
+- Índice único parcial que impide dos reservas activas del mismo barbero en el mismo horario (la API responde `409`).
+
+El Worker aplica la limpieza de registros antiguos y los respaldos automáticos desde el cron.

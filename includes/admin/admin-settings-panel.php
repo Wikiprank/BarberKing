@@ -118,6 +118,17 @@ $d1Ready = !empty($bkConfig['d1Configured']);
           <div class="settings-fields">
             <div id="connStatus" class="conn-status">Comprobando conexión…</div>
             <button type="button" class="icon-btn" id="checkConnBtn"><?= bk_icon('refresh', 14) ?> Verificar conexión</button>
+            <div class="backup-zone">
+              <strong>Respaldos y exportación</strong>
+              <p class="hint">Descarga una copia completa en JSON o las citas en CSV. El Worker también guarda una copia automática semanal en D1 y limpia registros antiguos cada día.</p>
+              <div class="backup-actions">
+                <button type="button" class="icon-btn" id="backupDownloadBtn">Descargar respaldo JSON</button>
+                <button type="button" class="icon-btn" id="backupCsvBtn">Descargar citas CSV</button>
+                <button type="button" class="icon-btn" id="backupSnapshotBtn">Crear copia ahora</button>
+                <button type="button" class="icon-btn" id="maintenanceRunBtn">Ejecutar limpieza</button>
+              </div>
+              <p class="hint" id="backupInfo" style="margin:0.6rem 0 0;">Cargando estado de respaldos…</p>
+            </div>
             <div class="danger-zone">
               <strong>Zona de peligro</strong>
               <p class="hint">Elimina todas las citas, recordatorios, pagos e historial de notificaciones. <b>Conserva los maestros, servicios y ajustes</b> para que el sitio siga funcionando.</p>

@@ -3,14 +3,21 @@
  */
 import {
   cleanDigits,
+  corsHeaders,
+  countRateLimit,
   formatDateEsLong,
   formatTime12,
+  getClientIp,
   isAdmin,
   isoUtc,
+  isValidDateStr,
+  isValidTimeStr,
   json,
   loadSettingsMap,
   mapBookingRow,
-  parseSettingBool
+  parseSettingBool,
+  recordRateLimit,
+  sha256Hex
 } from "../utils.js";
 import { buildBookingEmailHtml, buildReminderMessage } from "../messages.js";
 import { getAutoEmailProvider, getWahaConfig, sendAutoEmail, sendWahaText } from "../notifications.js";
@@ -22,39 +29,176 @@ import {
   sendReminderByWaha,
   upsertRemindersForBooking
 } from "../reminders.js";
+import { validateBookingSlot, hasBookingConflict } from "../booking-rules.js";
+import { mapClientRow, upsertClientFromBooking } from "../clients.js";
+import { saveBarberImage as storeBarberImage, clearBarberImage } from "../media.js";
+import { buildBackup, bookingsCsv, createSnapshot, runMaintenance } from "../backup.js";
 
 const UNAUTHORIZED = (env) => json({ error: "PIN de administrador inválido" }, 401, env);
 
+function mapTimeOffRow(r) {
+  return {
+    id: r.id,
+    barberId: r.barber_id,
+    startDate: r.start_date,
+    endDate: r.end_date,
+    startTime: r.start_time || "",
+    endTime: r.end_time || "",
+    allDay: Number(r.all_day) === 1,
+    reason: r.reason || "",
+    createdAt: r.created_at
+  };
+}
+
+async function adminGuard(request, env) {
+  if (isAdmin(request, env)) return null;
+  try {
+    const ipHash = (await sha256Hex(getClientIp(request))).slice(0, 20);
+    const bucket = `admin-fail:${ipHash}`;
+    const fails = await countRateLimit(env, bucket, 15 * 60 * 1000);
+    if (fails >= 8) {
+      return json({ error: "Demasiados intentos fallidos. Espera 15 minutos antes de reintentar." }, 429, env);
+    }
+    await recordRateLimit(env, bucket);
+  } catch (_) {}
+  return UNAUTHORIZED(env);
+}
+
 export async function handleAdminRoutes(request, env, path) {
+  const denied = await adminGuard(request, env);
+  if (denied) return denied;
+
   if (request.method === "GET" && path === "/api/bookings") {
-    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
-    const res = await env.DB.prepare("SELECT * FROM bookings ORDER BY created_at DESC").all();
-    return json({ bookings: (res.results || []).map(mapBookingRow) }, 200, env);
+    const url = new URL(request.url);
+    const clamp = (v, min, max, fallback) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+    };
+    const limit = clamp(url.searchParams.get("limit"), 1, 500, 200);
+    const offset = clamp(url.searchParams.get("offset"), 0, 1000000, 0);
+    const where = [];
+    const params = [];
+    const status = url.searchParams.get("status") || "";
+    if (["confirmada", "completada", "cancelada"].includes(status)) {
+      where.push("status = ?"); params.push(status);
+    }
+    const from = url.searchParams.get("from") || "";
+    const to = url.searchParams.get("to") || "";
+    if (isValidDateStr(from)) { where.push("booking_date >= ?"); params.push(from); }
+    if (isValidDateStr(to)) { where.push("booking_date <= ?"); params.push(to); }
+    const barber = url.searchParams.get("barber") || "";
+    if (barber) { where.push("barber_id = ?"); params.push(barber); }
+    const q = (url.searchParams.get("q") || "").trim().slice(0, 80);
+    if (q) {
+      where.push("(client_name LIKE ? OR client_phone LIKE ? OR code LIKE ? OR client_email LIKE ?)");
+      const like = `%${q}%`;
+      params.push(like, like, like, like);
+    }
+    const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const statsSql = `SELECT
+        COUNT(*) AS total,
+        SUM(CASE WHEN status = 'confirmada' THEN 1 ELSE 0 END) AS confirmed,
+        SUM(CASE WHEN status = 'completada' THEN 1 ELSE 0 END) AS completed,
+        SUM(CASE WHEN status = 'cancelada' THEN 1 ELSE 0 END) AS cancelled,
+        SUM(CASE WHEN status != 'cancelada' THEN price ELSE 0 END) AS revenue
+      FROM bookings ${whereSql}`;
+    const [countRes, statsRes, res] = await Promise.all([
+      env.DB.prepare(`SELECT COUNT(*) AS n FROM bookings ${whereSql}`).bind(...params).first(),
+      env.DB.prepare(statsSql).bind(...params).first(),
+      env.DB.prepare(`SELECT * FROM bookings ${whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
+        .bind(...params, limit, offset).all()
+    ]);
+    return json(
+      {
+        bookings: (res.results || []).map(mapBookingRow),
+        total: Number(countRes?.n || 0),
+        limit,
+        offset,
+        stats: {
+          total: Number(statsRes?.total || 0),
+          confirmed: Number(statsRes?.confirmed || 0),
+          completed: Number(statsRes?.completed || 0),
+          cancelled: Number(statsRes?.cancelled || 0),
+          revenue: Number(statsRes?.revenue || 0)
+        }
+      },
+      200,
+      env
+    );
   }
 
   const bookingMatch = path.match(/^\/api\/bookings\/([^/]+)$/);
   if (bookingMatch && request.method === "PATCH") {
-    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
     const id = decodeURIComponent(bookingMatch[1]);
-    const body = await request.json();
-    const allowed = ["confirmada", "completada", "cancelada"];
-    if (!allowed.includes(body?.status)) return json({ error: "Estado inválido" }, 400, env);
+    const body = await request.json().catch(() => ({}));
+    const existing = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(id).first();
+    if (!existing) return json({ error: "Cita no encontrada" }, 404, env);
 
-    await env.DB.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now') WHERE id = ?")
-      .bind(body.status, id).run();
+    const allowed = ["confirmada", "completada", "cancelada"];
+    if (body?.status !== undefined && !allowed.includes(body.status)) {
+      return json({ error: "Estado inválido" }, 400, env);
+    }
+    const newStatus = body?.status ?? existing.status;
+    const newDate = body?.date !== undefined ? String(body.date).trim() : existing.booking_date;
+    const newTime = body?.time !== undefined ? String(body.time).trim() : existing.booking_time;
+    let newBarberId = body?.barberId !== undefined ? String(body.barberId).trim() : existing.barber_id;
+    let newBarberName = existing.barber_name;
+    const newNotes = body?.notes !== undefined ? String(body.notes).trim().slice(0, 600) : (existing.notes || "");
+    if (newBarberId === "cualquiera") {
+      return json({ error: "Selecciona un barbero real para la cita" }, 400, env);
+    }
+    const rescheduling =
+      newDate !== existing.booking_date || newTime !== existing.booking_time || newBarberId !== existing.barber_id;
+
+    if (rescheduling) {
+      if (!isValidDateStr(newDate) || !isValidTimeStr(newTime)) {
+        return json({ error: "Fecha u hora inválida" }, 400, env);
+      }
+      if (newBarberId !== existing.barber_id) {
+        const barber = await env.DB.prepare(
+          "SELECT * FROM barbers WHERE id = ? AND is_active = 1 AND id != 'cualquiera'"
+        ).bind(newBarberId).first();
+        if (!barber) return json({ error: "Barbero no disponible" }, 400, env);
+        newBarberName = barber.name;
+      }
+      if (newStatus !== "cancelada") {
+        const settings = await loadSettingsMap(env);
+        const slotError = await validateBookingSlot({
+          env, settings, date: newDate, time: newTime, duration: Number(existing.duration), barberId: newBarberId
+        });
+        if (slotError) return json({ error: slotError.error }, slotError.status, env);
+        const conflict = await hasBookingConflict(env, {
+          date: newDate, time: newTime, duration: Number(existing.duration), barberId: newBarberId, excludeId: id
+        });
+        if (conflict) return json({ error: "Ese horario ya está ocupado por otra cita." }, 409, env);
+      }
+    }
+
+    await env.DB.prepare(
+      `UPDATE bookings
+       SET status = ?, booking_date = ?, booking_time = ?, barber_id = ?, barber_name = ?, notes = ?,
+           updated_at = datetime('now')
+       WHERE id = ?`
+    ).bind(newStatus, newDate, newTime, newBarberId, newBarberName, newNotes, id).run();
+
     const updated = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(id).first();
-    if (!updated) return json({ error: "Cita no encontrada" }, 404, env);
 
     try {
-      if (body.status === "cancelada") {
+      if (newStatus === "cancelada") {
         await env.DB.prepare(
           "UPDATE reminders SET status = 'cancelled', detail = 'Reserva cancelada' WHERE booking_id = ? AND status IN ('pending', 'ready', 'failed')"
         ).bind(id).run();
-      } else if (body.status === "completada") {
+      } else if (newStatus === "completada") {
         await env.DB.prepare(
           "UPDATE reminders SET status = 'cancelled', detail = 'Reserva completada' WHERE booking_id = ? AND type = 'appointment' AND status IN ('pending', 'ready')"
         ).bind(id).run();
       } else {
+        if (rescheduling) {
+          await env.DB.prepare(
+            `UPDATE reminders SET status = 'pending', attempts = 0, sent_at = NULL, detail = ''
+             WHERE booking_id = ? AND type = 'appointment'`
+          ).bind(id).run();
+        }
         const reminderSettings = await loadSettingsMap(env);
         await upsertRemindersForBooking(env, updated, reminderSettings);
       }
@@ -81,14 +225,17 @@ export async function handleAdminRoutes(request, env, path) {
   }
 
   if (request.method === "PUT" && path === "/api/settings") {
-    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
     const body = await request.json();
-    const stmts = Object.entries(body || {}).map(([k, v]) =>
-      env.DB.prepare(
-        `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`
-      ).bind(String(k), typeof v === "string" ? v : JSON.stringify(v))
-    );
+    // Los secretos y las fotos no se guardan desde este endpoint.
+    const blockedKey = (k) => k === "waha_api_key" || k.startsWith("barber_image_");
+    const stmts = Object.entries(body || {})
+      .filter(([k]) => !blockedKey(String(k)))
+      .map(([k, v]) =>
+        env.DB.prepare(
+          `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`
+        ).bind(String(k), typeof v === "string" ? v : JSON.stringify(v))
+      );
     if (stmts.length) await env.DB.batch(stmts);
     const keys = Object.keys(body || {});
     if (keys.some((k) => k.startsWith("reminder_") || k === "timezone_offset_minutes")) {
@@ -253,21 +400,24 @@ export async function handleAdminRoutes(request, env, path) {
     };
   }
 
-  async function saveBarberImage(env, id, imageData, imageUrl) {
-    const key = barberImageKey(id);
-    if (imageData && /^data:image\/(webp|jpeg|png);base64,/i.test(imageData) && imageData.length <= 250000) {
-      await env.DB.prepare(
-        `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`
-      ).bind(key, imageData).run();
-      return imageData;
+  async function saveBarberImage(env, id, imageData, imageUrl, existingImage = "") {
+    // Las fotos nuevas se guardan en media (R2 si está configurado; si no, tabla media de D1).
+    if (imageData && /^data:image\/(webp|jpeg|png);base64,/i.test(imageData)) {
+      return await storeBarberImage(env, id, imageData);
     }
-    if (imageData === "" || (imageUrl && !imageUrl.startsWith("data:"))) {
-      await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(key).run();
+    if (imageData === "") {
+      await clearBarberImage(env, id);
       return imageUrl;
     }
-    const cur = await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first();
-    return cur ? cur.value : imageUrl;
+    const isCurrentMedia = imageUrl && (
+      imageUrl.startsWith(`/media/barber/${encodeURIComponent(id)}`) ||
+      imageUrl.startsWith(`/media/barbers/${id}-`)
+    );
+    if (imageUrl && !isCurrentMedia) {
+      await clearBarberImage(env, id);
+      return imageUrl;
+    }
+    return imageUrl || existingImage;
   }
 
   if (path === "/api/barbers" && request.method === "GET") {
@@ -303,7 +453,7 @@ export async function handleAdminRoutes(request, env, path) {
     if (!existing) return json({ error: "Barbero no encontrado" }, 404, env);
     const body = await request.json();
     const input = parseBarberInput({ ...existing, specialties: JSON.parse(existing.specialties_json || "[]"), ...body });
-    const finalImage = await saveBarberImage(env, id, input.imageData, input.image);
+    const finalImage = await saveBarberImage(env, id, input.imageData, input.image, existing.image);
     const isActive = body?.isActive === undefined
       ? Number(existing.is_active ?? 1)
       : body.isActive ? 1 : 0;
@@ -321,7 +471,7 @@ export async function handleAdminRoutes(request, env, path) {
     if (!isAdmin(request, env)) return UNAUTHORIZED(env);
     const id = decodeURIComponent(barberMatch[1]);
     await env.DB.prepare("UPDATE barbers SET is_active = 0 WHERE id = ?").bind(id).run();
-    await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(barberImageKey(id)).run();
+    await clearBarberImage(env, id);
     return json({ ok: true }, 200, env);
   }
 
@@ -365,7 +515,182 @@ export async function handleAdminRoutes(request, env, path) {
         wa = { state: "error", detail: "No se pudo contactar WAHA: " + (err?.message || String(err)) };
       }
     }
-    return json({ ok: d1 === "ok" && wa.state === "working", d1, whatsapp: wa }, 200, env);
+    return json(
+      {
+        ok: d1 === "ok" && wa.state === "working",
+        d1,
+        whatsapp: wa,
+        backup: {
+          lastBackupAt: settings.last_backup_at || "",
+          lastAutoBackup: settings.last_auto_backup || ""
+        }
+      },
+      200,
+      env
+    );
+  }
+
+  // ── Respaldos y exportación ────────────────────────────────
+  if (path === "/api/backup" && request.method === "GET") {
+    const backup = await buildBackup(env);
+    return json(backup, 200, env);
+  }
+
+  if (path === "/api/backup/csv" && request.method === "GET") {
+    const csv = await bookingsCsv(env);
+    return new Response(csv, {
+      status: 200,
+      headers: {
+        ...corsHeaders(env),
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="barberking-citas-${isoUtc(new Date()).slice(0, 10)}.csv"`
+      }
+    });
+  }
+
+  if (path === "/api/backup/snapshot" && request.method === "POST") {
+    const snap = await createSnapshot(env, "manual");
+    return json({ ok: true, createdAt: snap.createdAt, sizeBytes: snap.sizeBytes }, 200, env);
+  }
+
+  if (path === "/api/maintenance/run" && request.method === "POST") {
+    const summary = await runMaintenance(env);
+    return json({ ok: true, summary }, 200, env);
+  }
+
+  // ── Bloqueos de agenda / vacaciones ────────────────────────
+  if (path === "/api/time-off" && request.method === "GET") {
+    const res = await env.DB.prepare("SELECT * FROM time_off ORDER BY start_date ASC, start_time ASC LIMIT 300").all();
+    return json({ blocks: (res.results || []).map(mapTimeOffRow) }, 200, env);
+  }
+
+  if (path === "/api/time-off" && request.method === "POST") {
+    const body = await request.json().catch(() => ({}));
+    const allDay = !(body?.allDay === false || body?.allDay === 0 || body?.allDay === "0" || body?.allDay === "false");
+    const startDate = String(body?.startDate || "").trim();
+    const endDate = String(body?.endDate || startDate).trim() || startDate;
+    if (!isValidDateStr(startDate) || !isValidDateStr(endDate)) {
+      return json({ error: "Fechas inválidas para el bloqueo" }, 400, env);
+    }
+    if (startDate > endDate) {
+      return json({ error: "La fecha final debe ser igual o posterior a la inicial" }, 400, env);
+    }
+    let startTime = "";
+    let endTime = "";
+    if (!allDay) {
+      startTime = String(body?.startTime || "").trim();
+      endTime = String(body?.endTime || "").trim();
+      if (!isValidTimeStr(startTime) || !isValidTimeStr(endTime)) {
+        return json({ error: "Indica hora de inicio y fin válidas" }, 400, env);
+      }
+      if (startTime >= endTime) {
+        return json({ error: "La hora final debe ser posterior a la inicial" }, 400, env);
+      }
+    }
+    const rawBarber = String(body?.barberId || "*").trim();
+    const barberId = !rawBarber || rawBarber === "all" ? "*" : rawBarber.slice(0, 80);
+    if (barberId !== "*") {
+      const barber = await env.DB.prepare("SELECT id FROM barbers WHERE id = ?").bind(barberId).first();
+      if (!barber) return json({ error: "Barbero no encontrado" }, 400, env);
+    }
+    const id = crypto.randomUUID();
+    const reason = String(body?.reason || "").trim().slice(0, 200);
+    await env.DB.prepare(
+      `INSERT INTO time_off (id, barber_id, start_date, end_date, start_time, end_time, all_day, reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, barberId, startDate, endDate, startTime, endTime, allDay ? 1 : 0, reason).run();
+    const row = await env.DB.prepare("SELECT * FROM time_off WHERE id = ?").bind(id).first();
+    return json({ ok: true, block: mapTimeOffRow(row) }, 200, env);
+  }
+
+  const timeOffMatch = path.match(/^\/api\/time-off\/([^/]+)$/);
+  if (timeOffMatch && request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM time_off WHERE id = ?").bind(decodeURIComponent(timeOffMatch[1])).run();
+    return json({ ok: true }, 200, env);
+  }
+
+  // ── Clientes (CRM) ─────────────────────────────────────────
+  if (path === "/api/clients" && request.method === "GET") {
+    const url = new URL(request.url);
+    const clamp = (v, min, max, fallback) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+    };
+    const limit = clamp(url.searchParams.get("limit"), 1, 500, 200);
+    const offset = clamp(url.searchParams.get("offset"), 0, 1000000, 0);
+    const search = (url.searchParams.get("search") || "").trim().slice(0, 80);
+    const whereSql = search ? "WHERE (c.name LIKE ? OR c.email LIKE ? OR c.id LIKE ?)" : "";
+    const like = `%${search}%`;
+    const filterParams = search ? [like, like, like] : [];
+    const statsJoin = `
+      LEFT JOIN (
+        SELECT client_phone,
+               COUNT(*) AS total_bookings,
+               SUM(CASE WHEN status = 'completada' THEN 1 ELSE 0 END) AS completed_bookings,
+               SUM(CASE WHEN status = 'cancelada' THEN 1 ELSE 0 END) AS cancelled_bookings,
+               SUM(CASE WHEN status = 'completada' THEN price ELSE 0 END) AS total_spent,
+               MAX(CASE WHEN status = 'completada' THEN booking_date ELSE NULL END) AS last_visit,
+               MIN(booking_date) AS first_visit,
+               MAX(booking_date) AS last_booking_date
+        FROM bookings
+        GROUP BY client_phone
+      ) s ON s.client_phone = c.id`;
+    const [countRes, rowsRes] = await Promise.all([
+      env.DB.prepare(`SELECT COUNT(*) AS n FROM clients c ${whereSql}`).bind(...filterParams).first(),
+      env.DB.prepare(
+        `SELECT c.*,
+                COALESCE(s.total_bookings, 0) AS total_bookings,
+                COALESCE(s.completed_bookings, 0) AS completed_bookings,
+                COALESCE(s.cancelled_bookings, 0) AS cancelled_bookings,
+                COALESCE(s.total_spent, 0) AS total_spent,
+                s.last_visit, s.first_visit, s.last_booking_date
+         FROM clients c ${statsJoin} ${whereSql}
+         ORDER BY COALESCE(s.last_booking_date, '') DESC, c.updated_at DESC
+         LIMIT ? OFFSET ?`
+      ).bind(...filterParams, limit, offset).all()
+    ]);
+    return json(
+      { clients: (rowsRes.results || []).map(mapClientRow), total: Number(countRes?.n || 0), limit, offset },
+      200,
+      env
+    );
+  }
+
+  const clientBookingsMatch = path.match(/^\/api\/clients\/([^/]+)\/bookings$/);
+  if (clientBookingsMatch && request.method === "GET") {
+    const phone = decodeURIComponent(clientBookingsMatch[1]);
+    const res = await env.DB.prepare(
+      "SELECT * FROM bookings WHERE client_phone = ? ORDER BY booking_date DESC, booking_time DESC LIMIT 200"
+    ).bind(phone).all();
+    return json({ bookings: (res.results || []).map(mapBookingRow) }, 200, env);
+  }
+
+  const clientMatch = path.match(/^\/api\/clients\/([^/]+)$/);
+  if (clientMatch && request.method === "PATCH") {
+    const id = decodeURIComponent(clientMatch[1]);
+    const existing = await env.DB.prepare("SELECT * FROM clients WHERE id = ?").bind(id).first();
+    if (!existing) return json({ error: "Cliente no encontrado" }, 404, env);
+    const body = await request.json().catch(() => ({}));
+    const name = body?.name !== undefined ? String(body.name).trim().slice(0, 120) : existing.name;
+    const email = body?.email !== undefined ? String(body.email).trim().slice(0, 160) : existing.email;
+    const birthday = body?.birthday !== undefined ? String(body.birthday).trim() : (existing.birthday || "");
+    const notes = body?.notes !== undefined ? String(body.notes).trim().slice(0, 1500) : (existing.notes || "");
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json({ error: "Correo electrónico inválido" }, 400, env);
+    }
+    if (birthday && !isValidDateStr(birthday)) {
+      return json({ error: "Fecha de cumpleaños inválida (usa AAAA-MM-DD)" }, 400, env);
+    }
+    await env.DB.prepare(
+      "UPDATE clients SET name = ?, email = ?, birthday = ?, notes = ?, updated_at = datetime('now') WHERE id = ?"
+    ).bind(name, email, birthday, notes, id).run();
+    return json({ ok: true }, 200, env);
+  }
+
+  if (clientMatch && request.method === "DELETE") {
+    const id = decodeURIComponent(clientMatch[1]);
+    await env.DB.prepare("DELETE FROM clients WHERE id = ?").bind(id).run();
+    return json({ ok: true }, 200, env);
   }
 
   // ── Limpieza total conservando maestros, servicios y ajustes ─
@@ -381,13 +706,19 @@ export async function handleAdminRoutes(request, env, path) {
       ["recordatorios", "reminders"],
       ["recordatoriosPersonalizados", "custom_reminders"],
       ["pagos", "barber_payments"],
-      ["citas", "bookings"]
+      ["citas", "bookings"],
+      ["clientes", "clients"],
+      ["limites", "rate_limit_events"]
     ]) {
       const res = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first();
       counts[label] = Number(res?.n || 0);
       await env.DB.prepare(`DELETE FROM ${table}`).run();
     }
-    return json({ ok: true, deleted: counts, kept: ["barbers", "services", "settings"] }, 200, env);
+    return json(
+      { ok: true, deleted: counts, kept: ["barbers", "services", "settings", "time_off", "backups"] },
+      200,
+      env
+    );
   }
 
   // ── Recordatorios personalizados por cliente ──────────────

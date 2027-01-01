@@ -7,6 +7,14 @@ window.BKAdmin = window.BKAdmin || {};
   } = AD;
 
   function renderKPIs() {
+    const s = state.bookingStats;
+    if (s) {
+      $("#kpiTotal").textContent = s.total;
+      $("#kpiConfirmed").textContent = s.confirmed;
+      $("#kpiCompleted").textContent = s.completed;
+      $("#kpiRevenue").textContent = formatMoney(s.revenue);
+      return;
+    }
     $("#kpiTotal").textContent = state.allBookings.length;
     $("#kpiConfirmed").textContent = state.allBookings.filter((b) => b.status === "confirmada").length;
     $("#kpiCompleted").textContent = state.allBookings.filter((b) => b.status === "completada").length;

@@ -165,9 +165,20 @@ window.BKApp = window.BKApp || {};
       const be = bs + (bk.duration || 45);
       return startMins < be && endMins > bs;
     };
+    const isBlocked = (barber) => (state.timeOffBlocks || []).some((bl) => {
+      if (bl.barberId !== "*" && bl.barberId !== barber) return false;
+      if (dateIso < bl.startDate || dateIso > bl.endDate) return false;
+      if (bl.allDay || !bl.startTime || !bl.endTime) return true;
+      const bs = timeToMinutes(bl.startTime);
+      const be = timeToMinutes(bl.endTime);
+      return startMins < be && endMins > bs;
+    });
     if (barberId === "cualquiera") {
-      return realBarbers.every((rb) => activeOnDate.some((bk) => bk.barberId === rb.id && overlaps(bk)));
+      return realBarbers.every((rb) =>
+        isBlocked(rb.id) || activeOnDate.some((bk) => bk.barberId === rb.id && overlaps(bk))
+      );
     }
+    if (isBlocked(barberId)) return true;
     return activeOnDate.some((bk) => bk.barberId === barberId && overlaps(bk));
   }
 

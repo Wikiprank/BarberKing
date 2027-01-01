@@ -28,6 +28,7 @@ require_once __DIR__ . '/routes/payroll.php';
 require_once __DIR__ . '/routes/barbers.php';
 require_once __DIR__ . '/routes/custom-reminders.php';
 require_once __DIR__ . '/routes/maintenance.php';
+require_once __DIR__ . '/routes/agenda-clients.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
@@ -85,6 +86,13 @@ $routes = [
     ['PATCH',  '#^custom-reminders/([^/]+)$#',     'bk_route_custom_reminders_update'],
     ['DELETE', '#^custom-reminders/([^/]+)$#',     'bk_route_custom_reminders_delete'],
     ['POST',   '#^custom-reminders/([^/]+)/send$#','bk_route_custom_reminders_send'],
+    ['GET',    '#^time-off$#',                     'bk_route_time_off_list'],
+    ['POST',   '#^time-off$#',                     'bk_route_time_off_create'],
+    ['DELETE', '#^time-off/([^/]+)$#',             'bk_route_time_off_delete'],
+    ['GET',    '#^clients$#',                      'bk_route_clients_list'],
+    ['GET',    '#^clients/([^/]+)/bookings$#',     'bk_route_client_bookings'],
+    ['PATCH',  '#^clients/([^/]+)$#',              'bk_route_client_update'],
+    ['DELETE', '#^clients/([^/]+)$#',              'bk_route_client_delete'],
     ['GET',    '#^connection-status$#',            'bk_route_connection_status'],
     ['POST',   '#^reset-data$#',                   'bk_route_reset_data'],
     ['POST',   '#^test-notifications$#',           'bk_route_test_notifications'],

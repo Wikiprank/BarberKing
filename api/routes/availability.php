@@ -24,6 +24,20 @@ if (!function_exists('bk_route_availability')) {
             'status'   => (string) $r['status'],
         ], $rows);
 
-        bk_json(['busySlots' => $busySlots]);
+        $blockRows = $date !== ''
+            ? $d1->query("SELECT * FROM time_off WHERE start_date <= ? AND end_date >= ? ORDER BY start_date ASC", [$date, $date])
+            : $d1->query("SELECT * FROM time_off ORDER BY start_date ASC");
+        $blocks = array_map(static fn (array $b): array => [
+            'id'        => (string) $b['id'],
+            'barberId'  => (string) $b['barber_id'],
+            'startDate' => (string) $b['start_date'],
+            'endDate'   => (string) $b['end_date'],
+            'startTime' => (string) ($b['start_time'] ?? ''),
+            'endTime'   => (string) ($b['end_time'] ?? ''),
+            'allDay'    => (int) ($b['all_day'] ?? 1) === 1,
+            'reason'    => (string) ($b['reason'] ?? ''),
+        ], $blockRows);
+
+        bk_json(['busySlots' => $busySlots, 'blocks' => $blocks]);
     }
 }

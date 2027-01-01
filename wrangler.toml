@@ -27,7 +27,7 @@ MAP_LNG = "-69.360216"
 CURRENCY = "$"
 OWNER_WHATSAPP = "18095550199"
 OWNER_EMAIL = "dueno@barberking.com"
-ALLOWED_ORIGINS = "*"
+ALLOWED_ORIGINS = "https://barberking.bqto.workers.dev"
 
 # WhatsApp automático con WAHA (la API key va como secreto: npx wrangler secret put WAHA_API_KEY)
 WAHA_URL = "https://dockerfile-a7abd3.apps.deployvera.com"
@@ -37,7 +37,7 @@ WAHA_SESSION = "session_01mb1c0tmegppxs5p27sd74gth"
 # del Worker; /api/* sigue yendo primero al código del Worker.
 [assets]
 directory = "."
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/media/*"]
 
 # Cron Trigger: cada minuto revisa en D1 los recordatorios vencidos
 # (cita a la hora programada y aviso de próximo corte).

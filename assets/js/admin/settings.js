@@ -5,6 +5,16 @@ window.BKAdmin = window.BKAdmin || {};
     cleanDigits, showToast, apiUrl, loadEffectiveConfig
   } = AD;
 
+  function clampInt(value, min, max, fallback) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(n)));
+  }
+
+  function getReminderCfg() {
+    return { ...DEFAULT_REMINDERS, ...(state.CFG.reminders || {}) };
+  }
+
   function hydrateSettingsForm() {
     $("#setBrandName").value = state.CFG.brandName || "";
     $("#setAddress").value = state.CFG.address || "";
@@ -21,7 +31,7 @@ window.BKAdmin = window.BKAdmin || {};
     $("#setEjOwnerTpl").value = state.CFG.emailjs?.ownerTemplateId || "";
     $("#setWaHookEnabled").checked = Boolean(state.CFG.whatsappWebhook?.enabled);
     $("#setWaHookUrl").value = state.CFG.whatsappWebhook?.url || "";
-    $("#setBackendUrl").value = state.CFG.backendUrl || "";
+    if ($("#setBackendUrl")) $("#setBackendUrl").value = state.CFG.backendUrl || "";
     const rem = getReminderCfg();
     $("#setRemApptEnabled").checked = Boolean(rem.appointmentEnabled);
     $("#setRemLeadMin").value = clampInt(rem.leadMinutes, 0, 1440, 0);
@@ -73,7 +83,7 @@ window.BKAdmin = window.BKAdmin || {};
         haircutHour: clampInt($("#setRemHairHour").value, 0, 23, 10),
         timezoneOffsetMinutes: tzMinutes
       },
-      backendUrl: $("#setBackendUrl").value.trim()
+      backendUrl: ($("#setBackendUrl")?.value || "").trim() || state.CFG.backendUrl || ""
     };
   }
 
@@ -130,7 +140,7 @@ window.BKAdmin = window.BKAdmin || {};
     if (remote.timezone_offset_minutes !== undefined) {
       $("#setRemTzHours").value = Math.round(clampInt(remote.timezone_offset_minutes, -720, 840, -240) / 60);
     }
-    if (remote.backend_url !== undefined) $("#setBackendUrl").value = remote.backend_url;
+    if (remote.backend_url !== undefined && $("#setBackendUrl")) $("#setBackendUrl").value = remote.backend_url;
   }
 
   async function loadBackendSettings() {

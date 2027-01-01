@@ -153,6 +153,9 @@ export async function processReminders(env) {
   const now = new Date();
   const nowMs = now.getTime();
   const nowIso = isoUtc(now);
+  const startMs = Date.now();
+  const maxBatch = 15;
+  const timeBudgetMs = 25000;
   const settings = await loadSettingsMap(env);
   const summary = { checked: 0, sent: 0, ready: 0, failed: 0, cancelled: 0, expired: 0, customSent: 0, customFailed: 0 };
 
@@ -174,10 +177,12 @@ export async function processReminders(env) {
   const wahaReady = getWahaConfig(env, settings).ready;
 
   const dueRes = await env.DB.prepare(
-    "SELECT * FROM reminders WHERE status IN ('pending', 'ready') AND due_at <= ? ORDER BY due_at ASC LIMIT 100"
-  ).bind(nowIso).all();
+    "SELECT * FROM reminders WHERE status IN ('pending', 'ready') AND due_at <= ? ORDER BY due_at ASC LIMIT ?"
+  ).bind(nowIso, maxBatch).all();
 
   for (const rem of dueRes.results || []) {
+    // El cron corre cada minuto: si WAHA tarda, el resto se procesa en la siguiente pasada.
+    if (Date.now() - startMs > timeBudgetMs) break;
     summary.checked++;
     const booking = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?").bind(rem.booking_id).first();
     if (!booking || booking.status === "cancelada") {
@@ -205,6 +210,21 @@ export async function processReminders(env) {
       summary.ready++;
       continue;
     }
+
+    const currentAttempts = Number(rem.attempts || 0);
+    if (currentAttempts >= 3) {
+      await env.DB.prepare(
+        "UPDATE reminders SET status = 'failed', detail = ? WHERE id = ?"
+      ).bind("Reintentos agotados tras 3 intentos fallidos", rem.id).run();
+      summary.failed++;
+      continue;
+    }
+    // Reclamo atómico: evita envíos duplicados si dos ejecuciones del cron se solapan.
+    const claim = await env.DB.prepare(
+      `UPDATE reminders SET attempts = attempts + 1, status = 'ready'
+       WHERE id = ? AND attempts = ? AND status IN ('pending', 'ready')`
+    ).bind(rem.id, currentAttempts).run();
+    if (!claim?.meta?.changes) continue;
 
     const msg = buildReminderMessage(booking, rem.type, settings, env);
     const channels = [];
@@ -302,17 +322,22 @@ export async function processReminders(env) {
 
     if (channels.length) {
       await env.DB.prepare(
-        "UPDATE reminders SET status = 'sent', channel = ?, sent_at = datetime('now'), attempts = attempts + 1, detail = ? WHERE id = ?"
+        "UPDATE reminders SET status = 'sent', channel = ?, sent_at = datetime('now'), detail = ? WHERE id = ?"
       ).bind(channels.join(","), `${msg.typeLabel} enviado por ${channels.join(" + ")}`, rem.id).run();
       summary.sent++;
     } else {
+      const newAttempts = currentAttempts + 1;
       await env.DB.prepare(
-        "UPDATE reminders SET status = 'failed', attempts = attempts + 1, detail = ? WHERE id = ?"
-      ).bind(errors.join(" | ").slice(0, 500) || "No se pudo enviar el recordatorio", rem.id).run();
+        "UPDATE reminders SET status = ?, detail = ? WHERE id = ?"
+      ).bind(
+        newAttempts >= 3 ? "failed" : "ready",
+        errors.join(" | ").slice(0, 500) || "No se pudo enviar el recordatorio",
+        rem.id
+      ).run();
       summary.failed++;
     }
   }
-  await processCustomReminders(env, settings, nowIso, summary);
+  await processCustomReminders(env, settings, nowIso, summary, startMs, timeBudgetMs);
   return summary;
 }
 
@@ -320,24 +345,38 @@ export async function processReminders(env) {
  * Envía los recordatorios personalizados por cliente (1/2/3 semanas, fecha exacta)
  * usando el mismo canal WAHA que la página de agenda.
  */
-export async function processCustomReminders(env, settings, nowIso, summary) {
+export async function processCustomReminders(env, settings, nowIso, summary, startMs = Date.now(), timeBudgetMs = 25000) {
   const dueRes = await env.DB.prepare(
-    "SELECT * FROM custom_reminders WHERE status = 'pending' AND due_at <= ? ORDER BY due_at ASC LIMIT 50"
+    "SELECT * FROM custom_reminders WHERE status = 'pending' AND due_at <= ? ORDER BY due_at ASC LIMIT 15"
   ).bind(nowIso).all();
 
   const waha = getWahaConfig(env, settings);
   for (const rem of dueRes.results || []) {
+    if (Date.now() - startMs > timeBudgetMs) break;
+    const currentAttempts = Number(rem.attempts || 0);
+    if (currentAttempts >= 3) {
+      await env.DB.prepare("UPDATE custom_reminders SET status = 'failed', note = ? WHERE id = ?")
+        .bind("Reintentos agotados tras 3 intentos fallidos", rem.id).run();
+      summary.customFailed++;
+      continue;
+    }
+    const claim = await env.DB.prepare(
+      `UPDATE custom_reminders SET attempts = attempts + 1
+       WHERE id = ? AND attempts = ? AND status = 'pending'`
+    ).bind(rem.id, currentAttempts).run();
+    if (!claim?.meta?.changes) continue;
     try {
       if (!waha.ready) throw new Error("WAHA no está configurado en el Worker");
       await sendWahaText({ env, settings, toPhone: rem.client_phone, text: rem.message });
       await env.DB.prepare(
-        "UPDATE custom_reminders SET status = 'sent', channel = 'WAHA', sent_at = datetime('now'), attempts = attempts + 1, note = 'Enviado por WAHA' WHERE id = ?"
+        "UPDATE custom_reminders SET status = 'sent', channel = 'WAHA', sent_at = datetime('now'), note = 'Enviado por WAHA' WHERE id = ?"
       ).bind(rem.id).run();
       summary.customSent++;
     } catch (err) {
+      const newAttempts = currentAttempts + 1;
       await env.DB.prepare(
-        "UPDATE custom_reminders SET status = 'failed', attempts = attempts + 1, note = ? WHERE id = ?"
-      ).bind(String(err?.message || err).slice(0, 300), rem.id).run();
+        "UPDATE custom_reminders SET status = ?, note = ? WHERE id = ?"
+      ).bind(newAttempts >= 3 ? "failed" : "pending", String(err?.message || err).slice(0, 300), rem.id).run();
       summary.customFailed++;
     }
   }

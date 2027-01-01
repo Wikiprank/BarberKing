@@ -1,0 +1,13 @@
+{
+  "name": "barberking",
+  "private": true,
+  "version": "1.0.0",
+  "description": "BarberKing — sitio y panel con Cloudflare Worker + D1",
+  "scripts": {
+    "db:status": "node scripts/migrate.mjs status",
+    "db:migrate": "node scripts/migrate.mjs up",
+    "db:status:remote": "node scripts/migrate.mjs status --remote",
+    "db:migrate:remote": "node scripts/migrate.mjs up --remote",
+    "deploy": "wrangler deploy"
+  }
+}

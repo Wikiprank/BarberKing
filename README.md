@@ -86,7 +86,7 @@ BarberKing/
 ## Cómo usarla al instante (sin instalar nada)
 
 1. Abre **`index.html`** con doble clic (o recarga la pestaña si ya la tenías abierta).
-2. Entra al panel con **`admin.html`** (PIN por defecto: `barberking2026`).
+2. Entra al panel con **`admin.html`** usando el PIN que configures en `ADMIN_PIN` (no hay PIN por defecto; en modo local sin backend se usa `localAdminPin` de `assets/js/config.js`).
 3. Edita tu WhatsApp y correo real en **`assets/js/config.js`** o desde **Panel del Dueño → WhatsApp, correo y ajustes**.
 4. Para enviar **correos reales gratis a cualquier destinatario**, tienes dos opciones sin dominio:
    - **Gmail con Google Apps Script (recomendado, ~100 correos/día):** sigue los pasos de [Correo automático gratis con tu Gmail](#correo-automático-gratis-con-tu-gmail-apps-script).
@@ -199,7 +199,7 @@ Opciones útiles: `-Login` (abre el login de Wrangler), `-AccountId <id>` (elige
 CF_ACCOUNT_ID=tu_account_id
 CF_D1_DATABASE_ID=tu_database_id
 CF_API_TOKEN=tu_api_token
-ADMIN_PIN=barberking2026
+ADMIN_PIN=elige-un-pin-seguro
 ```
 
 3. Abre `admin.php`: el indicador cambiará a **Cloudflare D1** y las reservas/ajustes se guardarán en la nube.
@@ -263,13 +263,21 @@ Cada reserva programa **dos recordatorios** en la tabla `reminders` de D1:
 
 Al cambiar estos ajustes, el Worker recalcula las fechas de los recordatorios pendientes.
 
-**Base D1 existente:** aplica la migración una sola vez:
+**Base D1 existente:** usa el runner de migraciones (registra cada archivo en `schema_migrations` y evita aplicarlo dos veces):
 
 ```powershell
-npx wrangler d1 execute barberking-db --remote --file=d1/migrations/0002_reminders.sql
+npm run db:status:remote
+npm run db:migrate:remote
 ```
 
-Las instalaciones nuevas ya incluyen la tabla y los valores por defecto en `d1/schema.sql` y `d1/seed.sql`. Más detalles en [`d1/migrations/README.md`](d1/migrations/README.md).
+En una base creada antes del runner, marca primero las migraciones antiguas ya aplicadas y luego sube las pendientes:
+
+```powershell
+node scripts/migrate.mjs mark 0002 0003 0004 0005 0006 0007 0008 0009 0010 --remote
+node scripts/migrate.mjs up --remote
+```
+
+Las instalaciones nuevas ya incluyen todo en `d1/schema.sql` y `d1/seed.sql`. Más detalles en [`d1/migrations/README.md`](d1/migrations/README.md).
 
 > Nota de Cloudflare: un Cron Trigger nuevo puede tardar hasta ~15 minutos en propagarse la primera vez. Mientras tanto (o si quieres forzarlo), usa **Procesar ahora** en la pestaña **Recordatorios** del panel.
 
@@ -288,5 +296,5 @@ Cuando instales Node.js 18+ o alojes el servidor en Render / Railway:
 ## Seguridad
 
 - No subas `.env` ni `server/.env` a repositorios públicos (ya están en `.gitignore`).
-- Cambia el PIN por defecto (`barberking2026`) en `assets/js/config.js`, en `.env` (`ADMIN_PIN=`) y en el Worker (`npx wrangler secret put ADMIN_PIN`).
+- Define un PIN secreto propio en `.env` (`ADMIN_PIN=`) y en el Worker (`npx wrangler secret put ADMIN_PIN`). El panel ya no acepta un PIN por defecto: si `ADMIN_PIN` no está configurado, el acceso remoto queda bloqueado. Hay límite de intentos fallidos y comparación en tiempo constante.
 - La API PHP y el Worker validan el panel con la cabecera `x-admin-pin`.

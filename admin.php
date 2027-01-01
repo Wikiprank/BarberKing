@@ -18,6 +18,8 @@ $footerScripts = [
     'assets/js/config.js',
     'assets/js/admin/core.js',
     'assets/js/admin/bookings.js',
+    'assets/js/admin/agenda.js',
+    'assets/js/admin/clients.js',
     'assets/js/admin/payroll.js',
     'assets/js/admin/custom-reminders.js',
     'assets/js/admin/maintenance.js',

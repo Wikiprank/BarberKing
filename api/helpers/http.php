@@ -43,9 +43,9 @@ if (!function_exists('bk_require_admin')) {
      */
     function bk_require_admin(): void
     {
-        $expected = bk_env('ADMIN_PIN', 'barberking2026');
+        $expected = (string) bk_env('ADMIN_PIN', '');
         $provided = (string) ($_SERVER['HTTP_X_ADMIN_PIN'] ?? '');
-        if (!hash_equals($expected, $provided)) {
+        if ($expected === '' || !hash_equals($expected, $provided)) {
             bk_json(['error' => 'PIN de administrador inválido'], 401);
         }
     }

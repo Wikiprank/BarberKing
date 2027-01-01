@@ -33,7 +33,8 @@ async function sendEmailJs(settings, templateId, templateParams) {
 export function getWahaConfig(env, settings = {}) {
   const url = String(env.WAHA_URL || settings.waha_url || "").trim().replace(/\/+$/, "");
   const session = String(env.WAHA_SESSION || settings.waha_session || "").trim();
-  const apiKey = String(env.WAHA_API_KEY || settings.waha_api_key || "").trim();
+  // La API key de WAHA es un secreto del Worker; nunca se lee de la base de datos.
+  const apiKey = String(env.WAHA_API_KEY || "").trim();
   const disabled =
     settings.waha_enabled !== undefined &&
     settings.waha_enabled !== "" &&

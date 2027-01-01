@@ -12,13 +12,14 @@
     }
     if (state.backendAvailable) {
       try {
-        const res = await fetch(apiUrl("/api/bookings"), { headers: { "x-admin-pin": pin } });
+        const res = await fetch(apiUrl("/api/bookings?limit=1"), { headers: { "x-admin-pin": pin } });
         if (!res.ok) return false;
       } catch (_) {
         return false;
       }
-    } else if (pin !== (state.CFG.adminPin || "barberking2026")) {
-      return false;
+    } else {
+      // Sin backend no se acepta un PIN por defecto: solo el configurado explícitamente.
+      if (!state.CFG.adminPin || pin !== state.CFG.adminPin) return false;
     }
     state.adminPin = pin;
     sessionStorage.setItem(SESSION_PIN_KEY, pin);
@@ -38,6 +39,7 @@
       AD.loadReminders(),
       AD.loadPayroll()
     ]);
+    await Promise.all([AD.loadAgenda?.(), AD.loadClients?.()]);
     markSynced();
     AD.checkConnection?.();
     startAutoRefresh();
@@ -96,7 +98,9 @@
         AD.loadBookings(),
         AD.loadReminders(),
         AD.loadPayroll(),
-        AD.loadCustomReminders?.()
+        AD.loadCustomReminders?.(),
+        AD.loadAgenda?.(),
+        AD.loadClients?.()
       ]);
       markSynced();
       if (notify) showToast("Datos actualizados.");
@@ -180,6 +184,8 @@
     AD.bindPayrollEvents?.();
     AD.bindCustomReminderEvents?.();
     AD.bindMaintenanceEvents?.();
+    AD.bindAgendaEvents?.();
+    AD.bindClientEvents?.();
     $("#searchInput").addEventListener("input", AD.renderTable);
     $("#settingsForm").addEventListener("submit", AD.saveSettings);
 
@@ -191,12 +197,14 @@
           b.classList.toggle("active", active);
           b.setAttribute("aria-selected", active ? "true" : "false");
         });
-        ["bookings", "payroll", "reminders", "settings"].forEach((name) => {
+        ["bookings", "agenda", "clients", "payroll", "reminders", "settings"].forEach((name) => {
           const panel = $("#tab" + name.charAt(0).toUpperCase() + name.slice(1));
           if (panel) panel.style.display = name === tab ? "block" : "none";
         });
         if (tab === "reminders") Promise.all([AD.loadReminders(), AD.loadCustomReminders?.()]);
         if (tab === "payroll") AD.loadPayroll();
+        if (tab === "agenda") AD.loadAgenda?.();
+        if (tab === "clients") AD.loadClients?.();
         if (tab === "settings") AD.checkConnection?.();
       })
     );

@@ -9,6 +9,8 @@ import { corsHeaders, json } from "./utils.js";
 import { processReminders } from "./reminders.js";
 import { handlePublicRoutes } from "./routes/public.js";
 import { handleAdminRoutes } from "./routes/admin.js";
+import { handleMedia } from "./media.js";
+import { runMaintenance } from "./backup.js";
 
 export default {
   async fetch(request, env) {
@@ -20,6 +22,11 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
 
     try {
+      if (path.startsWith("/media/")) {
+        const mediaResponse = await handleMedia(request, env, path);
+        if (mediaResponse) return mediaResponse;
+      }
+
       const publicResponse = await handlePublicRoutes(request, env, path, url);
       if (publicResponse) return publicResponse;
 
@@ -34,7 +41,18 @@ export default {
 
   async scheduled(event, env, ctx) {
     ctx.waitUntil(
-      processReminders(env).catch((err) => console.error("Error procesando recordatorios:", err))
+      (async () => {
+        try {
+          await processReminders(env);
+        } catch (err) {
+          console.error("Error procesando recordatorios:", err);
+        }
+        try {
+          await runMaintenance(env);
+        } catch (err) {
+          console.error("Error en mantenimiento diario:", err);
+        }
+      })()
     );
   }
 };

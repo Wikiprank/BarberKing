@@ -26,6 +26,15 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
           Citas agendadas
           <span class="tab-count" id="tabBookingsCount">0</span>
         </button>
+        <button type="button" class="tab-btn" data-tab="agenda" role="tab" aria-selected="false">
+          <?= bk_icon('calendar', 15) ?>
+          Agenda semanal
+        </button>
+        <button type="button" class="tab-btn" data-tab="clients" role="tab" aria-selected="false">
+          <?= bk_icon('users', 15) ?>
+          Clientes
+          <span class="tab-count" id="tabClientsCount">0</span>
+        </button>
         <button type="button" class="tab-btn" data-tab="payroll" role="tab" aria-selected="false">
           <?= bk_icon('wallet', 15) ?>
           Control de pagos
@@ -42,6 +51,8 @@ $brandName = $bkConfig['brandName'] ?? 'BarberKing';
       </div>
 
       <?php require __DIR__ . '/admin-bookings-panel.php'; ?>
+      <?php require __DIR__ . '/admin-agenda-panel.php'; ?>
+      <?php require __DIR__ . '/admin-clients-panel.php'; ?>
       <?php require __DIR__ . '/admin-reminders-panel.php'; ?>
       <?php require __DIR__ . '/admin-settings-panel.php'; ?>
     </section>

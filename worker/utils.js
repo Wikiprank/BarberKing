@@ -47,8 +47,98 @@ export function timeToMinutes(hhmm) {
 }
 
 export function isAdmin(request, env) {
-  const expected = env.ADMIN_PIN || "barberking2026";
-  return request.headers.get("x-admin-pin") === expected;
+  const expected = String(env.ADMIN_PIN || "");
+  if (!expected) return false;
+  const provided = String(request.headers.get("x-admin-pin") || "");
+  if (provided.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+export function getClientIp(request) {
+  return (
+    request.headers.get("cf-connecting-ip") ||
+    (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
+    "unknown"
+  );
+}
+
+export async function sha256Hex(value) {
+  const data = new TextEncoder().encode(String(value || ""));
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function countRateLimit(env, bucket, windowMs, now = Date.now()) {
+  try {
+    const row = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM rate_limit_events WHERE bucket = ? AND created_at >= ?"
+    ).bind(bucket, now - windowMs).first();
+    return Number(row?.n || 0);
+  } catch (_) {
+    return 0;
+  }
+}
+
+export async function recordRateLimit(env, bucket, now = Date.now()) {
+  try {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM rate_limit_events WHERE bucket = ? AND created_at < ?")
+        .bind(bucket, now - 2 * 86400000),
+      env.DB.prepare("INSERT INTO rate_limit_events (bucket, created_at) VALUES (?, ?)")
+        .bind(bucket, now)
+    ]);
+  } catch (err) {
+    console.error("No se pudo registrar rate limit:", err);
+  }
+}
+
+/** Devuelve true si la acción está permitida (y registra el intento). */
+export async function checkRateLimit(env, bucket, limit, windowMs, now = Date.now()) {
+  const used = await countRateLimit(env, bucket, windowMs, now);
+  if (used >= limit) return { allowed: false, retryAfterSec: Math.ceil(windowMs / 1000) };
+  await recordRateLimit(env, bucket, now);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+export function isValidDateStr(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
+  const [y, m, d] = String(value).split("-").map(Number);
+  if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+export function isValidTimeStr(value) {
+  if (!/^\d{2}:\d{2}$/.test(String(value || ""))) return false;
+  const [h, m] = String(value).split(":").map(Number);
+  return h >= 0 && h <= 23 && m >= 0 && m <= 59;
+}
+
+export function shopNowParts(settings, nowMs = Date.now()) {
+  const offset = shopOffsetMinutes(settings || {});
+  const dt = new Date(nowMs + offset * 60000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return {
+    date: `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`,
+    minutes: dt.getUTCHours() * 60 + dt.getUTCMinutes(),
+    weekday: dt.getUTCDay()
+  };
+}
+
+export function weekdayOfDateStr(dateStr) {
+  const [y, m, d] = String(dateStr).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+export function parseClosedDays(settings) {
+  try {
+    const arr = JSON.parse(String(settings?.closed_days_json || "[]"));
+    return Array.isArray(arr) ? arr.map(Number).filter((n) => Number.isFinite(n)) : [];
+  } catch (_) {
+    return [];
+  }
 }
 
 export function escapeHtml(str) {
