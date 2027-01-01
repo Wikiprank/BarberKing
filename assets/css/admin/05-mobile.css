@@ -1,0 +1,31 @@
+/* ============================================================
+   05 · MOBILE POLISH DEL PANEL DEL DUEÑO
+   ============================================================ */
+
+@media (max-width: 720px) {
+  .admin-wrap {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+  .navbar { padding: 0.95rem 0; }
+  .nav-actions { gap: 0.45rem; }
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .tab-btn { padding: 0.62rem 0.95rem; font-size: 0.8rem; }
+  .payroll-commission-bar .hint { flex-basis: 100%; }
+}
+
+@media (max-width: 480px) {
+  .brand { font-size: 0.8rem; letter-spacing: 0.08em; }
+  .brand-mark { width: 31px; height: 31px; }
+  .nav-actions .btn-sm,
+  .nav-actions .theme-toggle-btn { padding: 0.45rem 0.8rem; font-size: 0.76rem; }
+  .barber-form-grid { grid-template-columns: 1fr; }
+  .payroll-periods .icon-btn { padding: 0.45rem 0.6rem; }
+  .payroll-custom { width: 100%; }
+  .payroll-custom label { flex: 1; }
+  .payroll-custom input { width: 100%; min-width: 0; }
+  .toast { left: 0.75rem; right: 0.75rem; bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); max-width: none; }
+}

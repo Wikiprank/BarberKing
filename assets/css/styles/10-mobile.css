@@ -1,0 +1,141 @@
+/* ============================================================
+   10 · MOBILE-FIRST POLISH (≤ 720px)
+   Se carga al final para garantizar prioridad sobre todas las capas.
+   ============================================================ */
+
+@media (max-width: 720px) {
+  /* ── Navbar compacta y sin desbordes ── */
+  .navbar { padding: 0.95rem 0; }
+  .navbar.scrolled { padding: 0.72rem 0; }
+  .nav-inner { gap: 0.55rem; }
+  .nav-actions { gap: 0.45rem; }
+  .nav-status-pill { display: none !important; }
+
+  /* ── Acciones flotantes: menos invasivas en pantalla táctil ── */
+  /* El botón "volver arriba" sobra en móvil y tapaba precios y textos */
+  .back-to-top { display: none !important; }
+  .floating-wa-btn {
+    right: 0.9rem;
+    bottom: calc(4.55rem + env(safe-area-inset-bottom, 0px));
+    width: 44px;
+    height: 44px;
+  }
+  .floating-book-btn {
+    right: 0.9rem;
+    bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.58rem 1rem;
+    font-size: 0.78rem;
+  }
+  .floating-wa-btn svg { width: 20px; height: 20px; }
+
+  /* ── Menú móvil a pantalla completa con safe-area ── */
+  .mobile-drawer {
+    padding: calc(5.5rem + env(safe-area-inset-top, 0px)) 1.4rem calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-drawer nav { font-size: 1.3rem; }
+
+  /* ── Tipografía y espaciados ── */
+  .section { padding: 3.75rem 0; }
+  .section-head { margin-bottom: 2rem; }
+  .display-h2 { font-size: clamp(1.85rem, 7.4vw, 2.45rem); }
+  .cta-band h2 { max-width: 100%; font-size: clamp(1.65rem, 6.8vw, 2.1rem); }
+  .kicker { font-size: 0.66rem; letter-spacing: 0.18em; }
+  .hero-trust > span { font-size: 0.74rem; }
+
+  /* ── Tarjetas de servicios y equipo ── */
+  .svc-card { height: 380px; }
+  .team-card { height: 400px; }
+  .stat-item { padding: 1rem 0.9rem; }
+  .stat-item strong { font-size: 1.35rem; }
+  .stat-item span { font-size: 0.76rem; }
+
+  /* ── Fotos reales ── */
+  .real-work-head { gap: 0.45rem; }
+  .real-work-hint { font-size: 0.62rem; }
+  .real-work-cap small { font-size: 0.52rem; }
+
+  /* ── Lightbox cómodo en móvil ── */
+  .bk-lightbox { padding: calc(3.2rem + env(safe-area-inset-top, 0px)) 0.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+  .bk-lightbox-figure { max-width: 90vw; }
+  .bk-lightbox-figure img { max-height: calc(100svh - 9rem); }
+
+  /* ── Footer ── */
+  .footer { padding: 3.25rem 0 calc(2rem + env(safe-area-inset-bottom, 0px)); }
+  .footer-grid { gap: 2rem; }
+  .footer-bottom { gap: 0.6rem; font-size: 0.74rem; }
+  .photo-credit { font-size: 0.7rem; }
+}
+
+@media (max-width: 480px) {
+  .brand { font-size: 0.82rem; letter-spacing: 0.1em; gap: 0.45rem; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 9px; }
+  .brand-sub { font-size: 0.46rem; letter-spacing: 0.24em; padding: 0.15rem 0.38rem 0.13rem calc(0.38rem + 0.3em); }
+  .theme-toggle-btn, .mobile-menu-btn { width: 38px; height: 38px; }
+  .nav-actions .btn-gold { padding: 0.5rem 0.88rem; font-size: 0.76rem; }
+
+  .hero { padding: 6.5rem 0 1.8rem; }
+  .hero-eyebrow { max-width: 100%; font-size: 0.58rem; letter-spacing: 0.06em; }
+  .hero-title { font-size: clamp(2.2rem, 10.6vw, 2.85rem); }
+  .hero-side p { font-size: 0.94rem; }
+  .hero-dock.hero-dock-clean { padding: 0.95rem 1rem; }
+  .hero-dock.hero-dock-clean .dock-item strong { font-size: 0.88rem; }
+
+  .svc-card { height: 360px; }
+  .svc-content { padding: 1.2rem; }
+  .svc-content h3 { font-size: 1.22rem; }
+  .svc-content p { font-size: 0.8rem; }
+  .team-card { height: 380px; }
+
+  .real-work-cap strong { font-size: 0.86rem; }
+  .faq-item summary { font-size: 0.88rem; }
+  .faq-a { font-size: 0.84rem; }
+}
+
+/* Pantallas estrechas (Galaxy A/S, iPhone SE, 360px y menos):
+   evita que el botón de menú quede cortado a la derecha */
+@media (max-width: 380px) {
+  .container { width: min(100% - 1rem, var(--max-w)); }
+  .nav-inner { gap: 0.35rem; }
+  .nav-actions { gap: 0.35rem; }
+  .brand { font-size: 0.74rem; letter-spacing: 0.06em; gap: 0.35rem; }
+  .brand-mark { width: 29px; height: 29px; border-radius: 8px; }
+  .brand-sub { font-size: 0.42rem; letter-spacing: 0.18em; }
+  .theme-toggle-btn, .mobile-menu-btn { width: 34px; height: 34px; }
+  .theme-toggle-btn svg, .mobile-menu-btn svg { width: 16px; height: 16px; }
+  .nav-actions .btn-gold { padding: 0.42rem 0.68rem; font-size: 0.7rem; gap: 0.3rem; }
+  .nav-actions .btn-gold svg { width: 14px; height: 14px; }
+
+  .hero-title { font-size: clamp(2rem, 10vw, 2.5rem); }
+  .hero-buttons .btn { font-size: 0.85rem; padding: 0.8rem 1.2rem; }
+  .hero-trust > span { font-size: 0.7rem; }
+
+  .stat-item { padding: 0.85rem 0.7rem; }
+  .stat-item strong { font-size: 1.2rem; }
+  .stat-item span { font-size: 0.7rem; }
+  .stat-item .stat-icon { width: 28px; height: 28px; margin-bottom: 0.45rem; }
+
+  .real-work-grid { gap: 0.6rem; }
+  .real-work-cap { left: 0.65rem; right: 0.65rem; bottom: 0.6rem; }
+  .real-work-cap strong { font-size: 0.78rem; }
+  .real-work-cap small { font-size: 0.48rem; }
+
+  .floating-wa-btn { width: 42px; height: 42px; right: 0.75rem; bottom: calc(4.2rem + env(safe-area-inset-bottom, 0px)); }
+  .floating-book-btn { right: 0.75rem; bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); padding: 0.52rem 0.85rem; font-size: 0.74rem; }
+  .toast { left: 0.75rem; right: 0.75rem; bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 320px) {
+  .brand-sub { display: none; }
+  .brand { font-size: 0.7rem; }
+  .nav-actions .btn-gold { padding: 0.4rem 0.55rem; font-size: 0.66rem; }
+  .hero-eyebrow { font-size: 0.54rem; gap: 0.35rem; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-item strong { font-size: 1.1rem; }
+}
+
+/* Pantallas bajas en horizontal: no bloquear el contenido con sticky */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero { min-height: auto; padding: 6rem 0 2rem; }
+  .ritual-visual { position: relative !important; top: auto !important; }
+  .ritual-frame { max-height: 60svh; }
+}

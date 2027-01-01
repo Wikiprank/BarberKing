@@ -47,7 +47,7 @@ window.BKAdmin = window.BKAdmin || {};
     const [from, to] = periodBounds(state.payrollPeriod);
     const map = new Map();
     const activeBarbers = (state.barbers.length ? state.barbers : (state.CFG?.barbers || []))
-      .filter((b) => b.is_active !== 0 && b.is_active !== false);
+      .filter((b) => b.id !== "cualquiera" && b.is_active !== 0 && b.is_active !== false);
 
     activeBarbers.forEach((b) => {
       map.set(b.name, {
@@ -306,7 +306,7 @@ window.BKAdmin = window.BKAdmin || {};
   function renderBarbers() {
     const tbody = $("#barbersTableBody");
     if (!tbody) return;
-    const barbers = state.barbers;
+    const barbers = state.barbers.filter((b) => b.id !== "cualquiera");
     if (!barbers.length) {
       tbody.innerHTML = `<tr class="empty-row"><td colspan="5">Sin barberos registrados.</td></tr>`;
       return;
