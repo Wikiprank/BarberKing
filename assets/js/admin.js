@@ -39,6 +39,7 @@
       AD.loadPayroll()
     ]);
     markSynced();
+    AD.checkConnection?.();
     startAutoRefresh();
     return true;
   }
@@ -178,6 +179,7 @@
     $("#runRemindersBtn")?.addEventListener("click", AD.runReminders);
     AD.bindPayrollEvents?.();
     AD.bindCustomReminderEvents?.();
+    AD.bindMaintenanceEvents?.();
     $("#searchInput").addEventListener("input", AD.renderTable);
     $("#settingsForm").addEventListener("submit", AD.saveSettings);
 
@@ -195,6 +197,7 @@
         });
         if (tab === "reminders") Promise.all([AD.loadReminders(), AD.loadCustomReminders?.()]);
         if (tab === "payroll") AD.loadPayroll();
+        if (tab === "settings") AD.checkConnection?.();
       })
     );
     $$("[data-filter]").forEach((btn) =>

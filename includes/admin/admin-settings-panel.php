@@ -106,4 +106,23 @@ $d1Ready = !empty($bkConfig['d1Configured']);
             <button type="submit" class="btn btn-gold"><?= bk_icon('check', 16) ?> Guardar configuración</button>
           </div>
         </form>
+
+        <div class="settings-card maintenance-card">
+          <div class="settings-card-head">
+            <span class="settings-icon"><?= bk_icon('cloud', 18) ?></span>
+            <div>
+              <h3>Conexión y limpieza de datos</h3>
+              <p class="hint">Comprueba que D1 y WhatsApp (WAHA) estén conectados, o reinicia los datos operativos.</p>
+            </div>
+          </div>
+          <div class="settings-fields">
+            <div id="connStatus" class="conn-status">Comprobando conexión…</div>
+            <button type="button" class="icon-btn" id="checkConnBtn"><?= bk_icon('refresh', 14) ?> Verificar conexión</button>
+            <div class="danger-zone">
+              <strong>Zona de peligro</strong>
+              <p class="hint">Elimina todas las citas, recordatorios, pagos e historial de notificaciones. <b>Conserva los maestros, servicios y ajustes</b> para que el sitio siga funcionando.</p>
+              <button type="button" class="btn btn-sm danger-reset-btn" id="resetDataBtn"><?= bk_icon('trash', 15) ?> Limpiar base de datos (dejar maestros)</button>
+            </div>
+          </div>
+        </div>
       </div>

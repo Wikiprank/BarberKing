@@ -37,7 +37,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: url('../../images/hero-barbershop.webp') center / cover no-repeat;
+  background: url('../../../images/hero-barbershop.webp') center / cover no-repeat;
   filter: saturate(0.82) contrast(1.06) brightness(0.78);
   transform: scale(1.03);
 }

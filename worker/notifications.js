@@ -51,14 +51,24 @@ export async function sendWahaText({ env, settings = {}, toPhone, text }) {
   if (!cfg.ready) throw new Error("WAHA no está configurado (faltan WAHA_URL / WAHA_SESSION)");
   const chatId = wahaChatId(toPhone);
   if (!chatId) throw new Error("Teléfono destino inválido para WAHA");
-  const res = await fetch(`${cfg.url}/api/sendText`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(cfg.apiKey ? { "X-Api-Key": cfg.apiKey } : {})
-    },
-    body: JSON.stringify({ session: cfg.session, chatId, text: String(text || "") })
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  let res;
+  try {
+    res = await fetch(`${cfg.url}/api/sendText`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(cfg.apiKey ? { "X-Api-Key": cfg.apiKey } : {})
+      },
+      body: JSON.stringify({ session: cfg.session, chatId, text: String(text || "") }),
+      signal: controller.signal
+    });
+  } catch (err) {
+    clearTimeout(timer);
+    throw new Error(`No se pudo contactar WAHA (¿servidor despertando?): ${err && err.message ? err.message : String(err)}`);
+  }
+  clearTimeout(timer);
   const raw = await res.text().catch(() => "");
   let payload = null;
   try { payload = JSON.parse(raw); } catch (_) {}

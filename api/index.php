@@ -27,6 +27,7 @@ require_once __DIR__ . '/routes/settings.php';
 require_once __DIR__ . '/routes/payroll.php';
 require_once __DIR__ . '/routes/barbers.php';
 require_once __DIR__ . '/routes/custom-reminders.php';
+require_once __DIR__ . '/routes/maintenance.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
@@ -84,6 +85,8 @@ $routes = [
     ['PATCH',  '#^custom-reminders/([^/]+)$#',     'bk_route_custom_reminders_update'],
     ['DELETE', '#^custom-reminders/([^/]+)$#',     'bk_route_custom_reminders_delete'],
     ['POST',   '#^custom-reminders/([^/]+)/send$#','bk_route_custom_reminders_send'],
+    ['GET',    '#^connection-status$#',            'bk_route_connection_status'],
+    ['POST',   '#^reset-data$#',                   'bk_route_reset_data'],
     ['POST',   '#^test-notifications$#',           'bk_route_test_notifications'],
 ];
 

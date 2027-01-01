@@ -325,6 +325,71 @@ export async function handleAdminRoutes(request, env, path) {
     return json({ ok: true }, 200, env);
   }
 
+  // ── Diagnóstico de conexión (D1 + WAHA, sin enviar mensajes) ─
+  if (path === "/api/connection-status" && request.method === "GET") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    let d1 = "ok";
+    try { await env.DB.prepare("SELECT 1 AS ok").first(); }
+    catch (err) { d1 = "error: " + (err?.message || String(err)); }
+
+    const settings = await loadSettingsMap(env);
+    const waha = getWahaConfig(env, settings);
+    let wa = { state: "not_configured", detail: "Configura WAHA_URL, WAHA_SESSION y WAHA_API_KEY en el Worker" };
+    if (waha.ready) {
+      try {
+        let res = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const controller = new AbortController();
+          const t = setTimeout(() => controller.abort(), 20000);
+          res = await fetch(`${waha.url}/api/sessions`, {
+            headers: waha.apiKey ? { "X-Api-Key": waha.apiKey } : {},
+            signal: controller.signal
+          });
+          clearTimeout(t);
+          if (res.ok) break;
+          // En hosting gratuito WAHA puede responder 503 "still waking up" al despertar
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const sessions = await res.json();
+        const found = Array.isArray(sessions)
+          ? sessions.find((s) => s.name === waha.session || s.id === waha.session)
+          : null;
+        if (!found) wa = { state: "missing_session", detail: `La sesión "${waha.session}" no aparece en WAHA` };
+        else if (String(found.status || "").toUpperCase() === "WORKING") {
+          wa = { state: "working", detail: `Sesión ${waha.session} ACTIVA (WORKING)` };
+        } else {
+          wa = { state: found.status || "unknown", detail: `Sesión ${waha.session}: ${found.status || "sin estado"} (escanea el QR en WAHA)` };
+        }
+      } catch (err) {
+        wa = { state: "error", detail: "No se pudo contactar WAHA: " + (err?.message || String(err)) };
+      }
+    }
+    return json({ ok: d1 === "ok" && wa.state === "working", d1, whatsapp: wa }, 200, env);
+  }
+
+  // ── Limpieza total conservando maestros, servicios y ajustes ─
+  if (path === "/api/reset-data" && request.method === "POST") {
+    if (!isAdmin(request, env)) return UNAUTHORIZED(env);
+    const body = await request.json().catch(() => ({}));
+    if (String(body?.confirm || "") !== "LIMPIAR") {
+      return json({ error: 'Escribe LIMPIAR para confirmar la limpieza' }, 400, env);
+    }
+    const counts = {};
+    for (const [label, table] of [
+      ["notificaciones", "notification_logs"],
+      ["recordatorios", "reminders"],
+      ["recordatoriosPersonalizados", "custom_reminders"],
+      ["pagos", "barber_payments"],
+      ["citas", "bookings"]
+    ]) {
+      const res = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first();
+      counts[label] = Number(res?.n || 0);
+      await env.DB.prepare(`DELETE FROM ${table}`).run();
+    }
+    return json({ ok: true, deleted: counts, kept: ["barbers", "services", "settings"] }, 200, env);
+  }
+
   // ── Recordatorios personalizados por cliente ──────────────
   if (path === "/api/custom-reminders" && request.method === "GET") {
     if (!isAdmin(request, env)) return UNAUTHORIZED(env);

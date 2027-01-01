@@ -180,6 +180,38 @@
   .barber-form-actions .hint { order: 2; }
 }
 
+/* Conexión y zona de peligro */
+.maintenance-card { margin-top: 1.2rem; }
+
+.conn-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+  font-size: 0.82rem;
+}
+
+.conn-row { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+
+.danger-zone {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  background: var(--err-soft);
+}
+
+.danger-zone strong { color: var(--err); font-size: 0.82rem; }
+.danger-zone .hint { margin: 0.35rem 0 0.8rem; }
+
+.danger-reset-btn {
+  background: rgba(225, 29, 72, 0.14);
+  border-color: rgba(225, 29, 72, 0.45);
+  color: var(--err);
+}
+
+.danger-reset-btn:hover { background: rgba(225, 29, 72, 0.24); }
+
 /* Recordatorios personalizados por cliente */
 .custom-rem-block { margin-top: 2rem; }
 
